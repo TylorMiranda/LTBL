@@ -11,6 +11,10 @@
 //   no longer blinding.
 // - Smoke and haze obey light: smoke, steam, dust and fog cards are effects the engine draws
 //   unlit, so they glowed at night. They now darken with the scene's light (day, night, interiors).
+// - Sky light: sunlight and ambient made more neutral; moonlight dimmed; shadowed areas outdoors
+//   (lit only by ambient: under bridges, decks, eaves) darker.
+// - Steady lights: lights keep their brightness flicker but no longer wander, so the shadows they
+//   cast on nearby objects stop jittering.
 // - Living light: things that glow in the lore cast real light: nirnroots (blue, crimson red),
 //   glowing mushrooms, Blackreach crystals and torchbugs.
 // Built to grow: each part is a module with its own settings.
@@ -38,6 +42,10 @@ struct LTBLWorldLight : Feature
 	virtual void GameLoaded() override;
 	virtual void EarlyPrepass() override;
 
+	// Called from the base's sky hooks (Hooks.cpp), right after the engine computes the colors.
+	void OnSkyUpdateColors(RE::Sky* a_sky);
+	void OverrideAmbient(RE::NiColor (&a_colors)[3][2]);
+
 	struct Settings
 	{
 		// Color
@@ -45,6 +53,13 @@ struct LTBLWorldLight : Feature
 		float Neutralize = 1.0f;   // share of the weather/imagespace color tint removed
 		float Saturation = 1.2f;   // multiplier on the scene's saturation
 		float Contrast = 1.05f;    // multiplier on the scene's contrast
+		float LightNeutral = 0.5f;  // share of the sun/moon/ambient color cast removed (fire stays warm)
+		// Sky light
+		bool SkyEnabled = true;
+		float MoonlightScale = 0.7f;   // moonlight brightness (night only)
+		float ShadowDepth = 0.6f;      // outdoor ambient (what lights shadowed areas) brightness
+		// Steady lights
+		bool SteadyLights = true;
 		// Water
 		bool WaterEnabled = true;
 		float WaterGlare = 0.55f;  // multiplier on water sun glints, sparkle and specular
@@ -66,6 +81,11 @@ private:
 	bool colorWritten = false;
 	float srcSaturation = 1.0f, srcContrast = 1.0f, srcTint = 0.0f;
 	float wrSaturation = -1.0f, wrContrast = -1.0f, wrTint = -1.0f;
+
+	float NightWeight() const;
+	std::unordered_map<RE::TESObjectLIGH*, float> lightMoveOriginals;
+	bool appliedSteady = false;
+	void ApplySteadyLights();
 
 	// Water
 	struct WaterOriginal

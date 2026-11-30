@@ -300,6 +300,12 @@ void LTBLTorchBearers::DrawSettings()
 			ImGui::TextDisabled("%s", T(TKEY("anim_missing"), "Open Animation Replacer or the torch animations are missing. NPCs will not use torches."));
 		ImGui::TextDisabled("%s", T(TKEY("anim_list"), "Light (draw, strike flint), snuff on ground, douse at shore or puddle, douse in trough, barrel or well."));
 		ImGui::Checkbox(T(TKEY("force_anim"), "Play the clips even if the pack is not detected"), &settings.ForceAnimations);
+		ImGui::TextDisabled("%s", T(TKEY("test_hint"), "Test on the nearest NPC (they keep the torch 30 s, then the normal rules apply):"));
+		if (ImGui::Button(T(TKEY("test_light"), "Light a torch")))
+			SKSE::GetTaskInterface()->AddTask([this]() { TestNearest(true); });
+		ImGui::SameLine();
+		if (ImGui::Button(T(TKEY("test_out"), "Put a torch out")))
+			SKSE::GetTaskInterface()->AddTask([this]() { TestNearest(false); });
 		ImGui::TreePop();
 	}
 
@@ -538,13 +544,18 @@ void LTBLTorchBearers::SetProp(RE::Actor* actor, ActorState& st, bool on, bool l
 	}
 
 	// Burning sound: the torch form's own loop.
-	if (lit && !st.burnSound.IsPlaying() && torch->sound) {
+	// Started once per lit period. (Starting it again whenever it was not yet reported as playing
+	// stacked a new loop every frame and starved the game's other sounds.)
+	if (lit && !st.burnStarted && torch->sound) {
+		st.burnStarted = true;
 		if (auto* audio = RE::BSAudioManager::GetSingleton(); audio && audio->GetSoundHandle(st.burnSound, torch->sound)) {
 			st.burnSound.SetObjectToFollow(st.prop.get());
 			st.burnSound.Play();
 		}
-	} else if (!lit && st.burnSound.IsValid()) {
-		st.burnSound.FadeOutAndRelease(250);
+	} else if (!lit && st.burnStarted) {
+		if (st.burnSound.IsValid())
+			st.burnSound.FadeOutAndRelease(250);
+		st.burnStarted = false;
 	}
 	if (reattached && lit && st.burnSound.IsValid())
 		st.burnSound.SetObjectToFollow(st.prop.get());
@@ -593,6 +604,7 @@ void LTBLTorchBearers::RemoveProp(ActorState& st)
 {
 	if (st.burnSound.IsValid())
 		st.burnSound.FadeOutAndRelease(150);
+	st.burnStarted = false;
 	if (st.propLight) {
 		auto* ssn = globals::game::smState ? globals::game::smState->shadowSceneNode[0] : nullptr;
 		if (ssn)
@@ -645,6 +657,52 @@ void LTBLTorchBearers::CancelSequence(RE::Actor* actor, ActorState& st)
 	st.phase = Phase::kIdle;
 	st.phaseTime = 0.0f;
 	st.kind = SnuffKind::kNone;
+}
+
+void LTBLTorchBearers::TestNearest(bool light)
+{
+	auto* player = RE::PlayerCharacter::GetSingleton();
+	auto* processLists = RE::ProcessLists::GetSingleton();
+	if (!player || !processLists || !torch)
+		return;
+	RE::Actor* best = nullptr;
+	float bestDist = 3000.0f;
+	for (auto& handle : processLists->highActorHandles) {
+		auto actor = handle.get();
+		if (!actor || actor->IsDead() || actor->IsDisabled() || actor->IsChild() || !actor->Is3DLoaded() || actor->IsInCombat())
+			continue;
+		if (!actor->HasKeywordString("ActorTypeNPC"))
+			continue;
+		if ((actor->IsGuard() && !settings.IncludeGuards) || (actor->IsPlayerTeammate() && !settings.IncludeFollowers))
+			continue;
+		const bool holding = HoldsLight(actor.get());
+		if (light == holding)
+			continue;
+		const float d = actor->GetPosition().GetDistance(player->GetPosition());
+		if (d < bestDist) {
+			bestDist = d;
+			best = actor.get();
+		}
+	}
+	if (!best) {
+		RE::DebugNotification(light ? "LTBL: no NPC without a torch nearby" : "LTBL: no NPC with a torch nearby");
+		return;
+	}
+	auto& st = states[best->GetFormID()];
+	st.handle = best->GetHandle();
+	if (st.phase != Phase::kIdle)
+		return;
+	if (light) {
+		StartLighting(best, st);
+		if (st.phase == Phase::kIdle)
+			RE::DebugNotification("LTBL: that NPC could not play the lighting animation");
+		st.holdFor = 30.0f;  // long enough to watch, then the normal rules decide
+	} else {
+		st.managed = true;
+		st.holdFor = 0.0f;
+		StartPuttingOut(best, st);
+	}
+	CountActive();  // start per-frame ticking now so the clip and the props stay in step
 }
 
 bool LTBLTorchBearers::FindWater(RE::Actor* actor, RE::NiPoint3& outPoint, RE::TESObjectREFR*& outRef) const
@@ -859,6 +917,12 @@ void LTBLTorchBearers::Evaluate(float elapsed)
 		const bool holding = HoldsLight(actor);
 		if (st.managed && !holding)
 			st.managed = false;  // the game or the player took it away
+		if (st.holdFor > 0.0f) {
+			st.holdFor -= elapsed;  // test torch: leave it alone for now
+			if (st.managed)
+				++managedCount;
+			continue;
+		}
 
 		// Combat freezes whatever they have.
 		if (actor->IsInCombat()) {

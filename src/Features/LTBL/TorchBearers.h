@@ -98,6 +98,8 @@ private:
 		float drawDelay = -1.0f;  // rolled when darkness begins
 		float stowDelay = -1.0f;  // rolled when brightness begins
 		bool managed = false;     // we equipped this torch, so we may put it away
+		float holdFor = 0.0f;     // test: keep the torch this long before the normal rules apply
+		bool burnStarted = false;
 		Phase phase = Phase::kIdle;
 		float phaseTime = 0.0f;
 		bool step1 = false;  // lighting: prop appears / putting out: flame dies
@@ -138,6 +140,7 @@ private:
 	void RemoveProp(ActorState& st);
 	void SetFlint(RE::Actor* actor, ActorState& st, bool on);
 	void StrikeSpark(RE::Actor* actor, ActorState& st);
+	void TestNearest(bool light);
 	void CleanupState(ActorState& st);
 	void FinishSequence(RE::Actor* actor, ActorState& st);
 	void CancelSequence(RE::Actor* actor, ActorState& st);

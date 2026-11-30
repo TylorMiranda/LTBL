@@ -11,6 +11,11 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
 	Neutralize,
 	Saturation,
 	Contrast,
+	LightNeutral,
+	SkyEnabled,
+	MoonlightScale,
+	ShadowDepth,
+	SteadyLights,
 	WaterEnabled,
 	WaterGlare,
 	SprayBrightness,
@@ -79,6 +84,15 @@ void LTBLWorldLight::DrawSettings()
 		ImGui::SliderFloat(T(TKEY("neutralize"), "Remove warm/cold tint"), &settings.Neutralize, 0.0f, 1.0f, "%.2f");
 		ImGui::SliderFloat(T(TKEY("saturation"), "Color strength"), &settings.Saturation, 0.5f, 2.0f, "%.2f");
 		ImGui::SliderFloat(T(TKEY("contrast"), "Contrast"), &settings.Contrast, 0.5f, 1.5f, "%.2f");
+		ImGui::SliderFloat(T(TKEY("light_neutral"), "Neutral sun, moon and sky light"), &settings.LightNeutral, 0.0f, 1.0f, "%.2f");
+		ImGui::TreePop();
+	}
+	if (ImGui::TreeNodeEx(T(TKEY("sky"), "Moonlight and shadows"), ImGuiTreeNodeFlags_DefaultOpen)) {
+		ImGui::Checkbox(T(TKEY("sky_enabled"), "Adjust moonlight and shadows"), &settings.SkyEnabled);
+		ImGui::SliderFloat(T(TKEY("moon"), "Moonlight"), &settings.MoonlightScale, 0.2f, 1.0f, "%.2f");
+		ImGui::SliderFloat(T(TKEY("shadow_depth"), "Light inside shadows (outdoors)"), &settings.ShadowDepth, 0.2f, 1.0f, "%.2f");
+		if (ImGui::Checkbox(T(TKEY("steady"), "Steady lights (no jittering shadows)"), &settings.SteadyLights))
+			ApplySteadyLights();
 		ImGui::TreePop();
 	}
 	if (ImGui::TreeNodeEx(T(TKEY("water"), "Water glare"), ImGuiTreeNodeFlags_DefaultOpen)) {
@@ -115,7 +129,13 @@ void LTBLWorldLight::DataLoaded()
 		}
 	}
 	ApplyWater();
-	logger::info("[LTBL World Light] Ready; {} water types", waterOriginals.size());
+	if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+		for (auto* l : dh->GetFormArray<RE::TESObjectLIGH>())
+			if (l)
+				lightMoveOriginals[l] = l->data.flickerMovementAmplitude;
+	}
+	ApplySteadyLights();
+	logger::info("[LTBL World Light] Ready; {} water types, {} light types", waterOriginals.size(), lightMoveOriginals.size());
 }
 
 void LTBLWorldLight::GameLoaded()
@@ -165,6 +185,84 @@ void LTBLWorldLight::RestoreColor()
 			bd.tint.amount = srcTint;
 	}
 	colorWritten = false;
+}
+
+// ------------------------------------------------------------------ sky light
+
+void LTBLWorldLight::ApplySteadyLights()
+{
+	if (settings.SteadyLights == appliedSteady && !lightMoveOriginals.empty())
+		return;
+	// Flicker keeps its brightness variation; only the light's wandering position is removed.
+	// A shadow-casting light that moves every frame makes the shadows on everything near it jitter.
+	for (auto& [l, orig] : lightMoveOriginals)
+		l->data.flickerMovementAmplitude = settings.SteadyLights ? 0.0f : orig;
+	appliedSteady = settings.SteadyLights;
+}
+
+float LTBLWorldLight::NightWeight() const
+{
+	auto* sky = RE::Sky::GetSingleton();
+	auto* cal = RE::Calendar::GetSingleton();
+	if (!sky || !cal)
+		return 0.0f;
+	float riseB = 5.0f, riseE = 7.0f, setB = 18.0f, setE = 20.0f;
+	if (auto* climate = sky->currentClimate) {
+		const auto& t = climate->timing;
+		riseB = t.sunrise.begin / 6.0f;
+		riseE = t.sunrise.end / 6.0f;
+		setB = t.sunset.begin / 6.0f;
+		setE = t.sunset.end / 6.0f;
+	}
+	const float h = cal->GetHour();
+	if (h >= riseE && h <= setB)
+		return 0.0f;
+	if (h > setB && h < setE)
+		return (h - setB) / std::max(setE - setB, 0.01f);
+	if (h > riseB && h < riseE)
+		return 1.0f - (h - riseB) / std::max(riseE - riseB, 0.01f);
+	return 1.0f;
+}
+
+namespace
+{
+	RE::NiColor Neutralize(const RE::NiColor& c, float amount)
+	{
+		const float l = Luma(c);
+		return { std::lerp(c.red, l, amount), std::lerp(c.green, l, amount), std::lerp(c.blue, l, amount) };
+	}
+}
+
+void LTBLWorldLight::OnSkyUpdateColors(RE::Sky* a_sky)
+{
+	if (!loaded || !a_sky || !settings.SkyEnabled)
+		return;
+	// The engine recomputes these every sky update, so changing them in place does not compound.
+	auto& sun = a_sky->skyColor[RE::TESWeather::ColorTypes::kSunlight];
+	sun = Neutralize(sun, std::clamp(settings.LightNeutral, 0.0f, 1.0f));
+	const float moon = std::lerp(1.0f, std::clamp(settings.MoonlightScale, 0.0f, 1.0f), NightWeight());
+	sun.red *= moon;
+	sun.green *= moon;
+	sun.blue *= moon;
+}
+
+void LTBLWorldLight::OverrideAmbient(RE::NiColor (&a_colors)[3][2])
+{
+	if (!loaded || !settings.SkyEnabled)
+		return;
+	auto* player = RE::PlayerCharacter::GetSingleton();
+	auto* cell = player ? player->GetParentCell() : nullptr;
+	const bool interior = cell && cell->IsInteriorCell();
+	const float neutral = std::clamp(settings.LightNeutral, 0.0f, 1.0f);
+	const float depth = interior ? 1.0f : std::clamp(settings.ShadowDepth, 0.0f, 1.0f);
+	for (auto& axis : a_colors) {
+		for (auto& c : axis) {
+			c = Neutralize(c, neutral);
+			c.red *= depth;
+			c.green *= depth;
+			c.blue *= depth;
+		}
+	}
 }
 
 // ------------------------------------------------------------------ water

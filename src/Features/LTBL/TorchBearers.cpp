@@ -685,7 +685,7 @@ void LTBLTorchBearers::TestNearest(bool light)
 		}
 	}
 	if (!best) {
-		RE::DebugNotification(light ? "LTBL: no NPC without a torch nearby" : "LTBL: no NPC with a torch nearby");
+		RE::SendHUDMessage::ShowHUDMessage(light ? "LTBL: no NPC without a torch nearby" : "LTBL: no NPC with a torch nearby");
 		return;
 	}
 	auto& st = states[best->GetFormID()];
@@ -695,7 +695,7 @@ void LTBLTorchBearers::TestNearest(bool light)
 	if (light) {
 		StartLighting(best, st);
 		if (st.phase == Phase::kIdle)
-			RE::DebugNotification("LTBL: that NPC could not play the lighting animation");
+			RE::SendHUDMessage::ShowHUDMessage("LTBL: that NPC could not play the lighting animation");
 		st.holdFor = 30.0f;  // long enough to watch, then the normal rules decide
 	} else {
 		st.managed = true;

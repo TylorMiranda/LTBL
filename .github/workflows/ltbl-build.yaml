@@ -2,7 +2,7 @@ name: "LTBL Build"
 
 on:
     push:
-        branches: [main]
+        branches: [main, open-shaders]
         paths-ignore:
             - "README.md"
             - "docs/**"
@@ -18,7 +18,10 @@ jobs:
             ref: ${{ github.sha }}
             repository: ${{ github.repository }}
             run-cpp: true
-            run-shader-validation: false
+            run-shader-validation: true
+            cache-artifacts: true
+            generate-flip-impact: false
+            hlsl-should-build: "true"
             run-shader-tests: false
             run-cpp-tests: false
             run-full-config-validation: false
@@ -59,13 +62,25 @@ jobs:
                   name: dist-artifacts
                   path: dist
 
-            - name: Pick the all-in-one package
+            - name: Download the SE/AE shader cache
+              uses: actions/download-artifact@v4
+              with:
+                  name: ShaderCache-SE
+                  path: ShaderCache
+
+            - name: Pick the all-in-one package and add the shader cache
               id: pick
               run: |
                   f=$(ls dist/*_AIO-*.7z dist/*_AIO-*.zip 2>/dev/null | head -n1)
-                  mkdir -p out
-                  cp "$f" "out/LetThereBeLight-AIO.7z"
-                  cp "$f" "out/LetThereBeLight-${{ steps.ver.outputs.version }}.7z"
+                  mkdir -p out stage
+                  7z x -y -ostage "$f" >/dev/null
+                  # Installed read-only cache path, as Open Shaders ships it (fomod cache_destination).
+                  mkdir -p stage/SKSE/Plugins/CommunityShaders
+                  rm -rf stage/SKSE/Plugins/CommunityShaders/PrecompiledShaderCache
+                  cp -R ShaderCache stage/SKSE/Plugins/CommunityShaders/PrecompiledShaderCache
+                  (cd stage && 7z a -t7z -mx=7 ../out/LetThereBeLight-AIO.7z . >/dev/null)
+                  cp out/LetThereBeLight-AIO.7z "out/LetThereBeLight-${{ steps.ver.outputs.version }}.7z"
+                  ls -lh out
                   echo "file=out/LetThereBeLight-AIO.7z" >> "$GITHUB_OUTPUT"
                   echo "vfile=out/LetThereBeLight-${{ steps.ver.outputs.version }}.7z" >> "$GITHUB_OUTPUT"
                   echo "built=$(basename "$f")" >> "$GITHUB_OUTPUT"

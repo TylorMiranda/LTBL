@@ -258,10 +258,8 @@ jobs:
                     - name: "Flatrim"
                       file: ".github/configs/shader-validation.yaml"
                       runtime: "SE"
-                    - name: "VR"
-                      file: ".github/configs/shader-validation-vr.yaml"
-                      runtime: "VR"
-                pass: ${{ fromJSON(inputs.skipped-stages-o3-validation && '["full-config","release-parity","skipped-stages-o3"]' || '["full-config","release-parity"]') }}
+                # LTBL ships SE/AE only: one leg, the release-parity pass that produces the cache.
+                pass: ["release-parity"]
             fail-fast: false
         steps:
             - name: Checkout code

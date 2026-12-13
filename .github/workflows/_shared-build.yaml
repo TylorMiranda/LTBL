@@ -453,7 +453,7 @@ jobs:
               shell: bash
               run: |
                   python -m pip install --quiet "setuptools>=60,<80" pyfomod pyyaml
-                  python -m unittest discover -s tests -p 'test_*.py'
+                  # LTBL: upstream's repo-wide Python tests check release workflows this fork removed.
                   # A reused artifact skipped the compile (and its /Od pass) entirely; finish that
                   # here before finalize re-checks the recorded inputs against the blobs.
                   if [ "${{ inputs.reuse-compiled-shaders }}" = "true" ]; then

@@ -181,9 +181,11 @@ namespace
 	bool PathToReference(RE::Actor* actor, RE::TESObjectREFR* target)
 	{
 		auto* skyrimVM = RE::SkyrimVM::GetSingleton();
-		if (!skyrimVM || !skyrimVM->impl || !actor || !target)
+		if (!skyrimVM || !actor || !target)
 			return false;
-		auto vm = skyrimVM->impl;
+		auto vm = skyrimVM->GetVMRuntimeData().impl;
+		if (!vm)
+			return false;
 		auto* policy = vm->GetObjectHandlePolicy();
 		if (!policy)
 			return false;

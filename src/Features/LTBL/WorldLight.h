@@ -57,6 +57,8 @@ struct LTBLWorldLight : Feature
 		// Sky light
 		bool SkyEnabled = true;
 		float MoonlightScale = 0.7f;   // moonlight brightness (night only)
+		bool MoonPhaseLight = true;    // moonlight follows the moon phases
+		float NewMoonLight = 0.25f;    // share of full-moon light left at new moon
 		float ShadowDepth = 0.6f;      // outdoor ambient (what lights shadowed areas) brightness
 		// Steady lights
 		bool SteadyLights = true;
@@ -83,6 +85,11 @@ private:
 	float wrSaturation = -1.0f, wrContrast = -1.0f, wrTint = -1.0f;
 
 	float NightWeight() const;
+	float PhaseLight() const;
+	void ApplyMoonSize(RE::Sky* a_sky);
+	RE::Moon* sizedMasser = nullptr;
+	RE::Moon* sizedSecunda = nullptr;
+	bool loggedMoonTextures = false;
 	std::unordered_map<RE::TESObjectLIGH*, float> lightMoveOriginals;
 	bool appliedSteady = false;
 	void ApplySteadyLights();

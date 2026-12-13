@@ -14,6 +14,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
 	LightNeutral,
 	SkyEnabled,
 	MoonlightScale,
+	MoonPhaseLight,
+	NewMoonLight,
 	ShadowDepth,
 	SteadyLights,
 	WaterEnabled,
@@ -90,6 +92,8 @@ void LTBLWorldLight::DrawSettings()
 	if (ImGui::TreeNodeEx(T(TKEY("sky"), "Moonlight and shadows"), ImGuiTreeNodeFlags_DefaultOpen)) {
 		ImGui::Checkbox(T(TKEY("sky_enabled"), "Adjust moonlight and shadows"), &settings.SkyEnabled);
 		ImGui::SliderFloat(T(TKEY("moon"), "Moonlight"), &settings.MoonlightScale, 0.2f, 1.0f, "%.2f");
+		ImGui::Checkbox(T(TKEY("moon_phase"), "Moonlight follows the moon phases"), &settings.MoonPhaseLight);
+		ImGui::SliderFloat(T(TKEY("new_moon"), "Light left at new moon"), &settings.NewMoonLight, 0.0f, 1.0f, "%.2f");
 		ImGui::SliderFloat(T(TKEY("shadow_depth"), "Light inside shadows (outdoors)"), &settings.ShadowDepth, 0.2f, 1.0f, "%.2f");
 		if (ImGui::Checkbox(T(TKEY("steady"), "Steady lights (no jittering shadows)"), &settings.SteadyLights))
 			ApplySteadyLights();
@@ -224,6 +228,45 @@ float LTBLWorldLight::NightWeight() const
 	return 1.0f;
 }
 
+float LTBLWorldLight::PhaseLight() const
+{
+	if (!settings.MoonPhaseLight)
+		return 1.0f;
+	auto* sky = RE::Sky::GetSingleton();
+	auto* cal = RE::Calendar::GetSingleton();
+	if (!sky || !cal)
+		return 1.0f;
+	int len = 3;
+	if (sky->currentClimate)
+		len = std::max<int>(1, sky->currentClimate->timing.GetPhaseLength());
+	// Same phase order as the game: full, waning gibbous, quarter, crescent, new, then waxing back.
+	static constexpr std::array<float, 8> kLit{ 1.0f, 0.75f, 0.5f, 0.25f, 0.0f, 0.25f, 0.5f, 0.75f };
+	const int phase = static_cast<int>(std::floor(cal->GetDaysPassed() / static_cast<float>(len))) % 8;
+	return std::lerp(std::clamp(settings.NewMoonLight, 0.0f, 1.0f), 1.0f, kLit[phase]);
+}
+
+// LTBL's moon textures leave room around the disc for the glow, so the moons are drawn larger to keep
+// the disc the size the game expects. Only when the LTBL Moons pack is installed (it ships a marker file).
+void LTBLWorldLight::ApplyMoonSize(RE::Sky* a_sky)
+{
+	static const bool pack = std::filesystem::exists("Data/textures/sky/ltbl_moons.txt");
+	constexpr float kDiscFill = 0.78f;
+	auto apply = [&](RE::Moon* moon, RE::Moon*& done, const char* name) {
+		if (!moon || moon == done)
+			return;
+		if (!loggedMoonTextures)
+			logger::info("[LTBL] {} textures: full '{}', new '{}', size {}", name, moon->stateTextures[0].c_str(), moon->stateTextures[4].c_str(), moon->size);
+		if (pack) {
+			moon->size = static_cast<std::uint32_t>(std::lround(moon->size / kDiscFill));
+			logger::info("[LTBL] {} size set to {} for the LTBL moon textures", name, moon->size);
+		}
+		done = moon;
+	};
+	apply(a_sky->masser, sizedMasser, "Masser");
+	apply(a_sky->secunda, sizedSecunda, "Secunda");
+	loggedMoonTextures = true;
+}
+
 namespace
 {
 	RE::NiColor Neutralize(const RE::NiColor& c, float amount)
@@ -240,7 +283,8 @@ void LTBLWorldLight::OnSkyUpdateColors(RE::Sky* a_sky)
 	// The engine recomputes these every sky update, so changing them in place does not compound.
 	auto& sun = a_sky->skyColor[RE::TESWeather::ColorTypes::kSunlight];
 	sun = Neutralize(sun, std::clamp(settings.LightNeutral, 0.0f, 1.0f));
-	const float moon = std::lerp(1.0f, std::clamp(settings.MoonlightScale, 0.0f, 1.0f), NightWeight());
+	ApplyMoonSize(a_sky);
+	const float moon = std::lerp(1.0f, std::clamp(settings.MoonlightScale, 0.0f, 1.0f) * PhaseLight(), NightWeight());
 	sun.red *= moon;
 	sun.green *= moon;
 	sun.blue *= moon;

@@ -24,6 +24,7 @@
 
 #include "Features/CSUtility.h"
 #include "Features/Effects11.h"
+#include "Features/LTBL/WorldLight.h"
 #include "Features/GrassLighting.h"
 #include "Features/HDRDisplay.h"
 #include "Features/InteriorSun.h"
@@ -500,12 +501,21 @@ namespace WeatherExtensions
 						effects11.ambientSpecularTintCache = *AmbientSpecularTint;
 					effects11.ambientSpecularFresnelCache = AmbientSpecularFresnel;
 					effects11.ambientGradeCacheValid = true;
+					if (globals::features::ltblWorldLight.loaded)
+						globals::features::ltblWorldLight.OverrideAmbient(overridden.directionalAmbientColors);
 					func(overridden, AmbientSpecularTint, AmbientSpecularFresnel);
 					return;
 				}
 				effects11.ambientGradeCacheValid = false;
 			}
 #endif
+			if (globals::features::ltblWorldLight.loaded) {
+				// Work on a copy: the engine passes Sky's own cube, so changing it in place would compound.
+				Effects11::DirectionalAmbientColors overridden = DirectionalAmbientColors;
+				globals::features::ltblWorldLight.OverrideAmbient(overridden.directionalAmbientColors);
+				func(overridden, AmbientSpecularTint, AmbientSpecularFresnel);
+				return;
+			}
 			func(DirectionalAmbientColors, AmbientSpecularTint, AmbientSpecularFresnel);
 		}
 		static inline REL::Relocation<decltype(thunk)> func;

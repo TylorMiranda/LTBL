@@ -38,8 +38,8 @@ project(
     LANGUAGES CXX
 )
 
-set(PLUGIN_DISPLAY_NAME "Open Shaders")
-set(PLUGIN_LOG_NAME "OpenShaders")
+set(PLUGIN_DISPLAY_NAME "Let There Be Light")
+set(PLUGIN_LOG_NAME "LTBL")
 
 # default install path
 if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)

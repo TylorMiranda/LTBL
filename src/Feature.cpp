@@ -29,6 +29,9 @@
 #include "Features/HorizonFix.h"
 #include "Features/IBL.h"
 #include "Features/InteriorSun.h"
+#include "Features/LTBL/Candlelight.h"
+#include "Features/LTBL/TorchBearers.h"
+#include "Features/LTBL/WorldLight.h"
 #include "Features/LODBlending.h"
 #include "Features/LODShadows.h"
 #include "Features/LightBleedFix.h"
@@ -302,6 +305,9 @@ namespace
 			&globals::features::lodBlending,
 			&globals::features::hairSpecular,
 			&globals::features::interiorSun,
+			&globals::features::ltblTorchBearers,
+			&globals::features::ltblCandlelight,
+			&globals::features::ltblWorldLight,
 			&globals::features::detailMaps,
 			&globals::features::furShells,
 			&globals::features::terrainVariation,

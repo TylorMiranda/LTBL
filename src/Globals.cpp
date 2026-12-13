@@ -25,6 +25,9 @@
 #include "Features/HorizonFix.h"
 #include "Features/IBL.h"
 #include "Features/InteriorSun.h"
+#include "Features/LTBL/Candlelight.h"
+#include "Features/LTBL/TorchBearers.h"
+#include "Features/LTBL/WorldLight.h"
 #include "Features/LODBlending.h"
 #include "Features/LODShadows.h"
 #include "Features/LightBleedFix.h"
@@ -104,6 +107,9 @@ namespace globals
 		HorizonFix horizonFix{};
 		LightBleedFix lightBleedFix{};
 		InteriorSun interiorSun{};
+		LTBLTorchBearers ltblTorchBearers{};
+		LTBLCandlelight ltblCandlelight{};
+		LTBLWorldLight ltblWorldLight{};
 		FurShells furShells{};
 		DetailMaps detailMaps{};
 		PhysicalSky physicalSky{};

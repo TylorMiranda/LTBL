@@ -205,7 +205,8 @@ public:
 	 * Alpha and Beta features without EnableAtBoot start disabled on first install; users can still enable
 	 * them via the "Disable at Boot" menu.
 	 */
-	virtual bool IsDisabledByDefault() const { return FeatureVersions::FEATURE_DEFAULT_DISABLED_NAMES.contains(const_cast<Feature*>(this)->GetShortName()); }
+	// LTBL: every feature, including experimental ones, starts enabled; users can turn any off.
+	virtual bool IsDisabledByDefault() const { return false; }
 	virtual bool IsAlwaysEnabled() const { return false; }
 	virtual bool UsesMainSettings() const { return true; }
 	/** @brief Whether personal settings are persisted independently of portable settings eligibility. */

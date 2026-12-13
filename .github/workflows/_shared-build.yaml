@@ -118,10 +118,6 @@ jobs:
                       primary: true
                       cmake-preset: ${{ inputs.cmake-preset }}
                       build-dir: build/${{ inputs.cmake-preset }}
-                    - name: clang-cl
-                      primary: false
-                      cmake-preset: ${{ inputs.cmake-preset }}-ClangCL
-                      build-dir: build/${{ inputs.cmake-preset }}-ClangCL
             fail-fast: false
         steps:
             - name: Checkout code

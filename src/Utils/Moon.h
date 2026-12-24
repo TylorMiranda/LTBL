@@ -1,6 +1,7 @@
 // Shared moon processing utilities
 #pragma once
 
+#include "Utils/LightColorSpace.h"
 #include "Utils/StringUtils.h"
 
 namespace Util::Moon
@@ -118,6 +119,61 @@ namespace Util::Moon
 
 		float alpha = prop->kBlendColor.alpha;
 		return { prop->kBlendColor.red * baseColor.x * phase * alpha, prop->kBlendColor.green * baseColor.y * phase * alpha, prop->kBlendColor.blue * baseColor.z * phase * alpha, alpha };
+	}
+
+	/**
+	 * @brief Get the normalised world-space direction vector towards a moon.
+	 * @param moon The moon object to query.
+	 * @return The unit direction vector, or straight up (0,0,1) if the moon is invalid.
+	 */
+	inline RE::NiPoint3 GetDirection(const RE::Moon* moon)
+	{
+		if (!moon || !moon->root)
+			return { 0.0f, 0.0f, 1.0f };
+
+		auto dir = GetFacingAxis(moon->root->world.rotate);
+		dir.Unitize();
+		return dir;
+	}
+
+	/**
+	 * @brief Get the intensity factor of the phase a moon currently shows, read from its phase texture.
+	 *
+	 * Unlike GetLightColor's intensity, this is not scaled by the moon's sky blend alpha.
+	 *
+	 * @return The phase's factor from GetPhaseIntensityFactor, or 0 if the moon has no sky shader.
+	 */
+	inline float GetPhaseIntensity(const RE::Moon* moon, float newMoon = NewMoonIntensityFactor, float crescent = CrescentMoonIntensityFactor, float full = FullMoonIntensityFactor)
+	{
+		if (!moon || !moon->moonMesh)
+			return 0.0f;
+
+		const auto prop = skyrim_cast<RE::BSSkyShaderProperty*>(moon->moonMesh->GetGeometryRuntimeData().shaderProperty.get());
+		if (!prop)
+			return 0.0f;
+
+		const auto tex = prop->GetBaseTexture();
+		return GetPhaseIntensityFactor(GetPhaseFromTexture(tex ? tex->name.c_str() : nullptr), newMoon, crescent, full);
+	}
+
+	inline Util::ColorSpace::LightColor GetLightColor(const RE::Moon* moon, const Util::ColorSpace::LightColor& baseColor, float newMoon = NewMoonIntensityFactor, float crescent = CrescentMoonIntensityFactor, float full = FullMoonIntensityFactor)
+	{
+		if (!moon || !moon->moonMesh)
+			return {};
+
+		const auto prop = skyrim_cast<RE::BSSkyShaderProperty*>(moon->moonMesh->GetGeometryRuntimeData().shaderProperty.get());
+		if (!prop)
+			return {};
+
+		float phase = 1.0f;
+		if (auto tex = prop->GetBaseTexture())
+			phase = GetPhaseIntensityFactor(GetPhaseFromTexture(tex->name.c_str()), newMoon, crescent, full);
+
+		auto result = baseColor;
+		result.tint = { prop->kBlendColor.red, prop->kBlendColor.green, prop->kBlendColor.blue };
+		result.alpha = prop->kBlendColor.alpha;
+		result.intensity *= phase * result.alpha;
+		return result;
 	}
 
 }

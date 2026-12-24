@@ -71,6 +71,12 @@ struct Skin;
 struct SceneManager;
 struct ReverseZ;
 struct ProceduralAurora;
+struct HeatHaze;
+struct CameraFX;
+struct Rainbows;
+struct ProceduralLightning;
+struct CapsuleShadows;
+struct NightEye;
 
 class State;
 class Deferred;
@@ -193,6 +199,12 @@ namespace globals
 		extern PostProcessing postProcessing;
 		extern SceneManager sceneManager;
 		extern ProceduralAurora proceduralAurora;
+		extern HeatHaze heatHaze;
+		extern CameraFX cameraFX;
+		extern Rainbows rainbows;
+		extern ProceduralLightning proceduralLightning;
+		extern CapsuleShadows capsuleShadows;
+		extern NightEye nightEye;
 
 		namespace llf
 		{

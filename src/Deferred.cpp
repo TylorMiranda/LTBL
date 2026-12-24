@@ -1,4 +1,6 @@
 #include "Deferred.h"
+
+#include "Features/CapsuleShadows.h"
 #include "EngineFixes/WaterReflectionCubemapFix.h"
 #include "Features/ViewAtmosphere.h"
 
@@ -477,6 +479,10 @@ void Deferred::DeferredPasses()
 
 	auto& ibl = globals::features::ibl;
 
+	auto& capsuleShadows = globals::features::capsuleShadows;
+	if (capsuleShadows.loaded)
+		capsuleShadows.Draw();
+
 	auto& physSky = globals::features::physicalSky;
 
 	// Matches SKYLIGHTING_COVERAGE_REGISTER in DeferredCompositeCS.hlsl; t16-t20 are physical sky
@@ -493,7 +499,7 @@ void Deferred::DeferredPasses()
 			Util::AsReal(albedo.SRV),                                                                        // t1  AlbedoTexture
 			Util::AsReal(normalRoughness.SRV),                                                               // t2  NormalRoughnessTexture
 			Util::AsReal(masks.SRV),                                                                         // t3  MasksTexture
-			dynamicCubemaps.loaded || globals::game::isVR ? Util::GetCurrentSceneDepthSRV(false) : nullptr,  // t4  DepthTexture (24/32-bit; HLSL type baked at compile via TERRAIN_BLENDING)
+			dynamicCubemaps.loaded || capsuleShadows.loaded || globals::game::isVR ? Util::GetCurrentSceneDepthSRV(false) : nullptr,  // t4  DepthTexture (24/32-bit; HLSL type baked at compile via TERRAIN_BLENDING)
 			dynamicCubemaps.loaded ? Util::AsReal(reflectance.SRV) : nullptr,                                // t5  ReflectanceTexture
 			dynamicCubemaps.loaded ? dynamicCubemaps.envTexture->srv.get() : nullptr,                        // t6  EnvTexture
 			dynamicCubemaps.loaded ? dynamicCubemaps.envReflectionsTexture->srv.get() : nullptr,             // t7  EnvReflectionsTexture
@@ -517,7 +523,7 @@ void Deferred::DeferredPasses()
 		};
 
 		ID3D11SamplerState* samplers[]{
-			dynamicCubemaps.loaded ? linearSampler : nullptr,
+			dynamicCubemaps.loaded || capsuleShadows.loaded ? linearSampler : nullptr,
 			physSky.loaded ? physSky.sampSv.get() : nullptr,
 		};
 		context->CSSetSamplers(0, ARRAYSIZE(samplers), samplers);
@@ -528,6 +534,10 @@ void Deferred::DeferredPasses()
 
 		ID3D11ShaderResourceView* springDebugSRV = globals::features::wind.GetGrassWindSpringDebugSRV();
 		context->CSSetShaderResources(27, 1, &springDebugSRV);
+
+		// Matches CapsuleOcclusionTexture in DeferredCompositeCS.hlsl.
+		ID3D11ShaderResourceView* capsuleSRV = capsuleShadows.loaded ? capsuleShadows.GetOcclusionSRV() : nullptr;
+		context->CSSetShaderResources(45, 1, &capsuleSRV);
 
 		ID3D11UnorderedAccessView* uavs[3]{ Util::AsReal(main.UAV), Util::AsReal(normals.UAV), Util::AsReal(motionVectors.UAV) };
 		context->CSSetUnorderedAccessViews(0, ARRAYSIZE(uavs), uavs, nullptr);
@@ -540,6 +550,7 @@ void Deferred::DeferredPasses()
 
 		ID3D11ShaderResourceView* nullSRV = nullptr;
 		context->CSSetShaderResources(27, 1, &nullSRV);
+		context->CSSetShaderResources(45, 1, &nullSRV);
 	}
 
 	// VR: Bilateral stereo blend (the reprojection color-overwrite path is gone —
@@ -916,6 +927,9 @@ ID3D11ComputeShader* Deferred::GetComputeMainComposite()
 	if (globals::features::ibl.loaded)
 		defines.push_back({ "IBL", nullptr });
 
+		if (globals::features::capsuleShadows.loaded)
+			defines.push_back({ "CAPSULE_SHADOWS", nullptr });
+
 	if (globals::features::physicalSky.loaded)
 		defines.push_back({ "PHYSICAL_SKY", nullptr });
 
@@ -954,6 +968,9 @@ ID3D11ComputeShader* Deferred::GetComputeMainCompositeInterior()
 
 	if (globals::features::ibl.loaded)
 		defines.push_back({ "IBL", nullptr });
+
+		if (globals::features::capsuleShadows.loaded)
+			defines.push_back({ "CAPSULE_SHADOWS", nullptr });
 
 	if (globals::game::isVR)
 		defines.push_back({ "FRAMEBUFFER", nullptr });

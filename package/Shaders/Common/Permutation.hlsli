@@ -93,6 +93,11 @@ namespace Permutation
 		static const uint CaptureReflectionRadiance = (1u << 26);
 		static const uint MenuItem = (1u << 20);
 		static const uint CarriedShadowLight = (1u << 19);
+		static const uint NightEyeEyeshine = (1u << 7);
+		static const uint NightEyeMask = (1u << 8);
+		static const uint NightEyeActor = (1u << 15);
+		static const uint NightEyeEnemy = (1u << 16);
+		static const uint NightEyeAlly = (1u << 17);
 #if defined(SNOW_COVER) && defined(PSHADER)
 		static const uint NoSnow = (1u << 25);
 		static const uint NoFoliageTint = (1u << 24);

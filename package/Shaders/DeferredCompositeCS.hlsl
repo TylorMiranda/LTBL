@@ -39,6 +39,39 @@ TextureCube<float3> EnvReflectionsTexture : register(t7);
 SamplerState LinearSampler : register(s0);
 #endif
 
+#if defined(CAPSULE_SHADOWS)
+#	if !defined(DYNAMIC_CUBEMAPS)
+SamplerState LinearSampler : register(s0);
+#	endif
+// Capsule Shadows (ported from Bottled Shaders): half-resolution occlusion, x = ambient, y = direct.
+Texture2D<unorm float2> CapsuleOcclusionTexture : register(t45);
+
+float2 UpsampleCapsuleOcclusion(uint2 pixel)
+{
+	uint2 size;
+	CapsuleOcclusionTexture.GetDimensions(size.x, size.y);
+	uint2 base = pixel >> 1;
+	uint2 span = pixel & 1;
+	float centerDepth = SharedData::GetScreenDepth(DepthTexture[pixel]);
+
+	float2 occlusion = 0.0;
+	float totalWeight = 0.0;
+	[unroll] for (uint i = 0; i < 4; i++)
+	{
+		uint2 offset = uint2(i & 1, i >> 1);
+		if (any(offset > span))
+			continue;
+		uint2 texel = min(base + offset, size - 1);
+		float tapDepth = SharedData::GetScreenDepth(DepthTexture[texel * 2]);
+		float difference = abs(tapDepth - centerDepth) / max(centerDepth * 0.02, 1.0);
+		float weight = exp2(-difference * difference) + 1e-4;
+		occlusion += CapsuleOcclusionTexture[texel] * weight;
+		totalWeight += weight;
+	}
+	return occlusion / totalWeight;
+}
+#endif
+
 #if defined(SKYLIGHTING)
 #	define SKYLIGHTING_PROBE_REGISTER t8
 #	define SKYLIGHTING_COVERAGE_REGISTER t21
@@ -116,6 +149,9 @@ void SampleSSGISpecular(uint2 pixCoord, sh2 lobe, inout float ao, out float3 il,
 		return;
 
 	float2 uv = float2(dispatchID.xy + 0.5) * SharedData::BufferDim.zw;
+#if defined(CAPSULE_SHADOWS)
+	float2 capsuleVisibility = 1.0 - UpsampleCapsuleOcclusion(dispatchID.xy);
+#endif
 	uv *= FrameBuffer::DynamicResolutionParams2.xy;  // adjust for dynamic res
 
 	uint eyeIndex = Stereo::GetEyeIndexFromTexCoord(uv);
@@ -129,6 +165,9 @@ void SampleSSGISpecular(uint2 pixCoord, sh2 lobe, inout float ao, out float3 il,
 	if (ENABLE_LL)
 		diffuseColor = Color::SceneGammaToLinear(diffuseColor);
 	float3 specularColor = PreExposure::Decode(SpecularTexture[dispatchID.xy]);
+#if defined(CAPSULE_SHADOWS)
+	specularColor *= capsuleVisibility.y;
+#endif
 	float3 albedo = AlbedoTexture[dispatchID.xy];
 
 	float depth = DepthTexture[dispatchID.xy];
@@ -164,6 +203,9 @@ void SampleSSGISpecular(uint2 pixCoord, sh2 lobe, inout float ao, out float3 il,
 	// pixels with no vertex AO contribution, so vertexAO defaults to 1.
 	float vertexAO = 1.0 - Masks2Texture[dispatchID.xy].x;
 	ssgiAo = saturate(ssgiAo / max(vertexAO, EPSILON_DIVISION));
+#	if defined(CAPSULE_SHADOWS)
+	ssgiAo *= capsuleVisibility.x;
+#	endif
 
 	float3 linAlbedo = Color::IrradianceToLinear(albedo / Color::PBRLightingScale);
 	float3 multiBounceSSGIAo = MultiBounceAO(linAlbedo, ssgiAo);
@@ -202,12 +244,17 @@ void SampleSSGISpecular(uint2 pixCoord, sh2 lobe, inout float ao, out float3 il,
 		diffuseColor = max(0.0, diffuseColor - directionalAmbientColor);
 		linDiffuseColor = Color::IrradianceToLinear(diffuseColor);
 		linDiffuseColor *= sqrt(multiBounceSSGIAo);
+#	if defined(CAPSULE_SHADOWS)
+		linDiffuseColor *= capsuleVisibility.y;
+#	endif
 		diffuseColor = Color::IrradianceToGamma(linDiffuseColor);
 		diffuseColor += Color::IrradianceToGamma(Color::IrradianceToLinear(directionalAmbientColor) * multiBounceSSGIAo);
 		linDiffuseColor = Color::IrradianceToLinear(diffuseColor);
 	}
 
 	linDiffuseColor += ssgiIl * linAlbedo;
+#elif defined(CAPSULE_SHADOWS)
+	linDiffuseColor *= capsuleVisibility.x * capsuleVisibility.y;
 #endif
 
 	float3 color = linDiffuseColor + specularColor;
@@ -311,6 +358,8 @@ void SampleSSGISpecular(uint2 pixCoord, sh2 lobe, inout float ao, out float3 il,
 		}
 
 		finalIrradiance += ssgiIlSpecular;
+#	elif defined(CAPSULE_SHADOWS)
+		finalIrradiance *= capsuleVisibility.x;
 #	endif
 
 		color += reflectance * finalIrradiance;

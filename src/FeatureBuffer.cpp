@@ -21,6 +21,7 @@
 #include "Features/LinearLighting.h"
 #include "Features/PhysicalSky.h"
 #include "Features/PostProcessing.h"
+#include "Features/NightEye.h"
 #include "Features/ProceduralAurora.h"
 #include "Features/ProceduralSun.h"
 #include "Features/RainRefraction.h"
@@ -102,6 +103,7 @@ std::pair<unsigned char*, size_t> GetFeatureBufferData(bool a_inWorld)
 		globals::features::rainRefraction.GetCommonBufferData(),
 		globals::features::viewAtmosphere.settings,
 		globals::features::proceduralAurora.GetCommonBufferData(),
+		globals::features::nightEye.GetCommonBufferData(),
 		globals::features::unifiedWater.GetRuntimeData(),
 		globals::features::snowCover.GetCommonBufferData(a_inWorld));
 }

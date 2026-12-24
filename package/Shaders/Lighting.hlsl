@@ -1288,6 +1288,10 @@ float3 CompositeLightingAerialPerspective(float3 color, float3 worldPosition, fl
 #		define FUR_EARLY_DEPTH_STENCIL
 #	endif
 
+#	if defined(NIGHT_EYE)
+#		include "NightEye/NightEye.hlsli"
+#	endif
+
 FUR_EARLY_DEPTH_STENCIL PS_OUTPUT main(PS_INPUT input, bool frontFace : SV_IsFrontFace)
 {
 	PS_OUTPUT psout;
@@ -4091,6 +4095,10 @@ FUR_EARLY_DEPTH_STENCIL PS_OUTPUT main(PS_INPUT input, bool frontFace : SV_IsFro
 	radianceSpecularColor *= Color::PBRLightingScale;
 #		endif
 	indirectLobeWeights.diffuse *= Color::PBRLightingScale;
+#	endif
+
+#	if defined(NIGHT_EYE) && !defined(LANDSCAPE) && !defined(FUR_SHELLS)  // t124 is Landscape Seams / Fur Shells there
+#		include "NightEye/LightingPS.hlsli"
 #	endif
 
 	float3 outputAlbedo = indirectLobeWeights.diffuse * vertexColor.xyz;

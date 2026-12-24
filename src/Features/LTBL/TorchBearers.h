@@ -1,5 +1,6 @@
 #pragma once
 
+#include <mutex>
 #include <optional>
 #include <unordered_map>
 
@@ -65,6 +66,11 @@ struct LTBLTorchBearers : Feature
 		float WaterSearchRadius = 1800.0f;  // game units; ~25 meters
 		float WalkTimeout = 25.0f;          // give up walking and snuff where they are
 		bool ForceAnimations = false;  // play the clips even if the pack is not detected
+		bool KeepOnHorseback = true;   // riders keep a lit torch; they light one only on foot
+		bool DropWhenHandsNeeded = true;  // drop a lit torch (it stays lit) when combat or a fall needs the hand
+		bool PickUpAfterCombat = true;    // walk back, pick the dropped torch up and carry it again
+		float PickUpRadius = 1500.0f;     // game units
+		float DroppedLifetime = 600.0f;   // seconds before a torch nobody came back for is removed
 	};
 
 	Settings settings;
@@ -79,7 +85,9 @@ private:
 		kIdle,
 		kLighting,
 		kWalkingToWater,
-		kSnuffing
+		kSnuffing,
+		kWalkingToTorch,  // after combat: back to the torch they dropped
+		kPickingUp        // vanilla pickup (or whatever pickup animation the load order has)
 	};
 
 	enum class SnuffKind : std::int32_t
@@ -118,7 +126,32 @@ private:
 		RE::NiPoint3 walkTarget{};
 		RE::ObjectRefHandle marker{};
 		RE::ActorHandle handle{};
+		bool sinkOn = false;      // listening to this actor's animation events
+		bool clipSeen = false;    // our clip's first annotation arrived: it is really playing
+		float lastEvent = 0.0f;   // phaseTime of the last annotation
+		bool wasHolding = false;  // held a lit torch at the last check
+		RE::ObjectRefHandle dropped{};  // the torch they dropped, to come back for
+		float calmTime = 0.0f;          // time out of combat since dropping it
 	};
+
+	// Annotations baked into our clips ("LTBL_Begin", "LTBL_Ignite", ...) arrive here from each actor's
+	// animation graph, so the props follow the clip itself (speed mods, slowdowns, hitches) and an
+	// actor whose pickup idle was taken by another animation mod is noticed straight away.
+	struct GraphSink : RE::BSTEventSink<RE::BSAnimationGraphEvent>
+	{
+		RE::BSEventNotifyControl ProcessEvent(const RE::BSAnimationGraphEvent* a_event, RE::BSTEventSource<RE::BSAnimationGraphEvent>*) override;
+		std::mutex lock;
+		std::vector<std::pair<RE::FormID, std::string>> queue;
+	};
+	GraphSink graphSink;
+	bool clipsAnnotated = false;  // our HKX files carry the annotations
+
+	struct DroppedTorch
+	{
+		RE::ObjectRefHandle ref;
+		float age = 0.0f;
+	};
+	std::vector<DroppedTorch> droppedTorches;
 
 	std::unordered_map<RE::FormID, ActorState> states;
 	RE::TESObjectLIGH* torch = nullptr;
@@ -146,4 +179,12 @@ private:
 	void CancelSequence(RE::Actor* actor, ActorState& st);
 	bool FindWater(RE::Actor* actor, RE::NiPoint3& outPoint, RE::TESObjectREFR*& outRef) const;
 	void CountActive();
+	void Listen(RE::Actor* actor, ActorState& st, bool on);
+	void DrainEvents();
+	void OnClipEvent(RE::Actor* actor, ActorState& st, std::string_view tag);
+	bool Interrupted(RE::Actor* actor) const;
+	void InterruptSequence(RE::Actor* actor, ActorState& st);
+	RE::ObjectRefHandle DropLitTorch(RE::Actor* actor);
+	void StartPickUp(RE::Actor* actor, ActorState& st);
+	void AgeDroppedTorches(float elapsed);
 };

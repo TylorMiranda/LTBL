@@ -1,0 +1,92 @@
+name: LTBL Annotate Torch Clips
+
+# Adds LTBL event annotations to the Torch Bearers HKX clips (tools/ltbl-anim/annotate.py), commits
+# them, then starts the LTBL build. Uses serde-hkx's hkxc to convert HKX <-> XML.
+on:
+    workflow_dispatch:
+        inputs:
+            build:
+                description: "Start the LTBL build afterwards"
+                type: boolean
+                default: true
+
+permissions:
+    contents: write
+    actions: write
+
+jobs:
+    annotate:
+        runs-on: windows-latest
+        defaults:
+            run:
+                shell: bash
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  ref: ${{ github.ref_name }}
+
+            - uses: actions/setup-python@v5
+              with:
+                  python-version: "3.12"
+
+            - name: Get hkxc (serde-hkx)
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  set -euo pipefail
+                  mkdir -p hkxc && cd hkxc
+                  gh api repos/SARDONYX-sard/serde-hkx/releases --jq '.[0:5][] | .tag_name + " " + ([.assets[].name] | join(","))' || true
+                  asset=$(gh api repos/SARDONYX-sard/serde-hkx/releases --jq '[.[].assets[] | select((.name|ascii_downcase|contains("hkxc")) and (.name|ascii_downcase|test("windows|win|msvc|\\.exe")))][0].browser_download_url' || true)
+                  if [ -n "$asset" ] && [ "$asset" != "null" ]; then
+                      echo "downloading $asset"
+                      curl -sSL -o pkg "$asset"
+                      case "$asset" in
+                          *.zip) 7z x -y pkg >/dev/null ;;
+                          *.7z) 7z x -y pkg >/dev/null ;;
+                          *.exe) mv pkg hkxc.exe ;;
+                          *) 7z x -y pkg >/dev/null || mv pkg hkxc.exe ;;
+                      esac
+                  else
+                      echo "no prebuilt hkxc found; building from source"
+                      cargo install --git https://github.com/SARDONYX-sard/serde-hkx --root . hkxc || \
+                      cargo install --git https://github.com/SARDONYX-sard/serde-hkx --root . serde_hkx_cli
+                  fi
+                  exe=$(find . -iname 'hkxc*.exe' | head -n1)
+                  test -n "$exe"
+                  echo "HKXC=$(cygpath -w "$(realpath "$exe")")" >> "$GITHUB_ENV"
+                  "$exe" --help | head -20 || true
+
+            - name: Annotate clips
+              run: |
+                  set -euo pipefail
+                  root="features/LTBL Torch Bearers/meshes/actors/character/animations/OpenAnimationReplacer/LTBL_TorchBearers"
+                  for pair in "LTBL_TorchLight:light" "LTBL_TorchSnuffGround:ground" "LTBL_TorchDouseShore:water" "LTBL_TorchDouseBasin:basin"; do
+                      dir="${pair%%:*}"; kind="${pair##*:}"
+                      hkx="$root/$dir/IdlePickup_Ground.hkx"
+                      if grep -q "LTBL_Begin" "$hkx"; then echo "$dir already annotated"; continue; fi
+                      "$HKXC" convert -i "$hkx" -o "tmp_$kind.xml" -v xml
+                      python tools/ltbl-anim/annotate.py "tmp_$kind.xml" "tmp_${kind}_a.xml" "$kind"
+                      "$HKXC" convert -i "tmp_${kind}_a.xml" -o "tmp_$kind.hkx" -v amd64
+                      # round trip check before replacing the clip
+                      "$HKXC" convert -i "tmp_$kind.hkx" -o "tmp_${kind}_check.xml" -v xml
+                      grep -q "LTBL_Begin" "tmp_${kind}_check.xml"
+                      cp "tmp_$kind.hkx" "$hkx"
+                      echo "$dir annotated ($(stat -c %s "$hkx") bytes)"
+                  done
+                  rm -f tmp_*
+
+            - name: Commit
+              run: |
+                  set -euo pipefail
+                  git config user.name "Thorium AI"
+                  git config user.email "noreply@thoriumailabs.com"
+                  git add "features/LTBL Torch Bearers"
+                  if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+                  git commit -m "anim(torch-bearers): add LTBL event annotations to the clips [skip ci]"
+                  git push origin HEAD:${{ github.ref_name }}
+
+            - name: Start the LTBL build
+              if: ${{ inputs.build }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: gh workflow run ltbl-build.yaml --ref ${{ github.ref_name }}

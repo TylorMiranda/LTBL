@@ -1,7 +1,7 @@
 {
     "name": "Douse torch in trough, barrel or well",
-    "description": "Lean over the basin, dip and stir the head, flick it dry, stow.",
-    "priority": 1350007104,
+    "description": "Lean over the basin, dip and stir the head, flick it dry, stow. Top priority, and only when LTBL asks, so it never overrides other pickup animations.",
+    "priority": 2100007104,
     "conditions": [
         {
             "condition": "CompareValues",

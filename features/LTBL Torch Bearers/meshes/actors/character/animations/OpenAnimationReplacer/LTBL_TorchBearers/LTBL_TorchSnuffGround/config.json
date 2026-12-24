@@ -1,7 +1,7 @@
 {
     "name": "Snuff torch on ground",
-    "description": "Squat, grind the head into the ground until it dies, stow over the shoulder.",
-    "priority": 1350007102,
+    "description": "Squat, grind the head into the ground until it dies, stow over the shoulder. Top priority, and only when LTBL asks, so it never overrides other pickup animations.",
+    "priority": 2100007102,
     "conditions": [
         {
             "condition": "CompareValues",

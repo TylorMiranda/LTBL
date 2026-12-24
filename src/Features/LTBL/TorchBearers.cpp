@@ -5,6 +5,7 @@
 
 #include <array>
 #include <filesystem>
+#include <fstream>
 #include <numbers>
 #include <random>
 #include <unordered_set>
@@ -28,7 +29,12 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
 	DouseInWater,
 	WaterSearchRadius,
 	WalkTimeout,
-	ForceAnimations)
+	ForceAnimations,
+	KeepOnHorseback,
+	DropWhenHandsNeeded,
+	PickUpAfterCombat,
+	PickUpRadius,
+	DroppedLifetime)
 
 namespace
 {
@@ -290,6 +296,17 @@ void LTBLTorchBearers::DrawSettings()
 		ImGui::TreePop();
 	}
 
+	if (ImGui::TreeNodeEx(T(TKEY("hands"), "Horses, fights and falls"), ImGuiTreeNodeFlags_DefaultOpen)) {
+		ImGui::Checkbox(T(TKEY("horse"), "Riders keep a lit torch on horseback"), &settings.KeepOnHorseback);
+		ImGui::TextDisabled("%s", T(TKEY("horse_hint"), "Nobody lights or puts out a torch in the saddle; they do it on foot."));
+		ImGui::Checkbox(T(TKEY("drop"), "Drop the torch, still burning, when the hand is needed"), &settings.DropWhenHandsNeeded);
+		ImGui::TextDisabled("%s", T(TKEY("drop_hint"), "A two-handed weapon, bow, spell or shield in a fight, or being knocked down mid-animation."));
+		ImGui::Checkbox(T(TKEY("pickup"), "Pick it back up after the fight"), &settings.PickUpAfterCombat);
+		ImGui::SliderFloat(T(TKEY("pickup_radius"), "How far they walk back for it"), &settings.PickUpRadius, 300.0f, 4000.0f, "%.0f");
+		ImGui::SliderFloat(T(TKEY("dropped_life"), "Seconds a left-behind torch keeps burning"), &settings.DroppedLifetime, 30.0f, 3600.0f, "%.0f");
+		ImGui::TreePop();
+	}
+
 	ImGui::SliderFloat(T(TKEY("group"), "One torch per group, radius"), &settings.GroupRadius, 0.0f, 1500.0f, "%.0f");
 	ImGui::Checkbox(T(TKEY("sneak"), "Put torches away when sneaking"), &settings.StowWhenSneaking);
 	ImGui::Checkbox(T(TKEY("followers"), "Include followers"), &settings.IncludeFollowers);
@@ -297,7 +314,7 @@ void LTBLTorchBearers::DrawSettings()
 
 	if (ImGui::TreeNode(T(TKEY("animations"), "Animations"))) {
 		if (animationsInstalled)
-			ImGui::TextColored(ImVec4(0.5f, 0.85f, 0.5f, 1.0f), "%s", T(TKEY("anim_found"), "Torch animations installed."));
+			ImGui::TextColored(ImVec4(0.5f, 0.85f, 0.5f, 1.0f), "%s", clipsAnnotated ? T(TKEY("anim_found_sync"), "Torch animations installed; torch, flint and sparks follow the clips.") : T(TKEY("anim_found"), "Torch animations installed."));
 		else
 			ImGui::TextDisabled("%s", T(TKEY("anim_missing"), "Open Animation Replacer or the torch animations are missing. NPCs will not use torches."));
 		ImGui::TextDisabled("%s", T(TKEY("anim_list"), "Light (draw, strike flint), snuff on ground, douse at shore or puddle, douse in trough, barrel or well."));
@@ -324,10 +341,18 @@ void LTBLTorchBearers::DataLoaded()
 	xMarker = RE::TESForm::LookupByID<RE::TESBoundObject>(kXMarker);
 	std::error_code ec;
 	animationsInstalled = std::filesystem::exists(kAnimationFolder, ec);
+	// Clips built with annotations drive the props from the animation itself.
+	clipsAnnotated = false;
+	if (animationsInstalled) {
+		std::ifstream f(std::string(kAnimationFolder) + "/LTBL_TorchLight/IdlePickup_Ground.hkx", std::ios::binary);
+		const std::string bytes((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+		clipsAnnotated = bytes.find("LTBL_Begin") != std::string::npos;
+	}
 	if (!torch)
 		logger::warn("[LTBL Torch Bearers] Torch01 not found; feature inactive");
 	else
-		logger::info("[LTBL Torch Bearers] Ready; animations {}", animationsInstalled ? "installed" : "not installed");
+		logger::info("[LTBL Torch Bearers] Ready; animations {}{}", animationsInstalled ? "installed" : "not installed",
+			clipsAnnotated ? ", synced to clip events" : "");
 }
 
 void LTBLTorchBearers::GameLoaded()
@@ -335,6 +360,11 @@ void LTBLTorchBearers::GameLoaded()
 	for (auto& [id, st] : states)
 		CleanupState(st);
 	states.clear();
+	droppedTorches.clear();
+	{
+		std::scoped_lock l(graphSink.lock);
+		graphSink.queue.clear();
+	}
 	timer = 0.0f;
 	activeSequences = 0;
 }
@@ -485,8 +515,12 @@ bool LTBLTorchBearers::PlayClip(RE::Actor* actor, ActorState& st, SnuffKind kind
 		st.markerSet = true;
 	}
 	avo->SetActorValue(RE::ActorValue::kVariable10, kMarkerBase + static_cast<float>(kind));
-	if (actor->NotifyAnimationGraph(kHostEvent))
+	if (actor->NotifyAnimationGraph(kHostEvent)) {
+		st.clipSeen = false;
+		st.lastEvent = 0.0f;
+		Listen(actor, st, true);
 		return true;
+	}
 	RestoreMarker(actor, st);
 	return false;
 }
@@ -627,6 +661,7 @@ void LTBLTorchBearers::RemoveProp(ActorState& st)
 void LTBLTorchBearers::CleanupState(ActorState& st)
 {
 	auto actor = st.handle.get();
+	Listen(actor.get(), st, false);
 	RemoveProp(st);
 	st.prop.reset();
 	st.flint.reset();
@@ -636,6 +671,7 @@ void LTBLTorchBearers::CleanupState(ActorState& st)
 
 void LTBLTorchBearers::FinishSequence(RE::Actor* actor, ActorState& st)
 {
+	Listen(actor, st, false);
 	RemoveProp(st);
 	RestoreMarker(actor, st);
 	DeleteMarker(st.marker);
@@ -649,6 +685,7 @@ void LTBLTorchBearers::CancelSequence(RE::Actor* actor, ActorState& st)
 	if (st.phase == Phase::kIdle)
 		return;
 	const bool playing = st.phase == Phase::kLighting || st.phase == Phase::kSnuffing;
+	Listen(actor, st, false);
 	RemoveProp(st);
 	RestoreMarker(actor, st);
 	if (actor && playing)
@@ -659,6 +696,173 @@ void LTBLTorchBearers::CancelSequence(RE::Actor* actor, ActorState& st)
 	st.phase = Phase::kIdle;
 	st.phaseTime = 0.0f;
 	st.kind = SnuffKind::kNone;
+}
+
+RE::BSEventNotifyControl LTBLTorchBearers::GraphSink::ProcessEvent(const RE::BSAnimationGraphEvent* a_event, RE::BSTEventSource<RE::BSAnimationGraphEvent>*)
+{
+	if (a_event && a_event->holder && a_event->tag.c_str()) {
+		const std::string_view tag = a_event->tag.c_str();
+		if (tag.starts_with("LTBL_")) {
+			std::scoped_lock l(lock);
+			queue.emplace_back(a_event->holder->GetFormID(), std::string(tag));
+		}
+	}
+	return RE::BSEventNotifyControl::kContinue;
+}
+
+void LTBLTorchBearers::Listen(RE::Actor* actor, ActorState& st, bool on)
+{
+	if (!actor || st.sinkOn == on)
+		return;
+	if (on)
+		st.sinkOn = actor->AddAnimationGraphEventSink(&graphSink);
+	else {
+		actor->RemoveAnimationGraphEventSink(&graphSink);
+		st.sinkOn = false;
+	}
+}
+
+void LTBLTorchBearers::DrainEvents()
+{
+	std::vector<std::pair<RE::FormID, std::string>> events;
+	{
+		std::scoped_lock l(graphSink.lock);
+		events.swap(graphSink.queue);
+	}
+	for (auto& [id, tag] : events) {
+		auto it = states.find(id);
+		if (it == states.end())
+			continue;
+		auto actor = it->second.handle.get();
+		if (actor)
+			OnClipEvent(actor.get(), it->second, tag);
+	}
+}
+
+void LTBLTorchBearers::OnClipEvent(RE::Actor* actor, ActorState& st, std::string_view tag)
+{
+	if (st.phase != Phase::kLighting && st.phase != Phase::kSnuffing)
+		return;
+	st.clipSeen = true;
+	st.lastEvent = st.phaseTime;
+	auto* equipManager = RE::ActorEquipManager::GetSingleton();
+	if (st.phase == Phase::kLighting) {
+		if (tag == "LTBL_Grab" && !st.step1) {
+			SetProp(actor, st, true, false);  // hand closes on the handle behind the shoulder
+			st.step1 = true;
+		} else if (tag == "LTBL_FlintOut") {
+			SetFlint(actor, st, true);
+		} else if (tag == "LTBL_Strike") {
+			StrikeSpark(actor, st);
+			++st.sparksDone;
+		} else if (tag == "LTBL_Ignite" && !st.step2) {
+			SetProp(actor, st, true, true);  // the torch catches
+			if (st.prop)
+				PlaySoundAt(kIgniteSound, st.prop->world * kTorchHeadLocal, 0.7f, 1.0f);
+			st.step2 = true;
+		} else if (tag == "LTBL_FlintBack") {
+			SetFlint(actor, st, false);
+		} else if (tag == "LTBL_End") {
+			RemoveProp(st);
+			equipManager->EquipObject(actor, torch, nullptr, 1, nullptr, false, false, true, true);
+			Refresh3D(actor);
+			FinishSequence(actor, st);
+		}
+	} else {
+		if (tag == "LTBL_FlameOut" && !st.step1) {
+			SetProp(actor, st, true, false);  // flame dies
+			st.step1 = true;
+		} else if (tag == "LTBL_Stow" && !st.step2) {
+			RemoveProp(st);  // stowed over the shoulder
+			st.step2 = true;
+		} else if (tag == "LTBL_End") {
+			FinishSequence(actor, st);
+		}
+	}
+}
+
+// Anything that takes the body away from the clip: a fight, a hit that knocks them down, a killmove,
+// getting on a horse, swimming, sitting down, dying.
+bool LTBLTorchBearers::Interrupted(RE::Actor* actor) const
+{
+	if (!actor || actor->IsDead() || actor->IsInCombat() || actor->IsOnMount() || actor->IsInKillMove() || actor->IsInRagdollState())
+		return true;
+	if (const auto* as = actor->AsActorState()) {
+		if (as->GetKnockState() != RE::KNOCK_STATE_ENUM::kNormal || as->IsSwimming() ||
+			as->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal)
+			return true;
+	}
+	return false;
+}
+
+// The clip was cut short. A torch that was burning in the hand is dropped, still lit, where they
+// stand; one that was not lit yet goes back over the shoulder.
+void LTBLTorchBearers::InterruptSequence(RE::Actor* actor, ActorState& st)
+{
+	const bool lit = (st.phase == Phase::kLighting && st.step2) || (st.phase == Phase::kSnuffing && !st.step1);
+	const Phase was = st.phase;
+	Listen(actor, st, false);
+	RemoveProp(st);
+	RestoreMarker(actor, st);
+	DeleteMarker(st.marker);
+	st.phase = Phase::kIdle;
+	st.phaseTime = 0.0f;
+	st.kind = SnuffKind::kNone;
+	if (lit && settings.DropWhenHandsNeeded && actor && actor->Is3DLoaded()) {
+		st.dropped = DropLitTorch(actor);
+		st.calmTime = 0.0f;
+	}
+	if (was == Phase::kLighting || lit)
+		st.managed = false;
+}
+
+RE::ObjectRefHandle LTBLTorchBearers::DropLitTorch(RE::Actor* actor)
+{
+	auto counts = actor->GetInventoryCounts([&](RE::TESBoundObject& obj) { return &obj == torch; });
+	if (counts.empty())
+		actor->AddObjectToContainer(torch, nullptr, 1, nullptr);
+	RE::NiPoint3 at = actor->GetPosition();
+	if (auto* hand = ShieldNode(actor))
+		at = hand->world.translate;
+	auto ref = actor->RemoveItem(torch, 1, RE::ITEM_REMOVE_REASON::kDropping, nullptr, nullptr, &at, nullptr);
+	if (ref)
+		droppedTorches.push_back({ ref, 0.0f });
+	return ref;
+}
+
+// Back to the torch they dropped, then the load order's own pickup animation.
+void LTBLTorchBearers::StartPickUp(RE::Actor* actor, ActorState& st)
+{
+	auto ref = st.dropped.get();
+	if (!ref || !ref->Is3DLoaded() || actor->GetPosition().GetDistance(ref->GetPosition()) > settings.PickUpRadius) {
+		st.dropped = {};
+		return;
+	}
+	st.walkTarget = ref->GetPosition();
+	if (actor->GetPosition().GetDistance(st.walkTarget) > kArriveDistance && !PathToReference(actor, ref.get())) {
+		st.dropped = {};
+		return;
+	}
+	st.phase = Phase::kWalkingToTorch;
+	st.phaseTime = 0.0f;
+}
+
+void LTBLTorchBearers::AgeDroppedTorches(float elapsed)
+{
+	for (auto it = droppedTorches.begin(); it != droppedTorches.end();) {
+		it->age += elapsed;
+		auto ref = it->ref.get();
+		if (!ref || ref->IsDeleted()) {
+			it = droppedTorches.erase(it);  // picked up (by anyone) or already gone
+			continue;
+		}
+		if (it->age > settings.DroppedLifetime || !ref->GetParentCell() || !ref->GetParentCell()->IsAttached()) {
+			DeleteMarker(it->ref);
+			it = droppedTorches.erase(it);
+			continue;
+		}
+		++it;
+	}
 }
 
 void LTBLTorchBearers::TestNearest(bool light)
@@ -788,17 +992,86 @@ void LTBLTorchBearers::TickSequences(float dt)
 	if (!equipManager || !torch)
 		return;
 
+	DrainEvents();
+
 	for (auto& [id, st] : states) {
 		if (st.phase == Phase::kIdle)
 			continue;
 		auto actor = st.handle.get();
-		if (!actor || actor->IsDead() || !actor->Is3DLoaded()) {
+		if (!actor || !actor->Is3DLoaded()) {
 			CancelSequence(actor.get(), st);
 			continue;
 		}
 		st.phaseTime += dt;
 
+		const bool playing = st.phase == Phase::kLighting || st.phase == Phase::kSnuffing;
+		if (playing && Interrupted(actor.get())) {
+			InterruptSequence(actor.get(), st);
+			continue;
+		}
+		if (playing && clipsAnnotated) {
+			if (!st.clipSeen && st.phaseTime > 0.6f) {
+				// Our clip never started: another animation mod took the pickup idle, or the
+				// graph was busy. Lighting: no torch. Putting out: it simply goes away.
+				logger::info("[LTBL Torch Bearers] {:08X}: clip did not play; sequence skipped", actor->GetFormID());
+				if (st.phase == Phase::kLighting)
+					CancelSequence(actor.get(), st);
+				else
+					FinishSequence(actor.get(), st);
+				continue;
+			}
+			if (st.clipSeen && st.phaseTime - st.lastEvent > 2.6f) {
+				InterruptSequence(actor.get(), st);  // the clip stopped without finishing
+				continue;
+			}
+			// Props follow the clip's own events (OnClipEvent); here they are only kept attached.
+			if (st.flintOn)
+				SetFlint(actor.get(), st, true);
+			if (st.propOn)
+				SetProp(actor.get(), st, true, st.propLit);
+			continue;
+		}
+
 		switch (st.phase) {
+		case Phase::kWalkingToTorch:
+			{
+				auto ref = st.dropped.get();
+				if (!ref || actor->IsDead() || actor->IsInCombat() || actor->IsOnMount()) {
+					st.phase = Phase::kIdle;  // gone, or the fight came back: leave it
+					break;
+				}
+				const bool arrived = actor->GetPosition().GetDistance(ref->GetPosition()) <= kArriveDistance;
+				if (arrived || st.phaseTime >= settings.WalkTimeout) {
+					if (!arrived) {
+						st.dropped = {};
+						st.phase = Phase::kIdle;
+						break;
+					}
+					FaceTowards(actor.get(), ref->GetPosition());
+					RestoreMarker(actor.get(), st);  // the plain pickup, not ours
+					st.phase = Phase::kPickingUp;
+					st.phaseTime = 0.0f;
+					if (!actor->NotifyAnimationGraph(kHostEvent))
+						st.phaseTime = 10.0f;  // no animation available: pick it up now
+				}
+			}
+			break;
+		case Phase::kPickingUp:
+			if (st.phaseTime >= 0.7f) {
+				if (auto ref = st.dropped.get()) {
+					DeleteMarker(st.dropped);
+					auto counts = actor->GetInventoryCounts([&](RE::TESBoundObject& obj) { return &obj == torch; });
+					if (counts.empty())
+						actor->AddObjectToContainer(torch, nullptr, 1, nullptr);
+					equipManager->EquipObject(actor.get(), torch, nullptr, 1, nullptr, false, false, true, true);
+					Refresh3D(actor.get());
+					st.managed = true;
+				}
+				st.dropped = {};
+				st.phase = Phase::kIdle;
+				st.phaseTime = 0.0f;
+			}
+			break;
 		case Phase::kLighting:
 			{
 				const auto& tm = kLightClip;
@@ -917,8 +1190,8 @@ void LTBLTorchBearers::Evaluate(float elapsed)
 		}
 
 		const bool holding = HoldsLight(actor);
-		if (st.managed && !holding)
-			st.managed = false;  // the game or the player took it away
+		if (st.managed && !holding && !(actor->IsInCombat() && st.wasHolding))
+			st.managed = false;  // the game or the player took it away (combat is handled below)
 		if (st.holdFor > 0.0f) {
 			st.holdFor -= elapsed;  // test torch: leave it alone for now
 			if (st.managed)
@@ -926,16 +1199,48 @@ void LTBLTorchBearers::Evaluate(float elapsed)
 			continue;
 		}
 
-		// Combat freezes whatever they have.
+		// Combat: a one-handed fighter keeps the torch. When the game takes it out of the hand for a
+		// two-handed weapon, a bow, a spell or a shield, it is dropped lit instead of vanishing.
 		if (actor->IsInCombat()) {
+			if (settings.DropWhenHandsNeeded && st.managed && st.wasHolding && !holding) {
+				st.dropped = DropLitTorch(actor);
+				st.calmTime = 0.0f;
+				st.managed = false;
+			}
+			st.wasHolding = holding;
 			if (st.managed)
 				++managedCount;
 			continue;
 		}
 
+		// After the fight: walk back for the dropped torch.
+		if (settings.PickUpAfterCombat && st.dropped && !holding) {
+			st.calmTime += elapsed;
+			if (st.calmTime >= 3.0f) {
+				StartPickUp(actor, st);
+				if (st.phase != Phase::kIdle) {
+					st.wasHolding = holding;
+					continue;
+				}
+			}
+		}
+
 		const auto* actorState = actor->AsActorState();
 		const bool sitting = actorState && actorState->GetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal;
-		const bool blocked = actor->IsOnMount() || sitting ||
+		const bool swimming = actorState && actorState->IsSwimming();
+		const bool mounted = actor->IsOnMount();
+
+		// Riders keep a lit torch on horseback; nobody lights or puts one out in the saddle.
+		if (mounted && settings.KeepOnHorseback) {
+			st.darkTime = st.brightTime = 0.0f;
+			st.drawDelay = st.stowDelay = -1.0f;
+			st.wasHolding = holding;
+			if (st.managed)
+				++managedCount;
+			continue;
+		}
+
+		const bool blocked = mounted || sitting || swimming ||
 		                     (settings.StowWhenSneaking && actor->IsSneaking()) ||
 		                     InNoTorchBuilding(actor);
 
@@ -992,9 +1297,12 @@ void LTBLTorchBearers::Evaluate(float elapsed)
 			st.stowDelay = -1.0f;
 		}
 
+		st.wasHolding = HoldsLight(actor);
 		if (st.managed)
 			++managedCount;
 	}
+
+	AgeDroppedTorches(elapsed);
 
 	// Forget actors that left the high process.
 	for (auto it = states.begin(); it != states.end();) {

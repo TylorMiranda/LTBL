@@ -8,6 +8,7 @@
 #include <fstream>
 #include <numbers>
 #include <random>
+#include <functional>
 #include <unordered_set>
 
 #define I18N_KEY_PREFIX "feature.ltbl_torch_bearers."
@@ -34,7 +35,9 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
 	DropWhenHandsNeeded,
 	PickUpAfterCombat,
 	PickUpRadius,
-	DroppedLifetime)
+	DroppedLifetime,
+	KeepFlameClear,
+	FlameClearance)
 
 namespace
 {
@@ -304,6 +307,9 @@ void LTBLTorchBearers::DrawSettings()
 		ImGui::Checkbox(T(TKEY("pickup"), "Pick it back up after the fight"), &settings.PickUpAfterCombat);
 		ImGui::SliderFloat(T(TKEY("pickup_radius"), "How far they walk back for it"), &settings.PickUpRadius, 300.0f, 4000.0f, "%.0f");
 		ImGui::SliderFloat(T(TKEY("dropped_life"), "Seconds a left-behind torch keeps burning"), &settings.DroppedLifetime, 30.0f, 3600.0f, "%.0f");
+		ImGui::Checkbox(T(TKEY("clear"), "Keep flames off people and horses"), &settings.KeepFlameClear);
+		ImGui::TextDisabled("%s", T(TKEY("clear_hint"), "The torch tilts in the hand so its flame never touches the holder, their horse, the player or anyone close. Riders hold it out to the side. Panicked people are not held back."));
+		ImGui::SliderFloat(T(TKEY("clear_gap"), "Space around the flame"), &settings.FlameClearance, 4.0f, 40.0f, "%.0f");
 		ImGui::TreePop();
 	}
 
@@ -361,6 +367,7 @@ void LTBLTorchBearers::GameLoaded()
 		CleanupState(st);
 	states.clear();
 	droppedTorches.clear();
+	clearance.clear();
 	{
 		std::scoped_lock l(graphSink.lock);
 		graphSink.queue.clear();
@@ -387,6 +394,15 @@ void LTBLTorchBearers::EarlyPrepass()
 		tasks->AddTask([this, dt]() {
 			TickSequences(dt);
 			tickPending = false;
+		});
+	}
+
+	// Flame clearance follows every frame (bodies move every frame).
+	if (settings.KeepFlameClear && !clearPending) {
+		clearPending = true;
+		tasks->AddTask([this, dt]() {
+			TickClearance(dt);
+			clearPending = false;
 		});
 	}
 
@@ -1315,4 +1331,241 @@ void LTBLTorchBearers::Evaluate(float elapsed)
 	}
 	lastManagedCount = managedCount;
 	CountActive();
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// Flame clearance
+
+namespace
+{
+	// Fleeing, cowering or running in fear, from vanilla events (dragon attacks, fights) or any mod
+	// that makes people flee or cower: they flail, so their torch is not held back.
+	bool IsPanicked(RE::Actor* actor)
+	{
+		if (auto* mh = actor->GetMiddleHighProcess(); mh && mh->isFleeing)
+			return true;
+		if (auto* pkg = actor->GetCurrentPackage()) {
+			const auto type = pkg->packData.packType.get();
+			if (type == RE::PACKAGE_TYPE::kFlee || type == RE::PACKAGE_TYPE::kFleeNotCombat)
+				return true;
+		}
+		if (actor->IsInCombat()) {
+			if (auto* avo = actor->AsActorValueOwner(); avo && avo->GetActorValue(RE::ActorValue::kConfidence) <= 0.0f)
+				return true;  // cowardly: they run
+		}
+		return false;
+	}
+
+	struct Sphere
+	{
+		RE::NiPoint3 c;
+		float r;
+	};
+
+	// Body parts that a flame must not touch: head, neck, chest, hips, upper arms.
+	void AddBody(RE::Actor* actor, std::vector<Sphere>& out, bool holder = false)
+	{
+		auto* root = actor ? actor->Get3D(false) : nullptr;
+		if (!root)
+			return;
+		static constexpr std::pair<const char*, float> kParts[] = {
+			{ "NPC Head [Head]", 13.0f },
+			{ "NPC Neck [Neck]", 9.0f },
+			{ "NPC Spine2 [Spn2]", 17.0f },
+			{ "NPC Spine [Spn0]", 16.0f },
+			{ "NPC Pelvis [Pelv]", 16.0f },
+			{ "NPC L UpperArm [LUar]", 7.0f },
+			{ "NPC R UpperArm [RUar]", 7.0f },
+		};
+		for (auto& [name, r] : kParts) {
+			if (holder && std::string_view(name) == "NPC L UpperArm [LUar]")
+				continue;  // the arm holding the torch
+			if (auto* n = root->GetObjectByName(name))
+				out.push_back({ n->world.translate, r * n->world.scale });
+		}
+	}
+
+	// A horse (or any mount): every node named like a head, neck or spine, so the rider's torch
+	// stays clear of the mane and head whatever the creature's skeleton calls them.
+	void AddMount(RE::Actor* mount, std::vector<Sphere>& out)
+	{
+		auto* root = mount ? mount->Get3D(false) : nullptr;
+		if (!root)
+			return;
+		std::function<void(RE::NiAVObject*, int)> walk = [&](RE::NiAVObject* o, int depth) {
+			if (!o || depth > 24)
+				return;
+			const std::string_view name = o->name.c_str() ? o->name.c_str() : "";
+			if (name.find("Neck") != std::string_view::npos || name.find("Head") != std::string_view::npos ||
+				name.find("Spine") != std::string_view::npos)
+				out.push_back({ o->world.translate, 22.0f * o->world.scale });
+			if (auto* node = o->AsNode()) {
+				for (auto& child : node->GetChildren())
+					walk(child.get(), depth + 1);
+			}
+		};
+		walk(root, 0);
+	}
+
+	RE::NiMatrix3 AxisAngle(const RE::NiPoint3& v)
+	{
+		RE::NiMatrix3 m;  // identity
+		const float a = v.Length();
+		if (a < 1e-5f)
+			return m;
+		const RE::NiPoint3 k = v / a;
+		const float c = std::cos(a), s = std::sin(a), t = 1.0f - c;
+		m.entry[0][0] = t * k.x * k.x + c;
+		m.entry[0][1] = t * k.x * k.y - s * k.z;
+		m.entry[0][2] = t * k.x * k.z + s * k.y;
+		m.entry[1][0] = t * k.x * k.y + s * k.z;
+		m.entry[1][1] = t * k.y * k.y + c;
+		m.entry[1][2] = t * k.y * k.z - s * k.x;
+		m.entry[2][0] = t * k.x * k.z - s * k.y;
+		m.entry[2][1] = t * k.y * k.z + s * k.x;
+		m.entry[2][2] = t * k.z * k.z + c;
+		return m;
+	}
+
+	// The torch model under the left-hand SHIELD node: the equipped torch or LTBL's prop.
+	RE::NiAVObject* TorchRoot(RE::Actor* actor)
+	{
+		auto* shield = ShieldNode(actor);
+		if (!shield)
+			return nullptr;
+		for (auto& child : shield->GetChildren()) {
+			if (!child)
+				continue;
+			if (child->GetObjectByName("AttachLight") || child->GetObjectByName("TorchFire"))
+				return child.get();
+		}
+		if (HoldsLight(actor)) {
+			for (auto& child : shield->GetChildren())
+				if (child)
+					return child.get();  // a torch replacer without the vanilla node names
+		}
+		return nullptr;
+	}
+}
+
+void LTBLTorchBearers::TickClearance(float dt)
+{
+	auto* processLists = RE::ProcessLists::GetSingleton();
+	auto* player = RE::PlayerCharacter::GetSingleton();
+	if (!processLists || !player)
+		return;
+
+	// Everyone nearby: holders and bodies to keep clear of.
+	std::vector<RE::Actor*> actors;
+	actors.push_back(player);
+	for (auto& handle : processLists->highActorHandles) {
+		if (auto a = handle.get(); a && a->Is3DLoaded() && !a->IsDisabled())
+			actors.push_back(a.get());
+	}
+
+	std::unordered_set<RE::FormID> live;
+	std::vector<Sphere> bodies;
+	for (auto* holder : actors) {
+		if (!holder->Is3DLoaded())
+			continue;
+		if (auto* cam = RE::PlayerCamera::GetSingleton(); holder->IsPlayerRef() && cam && cam->IsInFirstPerson())
+			continue;  // first person draws its own arms
+		auto* torchRoot = TorchRoot(holder);
+		if (!torchRoot || !torchRoot->parent)
+			continue;
+		const auto id = holder->GetFormID();
+		live.insert(id);
+		auto& cl = clearance[id];
+		if (cl.node.get() != torchRoot) {
+			cl.node.reset(torchRoot);  // new torch or rebuilt 3D: its own pose is the base
+			cl.base = torchRoot->local.rotate;
+			cl.rot = {};
+		}
+
+		const auto& P = torchRoot->parent->world;
+		const RE::NiMatrix3 baseWorld = P.rotate * cl.base;
+		const RE::NiPoint3 grip = torchRoot->world.translate;
+		const float scale = torchRoot->world.scale;
+
+		// Rest pose: straight in the hand, or held out to the left of a rider.
+		RE::NiPoint3 bias{};
+		RE::NiPointer<RE::Actor> mount;
+		const bool mounted = holder->IsOnMount() && holder->GetMount(mount) && mount;
+		if (mounted) {
+			const float h = holder->GetAngleZ();
+			const RE::NiPoint3 left{ -std::cos(h), std::sin(h), 0.0f };  // rider's left
+			const RE::NiPoint3 dir = baseWorld * RE::NiPoint3{ 0.0f, 1.0f, 0.0f };
+			bias = dir.Cross(left);
+			if (bias.Length() > 1e-4f)
+				bias = bias / bias.Length() * 0.45f;  // ~26 degrees out over the horse's flank
+		}
+
+		// Panicked people flail: no correction beyond the rest pose.
+		const bool panicked = !holder->IsPlayerRef() && IsPanicked(holder);
+
+		RE::NiPoint3 push{};
+		RE::NiPoint3 dir{};
+		if (!panicked) {
+			bodies.clear();
+			AddBody(holder, bodies, true);
+			if (mounted)
+				AddMount(mount.get(), bodies);
+			for (auto* other : actors) {
+				if (other == holder || (mounted && other == mount.get()))
+					continue;
+				if (other->GetPosition().GetDistance(grip) > 260.0f)
+					continue;
+				RE::NiPointer<RE::Actor> theirMount;
+				AddBody(other, bodies);
+				if (other->IsOnMount() && other->GetMount(theirMount) && theirMount && theirMount->GetPosition().GetDistance(grip) < 400.0f)
+					AddMount(theirMount.get(), bodies);
+			}
+			// Two points along the torch: the flame and the middle of the shaft.
+			const RE::NiMatrix3 cur = torchRoot->world.rotate;
+			dir = cur * RE::NiPoint3{ 0.0f, 1.0f, 0.0f };
+			const RE::NiPoint3 pts[2] = { grip + cur * (kTorchHeadLocal * scale), grip + cur * (RE::NiPoint3{ 0.0f, 15.0f, 0.0f } * scale) };
+			const float reach[2] = { kTorchHeadLocal.y * scale, 15.0f * scale };
+			for (int i = 0; i < 2; ++i) {
+				const float gap = (i == 0 ? settings.FlameClearance : 3.0f);
+				for (auto& b : bodies) {
+					RE::NiPoint3 d = pts[i] - b.c;
+					const float len = d.Length();
+					const float need = b.r + gap;
+					if (len >= need)
+						continue;
+					if (len < 1e-3f)
+						d = RE::NiPoint3{ 0.0f, 0.0f, 1.0f };
+					else
+						d = d / len;
+					push += d * ((need - len) / std::max(reach[i], 1.0f));  // radians to swing out of it
+				}
+			}
+		}
+
+		// Swing out of contact quickly; drift back to the rest pose slowly once clear (no wobble).
+		if (push.Length() > 1e-4f && dir.Length() > 1e-4f) {
+			RE::NiPoint3 axis = dir.Cross(push);
+			const float m = axis.Length();
+			if (m > 1e-5f)
+				cl.rot += axis / m * std::min(push.Length(), 1.0f) * std::min(1.0f, 15.0f * dt);
+		} else {
+			const float k = 1.0f - std::exp(-2.0f * dt);
+			cl.rot = cl.rot + (bias - cl.rot) * k;
+		}
+		if (const float a = cl.rot.Length(); a > 1.1f)
+			cl.rot = cl.rot / a * 1.1f;  // never more than ~63 degrees off the hand's own line
+
+		// Apply: world-space rotation about the grip, written into the torch's local rotation.
+		torchRoot->local.rotate = P.rotate.Transpose() * AxisAngle(cl.rot) * baseWorld;
+		RE::NiUpdateData ud{};
+		torchRoot->UpdateWorldData(&ud);
+	}
+
+	for (auto it = clearance.begin(); it != clearance.end();) {
+		if (!live.contains(it->first))
+			it = clearance.erase(it);
+		else
+			++it;
+	}
 }

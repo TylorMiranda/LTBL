@@ -71,6 +71,8 @@ struct LTBLTorchBearers : Feature
 		bool PickUpAfterCombat = true;    // walk back, pick the dropped torch up and carry it again
 		float PickUpRadius = 1500.0f;     // game units
 		float DroppedLifetime = 600.0f;   // seconds before a torch nobody came back for is removed
+		bool KeepFlameClear = true;       // every carried torch (player too) turns its flame away from bodies
+		float FlameClearance = 14.0f;     // extra space kept around the flame, game units
 	};
 
 	Settings settings;
@@ -152,6 +154,19 @@ private:
 		float age = 0.0f;
 	};
 	std::vector<DroppedTorch> droppedTorches;
+
+	// Flame clearance: the torch pivots in the hand (grip stays put) so its head never touches the
+	// holder, their horse, the player or anyone nearby. Panicked actors (fleeing, cowering) are exempt.
+	struct Clearance
+	{
+		RE::NiPointer<RE::NiAVObject> node;  // the torch root the rotation was applied to
+		RE::NiMatrix3 base;                  // its own local rotation, before ours
+		RE::NiPoint3 rot{};                  // current rotation vector, world space (axis * angle)
+		bool seen = false;
+	};
+	std::unordered_map<RE::FormID, Clearance> clearance;
+	std::atomic<bool> clearPending = false;
+	void TickClearance(float dt);
 
 	std::unordered_map<RE::FormID, ActorState> states;
 	RE::TESObjectLIGH* torch = nullptr;

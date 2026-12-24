@@ -3,6 +3,10 @@ name: LTBL Annotate Torch Clips
 # Adds LTBL event annotations to the Torch Bearers HKX clips (tools/ltbl-anim/annotate.py), commits
 # them, then starts the LTBL build. Uses serde-hkx's hkxc to convert HKX <-> XML.
 on:
+    push:
+        branches: [open-shaders]
+        paths:
+            - ".github/workflows/ltbl-annotate-clips.yaml"
     workflow_dispatch:
         inputs:
             build:
@@ -86,7 +90,7 @@ jobs:
                   git push origin HEAD:${{ github.ref_name }}
 
             - name: Start the LTBL build
-              if: ${{ inputs.build }}
+              if: ${{ github.event_name == 'push' || inputs.build }}
               env:
                   GH_TOKEN: ${{ github.token }}
               run: gh workflow run ltbl-build.yaml --ref ${{ github.ref_name }}

@@ -42,6 +42,9 @@
 #include "Features/PostProcessing.h"
 #include "Features/ProceduralAurora.h"
 #include "Features/HeatHaze.h"
+#include "Features/AtmosphericOptics.h"
+#include "Features/EyeShading.h"
+#include "Features/HairBacklighting.h"
 #include "Features/CameraFX.h"
 #include "Features/Rainbows.h"
 #include "Features/ProceduralLightning.h"
@@ -296,6 +299,9 @@ namespace
 			&globals::features::proceduralSun,
 			&globals::features::proceduralAurora,
 			&globals::features::heatHaze,
+			&globals::features::atmosphericOptics,
+			&globals::features::eyeShading,
+			&globals::features::hairBacklighting,
 			&globals::features::cameraFX,
 			&globals::features::rainbows,
 			&globals::features::proceduralLightning,

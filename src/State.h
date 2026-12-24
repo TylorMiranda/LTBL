@@ -568,6 +568,8 @@ public:
 	}
 	/** @brief Full-screen menus replacing the gameplay view with a separate scene or artwork. */
 	bool IsFullScreenMenuOpen() const { return IsMainOrLoadingMenuOpen() || isMapMenuOpen || isStatsMenuOpen; }
+	/** @brief A full-screen menu or the map hides the world scene. */
+	bool IsMenuSceneOpen() const { return IsFullScreenMenuOpen() || isMapMenuOpen; }
 	/** @brief Menu artwork that should bypass scene post-processing. */
 	bool IsMenuArtOpen() const { return IsMainOrLoadingMenuOpen() || isStatsMenuOpen || IsFlatWorldMapOpen(); }
 	/** @brief The main menu, a loading screen or the flat world map is open. */

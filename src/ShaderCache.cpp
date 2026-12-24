@@ -38,6 +38,7 @@
 #include "Utils/StandaloneShaderCacheKey.h"
 #include "Utils/StringUtils.h"
 
+#include "Features/EyeShading.h"
 #include "Features/DynamicCubemaps.h"
 #include "Features/RenderDoc.h"
 #include "Features/ReverseZ.h"
@@ -738,6 +739,9 @@ namespace SIE
 			}
 			if ((descriptor & static_cast<uint32_t>(ShaderCache::LightingShaderFlags::LandscapeSeams)) != 0) {
 				defines[lastIndex++] = { "LANDSCAPE_SEAMS", nullptr };
+			}
+			if (globals::features::eyeShading.WantsEyeShading(descriptor)) {
+				defines[lastIndex++] = { "EYE_SHADING", nullptr };
 			}
 			if ((descriptor & static_cast<uint32_t>(ShaderCache::LightingShaderFlags::FurShells)) != 0) {
 				defines[lastIndex++] = { "FUR_SHELLS", nullptr };

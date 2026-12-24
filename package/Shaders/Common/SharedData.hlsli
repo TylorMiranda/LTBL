@@ -923,6 +923,40 @@ namespace SharedData
 		float3 BodyDisplayColor;  // main curtain color in display space
 	};
 
+	struct HairBacklightingSettings
+	{
+		uint Enable;
+		float Strength;
+		float ScatterWidth;
+		float EdgeFalloff;
+		float InteriorGlow;
+		float Absorption;
+		float DarkBoost;
+		float DarkThreshold;
+		float HeadOcclusion;
+		uint3 pad;
+	};
+
+	struct EyeShadingSettings
+	{
+		float CorneaRoughness;
+		float CorneaReflectance;
+		float IrisDepth;
+		float ScleraOcclusion;
+		uint Enabled;
+		uint3 pad;
+	};
+
+	struct AtmosphericOpticsSettings
+	{
+		float4 Crystals;  // x: ring, y: plates, z: columns, w: parhelic band, each 0..1
+		float4 Look;      // x: washout, y: plate wobble, z: strength (0 = off), w: sun halo brightness
+		float Time;
+		uint Enabled;
+		float2 MoonLight;  // x: Masser, y: Secunda, phase and fade
+		float4 Moons;      // x: droplet size in micrometres, y: corona strength, z: pillar brightness, w: moon halo brightness
+	};
+
 	struct NightEyeSettings
 	{
 		float4 Eye;
@@ -968,6 +1002,9 @@ namespace SharedData
 		ViewAtmosphereSettings viewAtmosphereSettings;
 		ProceduralAuroraSettings proceduralAuroraSettings;
 		NightEyeSettings nightEyeSettings;
+		HairBacklightingSettings hairBacklightingSettings;
+		EyeShadingSettings eyeShadingSettings;
+		AtmosphericOpticsSettings atmosphericOpticsSettings;
 		uint4 unifiedWaterRuntime;
 #if defined(SNOW_COVER) && (defined(PSHADER) || defined(COMPUTESHADER))
 		SnowCoverSettings snowCoverSettings;

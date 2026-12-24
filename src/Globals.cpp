@@ -38,6 +38,9 @@
 #include "Features/PostProcessing.h"
 #include "Features/ProceduralAurora.h"
 #include "Features/HeatHaze.h"
+#include "Features/AtmosphericOptics.h"
+#include "Features/EyeShading.h"
+#include "Features/HairBacklighting.h"
 #include "Features/CameraFX.h"
 #include "Features/Rainbows.h"
 #include "Features/ProceduralLightning.h"
@@ -162,6 +165,9 @@ namespace globals
 		SceneManager sceneManager{};
 		ProceduralAurora proceduralAurora{};
 		HeatHaze heatHaze{};
+		AtmosphericOptics atmosphericOptics{};
+		EyeShading eyeShading{};
+		HairBacklighting hairBacklighting{};
 		CameraFX cameraFX{};
 		Rainbows rainbows{};
 		ProceduralLightning proceduralLightning{};

@@ -1099,6 +1099,10 @@ float3 GetWorldMapBaseColor(float3 originalBaseColor, float3 rawBaseColor, float
 #		include "ExtendedMaterials/ExtendedMaterials.hlsli"
 #	endif
 
+#	if defined(EYE_SHADING)
+#		include "EyeShading/EyeShading.hlsli"
+#	endif
+
 #	if defined(SCREEN_SPACE_SHADOWS)
 #		include "ScreenSpaceShadows/ScreenSpaceShadows.hlsli"
 #	endif
@@ -1822,6 +1826,10 @@ FUR_EARLY_DEPTH_STENCIL PS_OUTPUT main(PS_INPUT input, bool frontFace : SV_IsFro
 #	else
 	diffuseUv = uv;
 #	endif  // SPARKLE
+
+#	if defined(EYE_SHADING) && (defined(SKINNED) || !defined(MODELSPACENORMALS))
+	diffuseUv = EyeShading::GetIrisUV(diffuseUv, viewDirection, tbnTr);
+#	endif
 
 	float4 baseColor = 0;
 	float4 normal = 0;
@@ -2554,6 +2562,10 @@ FUR_EARLY_DEPTH_STENCIL PS_OUTPUT main(PS_INPUT input, bool frontFace : SV_IsFro
 	const float3 baseF0 = material.F0;
 #		endif  // VANILLA_FRESNEL
 #	endif      // TRUE_PBR
+
+#	if defined(EYE_SHADING)
+	EyeShading::ApplyCornea(material);
+#	endif
 
 #	if defined(CS_SKIN_SHADING)
 	if (skinEnabled) {
@@ -3951,6 +3963,9 @@ FUR_EARLY_DEPTH_STENCIL PS_OUTPUT main(PS_INPUT input, bool frontFace : SV_IsFro
 #		endif
 #	endif
 #	if defined(ENVMAP) || defined(MULTI_LAYER_PARALLAX) || defined(EYE)
+#		if defined(EYE_SHADING)
+	if (!EyeShading::IsActive())
+#		endif
 #		if defined(VANILLA_FRESNEL)
 	if (!enableVanillaFresnel
 #			if defined(MULTI_LAYER_PARALLAX)
@@ -3962,7 +3977,11 @@ FUR_EARLY_DEPTH_STENCIL PS_OUTPUT main(PS_INPUT input, bool frontFace : SV_IsFro
 #	endif
 
 #	if !defined(TRUE_PBR)
-	if (HasSpecular()) {
+	if (HasSpecular()
+#		if defined(EYE_SHADING)
+		&& !EyeShading::IsActive()
+#		endif
+	) {
 		specularColor *= MaterialData.yyy;
 #		if defined(CAPTURE_REFLECTION_RADIANCE)
 		radianceLightDifference.specular *= MaterialData.yyy;
@@ -4095,6 +4114,14 @@ FUR_EARLY_DEPTH_STENCIL PS_OUTPUT main(PS_INPUT input, bool frontFace : SV_IsFro
 	radianceSpecularColor *= Color::PBRLightingScale;
 #		endif
 	indirectLobeWeights.diffuse *= Color::PBRLightingScale;
+#	endif
+
+#	if defined(EYE_SHADING)
+	const float eyeOcclusion = EyeShading::GetLidOcclusion(uvOriginal);
+	color.xyz = ColorManagement::SceneColor::ScaleByLinear(color.xyz, eyeOcclusion);
+	specularColor *= eyeOcclusion;
+	indirectLobeWeights.diffuse *= eyeOcclusion;
+	indirectLobeWeights.specular *= eyeOcclusion;
 #	endif
 
 #	if defined(NIGHT_EYE) && !defined(LANDSCAPE) && !defined(FUR_SHELLS)  // t124 is Landscape Seams / Fur Shells there

@@ -169,4 +169,10 @@ namespace Util
 		}
 		return hash;
 	}
+
+	/** @brief Moves current toward target at riseRate or fallRate per unit of step, without overshooting. */
+	inline float Approach(float current, float target, float riseRate, float fallRate, float step) noexcept
+	{
+		return target > current ? std::min(target, current + riseRate * step) : std::max(target, current - fallRate * step);
+	}
 }

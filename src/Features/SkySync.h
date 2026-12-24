@@ -120,6 +120,14 @@ public:
 	/** @brief Returns a body's synchronized world direction before shadow clamping, or nullopt when inactive. */
 	std::optional<RE::NiPoint3> GetCelestialDirection(Caster caster) const;
 
+	/** @brief GetCelestialDirection with the sky passed in; falls back to this frame's computed direction (zero when hidden). */
+	RE::NiPoint3 GetCelestialDirection(const RE::Sky* a_sky, Caster caster) const
+	{
+		if (auto direction = GetCelestialDirection(caster))
+			return *direction;
+		return GetComputedDirection(a_sky, caster);
+	}
+
 	/**
 	 * @brief Gets the world-space direction Sky Sync computed for a sun or moon this frame, without GetCelestialDirection's fallbacks.
 	 * @return The direction, or zero if the body is hidden or its direction was not prepared this frame.

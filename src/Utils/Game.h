@@ -236,7 +236,7 @@ namespace Util
 	bool GetWorldFocusCoord(const RE::NiPoint3& position, float2& a_focusCoord);
 
 	RE::NiPoint3 GetAverageEyePosition();
-	RE::NiPoint3 GetEyePosition(int eyeIndex);
+	RE::NiPoint3 GetEyePosition(int eyeIndex = 0);
 	RE::BSGraphics::ViewData GetCameraData(int eyeIndex);
 	/** @brief The world camera's camera-table entry: the jittered one the scene draws with, else the unjittered one; null if neither exists. */
 	RE::BSGraphics::CameraStateData* FindWorldCameraEntry();

@@ -4576,6 +4576,118 @@
   "help": "Global spawn height above player position. Doubling it doubles emission at the same density."
  },
  {
+  "feature": "PhysicalWaterSplashes",
+  "featureName": "Physical Water Splashes",
+  "path": "enabled",
+  "label": "Enable Physical Water Splashes",
+  "type": "bool",
+  "help": "Droplets and spray where water strikes rock, pools and anything that breaks still water."
+ },
+ {
+  "feature": "PhysicalWaterSplashes",
+  "featureName": "Physical Water Splashes",
+  "path": "waterfalls",
+  "label": "Waterfalls",
+  "type": "bool",
+  "help": "Waterfalls throw spray where they strike rock and where the runoff enters the pool."
+ },
+ {
+  "feature": "PhysicalWaterSplashes",
+  "featureName": "Physical Water Splashes",
+  "path": "actorSplashes",
+  "label": "People and creatures",
+  "type": "bool",
+  "help": "Splashes when anyone enters water, and spray kicked up wading or swimming fast."
+ },
+ {
+  "feature": "PhysicalWaterSplashes",
+  "featureName": "Physical Water Splashes",
+  "path": "projectileSplashes",
+  "label": "Arrows and projectiles",
+  "type": "bool",
+  "help": "Splashes where arrows, bolts and spells strike the water."
+ },
+ {
+  "feature": "PhysicalWaterSplashes",
+  "featureName": "Physical Water Splashes",
+  "path": "sourceRangeMeters",
+  "label": "Range (m)",
+  "type": "float",
+  "min": 10.0,
+  "max": 200.0,
+  "help": "Water within this distance of the player splashes. Measured from the player, not the camera."
+ },
+ {
+  "feature": "PhysicalWaterSplashes",
+  "featureName": "Physical Water Splashes",
+  "path": "flowScale",
+  "label": "Water amount",
+  "type": "float",
+  "min": 0.1,
+  "max": 4.0,
+  "help": "Scales how much water every source carries, which sets both the spray and the ripples."
+ },
+ {
+  "feature": "PhysicalWaterSplashes",
+  "featureName": "Physical Water Splashes",
+  "path": "sheetThicknessCm",
+  "label": "Waterfall sheet thickness (cm)",
+  "type": "float",
+  "min": 0.5,
+  "max": 20.0,
+  "help": "How thick a waterfall's falling sheet is. With its width and speed this sets how much water it carries."
+ },
+ {
+  "feature": "PhysicalWaterSplashes",
+  "featureName": "Physical Water Splashes",
+  "path": "rippleStrength",
+  "label": "Ripple strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 3.0,
+  "help": "How strongly impacts and falling droplets ripple the water. 0 turns splash ripples off."
+ },
+ {
+  "feature": "PhysicalWaterSplashes",
+  "featureName": "Physical Water Splashes",
+  "path": "rippleCellSize",
+  "label": "Ripple merge distance",
+  "type": "float",
+  "min": 16.0,
+  "max": 256.0,
+  "help": "Impacts closer together than this, in game units, merge into one ripple."
+ },
+ {
+  "feature": "PhysicalWaterSplashes",
+  "featureName": "Physical Water Splashes",
+  "path": "dropSizeScale",
+  "label": "Droplet size",
+  "type": "float",
+  "min": 0.25,
+  "max": 3.0,
+  "help": "Scales the drawn droplets. Faster impacts still break water into finer spray."
+ },
+ {
+  "feature": "PhysicalWaterSplashes",
+  "featureName": "Physical Water Splashes",
+  "path": "dropletLifetime",
+  "label": "Droplet lifetime (s)",
+  "type": "float",
+  "min": 0.5,
+  "max": 8.0,
+  "help": "Longest a droplet stays airborne before it fades. Fine mist lasts longer."
+ },
+ {
+  "feature": "PhysicalWaterSplashes",
+  "featureName": "Physical Water Splashes",
+  "path": "visualDensity",
+  "label": "Visible droplets",
+  "type": "float",
+  "min": 0.0,
+  "max": 3.0,
+  "help": "How many droplets are drawn. Only changes what you see; the water's ripples stay the same."
+ },
+ {
   "feature": "ScreenSpacePhysicalParticles",
   "featureName": "Screen Space Physical Particles",
   "path": "MaximumEmitterDistanceMeters",

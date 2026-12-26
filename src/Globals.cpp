@@ -55,6 +55,7 @@
 #include "Features/ScreenSpaceGI.h"
 #include "Features/ScreenSpacePhysicalParticles/PhysicalBlood/PhysicalBlood.h"
 #include "Features/ScreenSpacePhysicalParticles/PhysicalLeaves/PhysicalLeaves.h"
+#include "Features/ScreenSpacePhysicalParticles/PhysicalWaterSplashes/PhysicalWaterSplashes.h"
 #include "Features/ScreenSpacePhysicalParticles/PhysicalSnow/PhysicalSnow.h"
 #include "Features/ScreenSpacePhysicalParticles/ScreenSpacePhysicalParticles.h"
 #include "Features/ScreenSpaceShadows.h"
@@ -146,6 +147,7 @@ namespace globals
 		ScreenSpacePhysicalParticlesFeature screenSpacePhysicalParticles{};
 		PhysicalBlood physicalBlood{};
 		PhysicalLeaves physicalLeaves{};
+		PhysicalWaterSplashes physicalWaterSplashes{};
 		PhysicalSnow physicalSnow{};
 		WetnessEffects wetnessEffects{};
 		ExtendedTranslucency extendedTranslucency{};

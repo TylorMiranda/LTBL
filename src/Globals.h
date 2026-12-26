@@ -53,6 +53,7 @@ struct PerformanceOverlay;
 struct ScreenSpacePhysicalParticlesFeature;
 struct PhysicalBlood;
 struct PhysicalLeaves;
+struct PhysicalWaterSplashes;
 struct PhysicalSnow;
 struct WetnessEffects;
 struct ExtendedTranslucency;
@@ -181,6 +182,7 @@ namespace globals
 		extern ScreenSpacePhysicalParticlesFeature screenSpacePhysicalParticles;
 		extern PhysicalBlood physicalBlood;
 		extern PhysicalLeaves physicalLeaves;
+		extern PhysicalWaterSplashes physicalWaterSplashes;
 		extern PhysicalSnow physicalSnow;
 		extern WetnessEffects wetnessEffects;
 		extern ExtendedTranslucency extendedTranslucency;

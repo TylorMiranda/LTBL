@@ -68,7 +68,7 @@ namespace HairBacklighting
 #if defined(TRUE_PBR)
 		transmission *= BRDF::Diffuse_Lambert();
 #else
-		transmission *= Color::BRDFScale;
+		transmission *= Color::VanillaNormalization();
 #endif
 		lightingOutput.transmission += transmission;
 	}

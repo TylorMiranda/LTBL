@@ -61,6 +61,9 @@ public:
 	void SaveSettings(json& a_json) override;
 	void RestoreDefaultSettings() override;
 
+	PhysicalWaterSplashes();
+	~PhysicalWaterSplashes() override;
+
 	Settings settings{};
 
 private:

@@ -146,6 +146,9 @@ private:
 	PhysicalWaterSplashes& owner;
 };
 
+PhysicalWaterSplashes::PhysicalWaterSplashes() = default;
+PhysicalWaterSplashes::~PhysicalWaterSplashes() = default;
+
 std::pair<std::string, std::vector<std::string>> PhysicalWaterSplashes::GetFeatureSummary()
 {
 	return {

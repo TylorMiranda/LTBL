@@ -1,3 +1,4 @@
+#include "Features/LTBL/MCM.h"
 #include "BuildInfo.h"
 #include "Compatibility.h"
 #include "Deferred.h"
@@ -172,6 +173,8 @@ void MessageHandler(SKSE::MessagingInterface::Message* message)
 				}
 
 				Feature::ForEachLoadedFeature("DataLoaded", [](Feature* feature) { feature->DataLoaded(); });
+				LTBLMCM::WriteFiles();
+				LTBLMCM::Register();
 				globals::state->startupMenuInitializationComplete.store(true, std::memory_order_release);
 
 				NativeMenu::Register();

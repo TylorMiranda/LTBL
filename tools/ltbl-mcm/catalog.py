@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Builds the LTBL MCM catalog: every checkbox and slider bound to a feature's `settings`,
+with its label, hover text, range and step, read from the features' DrawSettings code."""
+import json, re, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SRC = ROOT / "src" / "Features"
+EN = json.loads((ROOT / "package/SKSE/Plugins/CommunityShaders/Translations/en.json").read_text(encoding="utf-8"))
+
+CALL = re.compile(r"(ImGui::(Checkbox|SliderFloat|SliderInt|DragFloat|SliderAngle)|Util::(PercentageSlider|InvertedCheckbox))\s*\(")
+NUM = re.compile(r"^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?f?$", re.I)
+
+def split_args(s, start):
+    depth, i, cur, args = 0, start, "", []
+    while i < len(s):
+        c = s[i]
+        if c == '"':
+            j = i + 1
+            while j < len(s) and s[j] != '"':
+                j += 2 if s[j] == "\\" else 1
+            cur += s[i:j + 1]; i = j + 1; continue
+        if c in "([{": depth += 1
+        if c in ")]}":
+            if depth == 0:
+                args.append(cur.strip()); return args, i
+            depth -= 1
+        if c == "," and depth == 0:
+            args.append(cur.strip()); cur = ""; i += 1; continue
+        cur += c; i += 1
+    return None, i
+
+def constants(text):
+    out = {}
+    for m in re.finditer(r"(?:constexpr|const)\s+(?:static\s+)?(?:inline\s+)?(?:float|int|uint32_t|double|auto)\s+(\w+)\s*(?:=|\{)\s*([-+]?[\d.]+(?:e[-+]?\d+)?)f?", text):
+        out[m.group(1)] = float(m.group(2))
+    return out
+
+def num(tok, consts):
+    tok = tok.strip().rstrip("f") if NUM.match(tok.strip()) else tok.strip()
+    if NUM.match(tok + ("" if tok.endswith("f") else "")):
+        try: return float(tok.rstrip("fF"))
+        except ValueError: return None
+    key = tok.split("::")[-1]
+    return consts.get(key)
+
+def label_of(arg, prefix):
+    m = re.match(r'T\(\s*TKEY\("([^"]+)"\)\s*,\s*"((?:[^"\\]|\\.)*)"\s*\)', arg)
+    if m: return (prefix or "") + m.group(1), m.group(2)
+    m = re.match(r'T\(\s*"([^"]+)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\)', arg)
+    if m: return m.group(1), m.group(2)
+    m = re.match(r'"((?:[^"\\]|\\.)*)"', arg)
+    if m: return None, m.group(1)
+    return None, None
+
+def feature_of(path):
+    # The feature's short name and display name from the header next to the code.
+    for h in [path.with_suffix(".h"), path.parent.with_suffix(".h"), path.parent.parent.with_suffix(".h") if path.parent.parent != SRC else None]:
+        if h and h.exists():
+            t = h.read_text(encoding="utf-8", errors="ignore")
+            s = re.search(r'GetShortName\(\)\s*(?:const\s*)?override\s*\{\s*return\s*"([^"]+)"', t)
+            n = re.search(r'GetName\(\)\s*(?:const\s*)?override\s*\{\s*return\s*"([^"]+)"', t)
+            if s and n: return s.group(1), n.group(1), h
+    return None, None, None
+
+def main():
+    entries, missing_tip = [], 0
+    for cpp in sorted(SRC.rglob("*.cpp")):
+        text = cpp.read_text(encoding="utf-8", errors="ignore")
+        if "settings." not in text or "PostProcessing" in cpp.parts: continue
+        short, name, header = feature_of(cpp)
+        if not short: continue
+        consts = constants(text) | constants(header.read_text(encoding="utf-8", errors="ignore"))
+        prefixes = [(m.start(), m.group(1)) for m in re.finditer(r'#define\s+I18N_KEY_PREFIX\s+"([^"]+)"', text)]
+        for m in CALL.finditer(text):
+            args, end = split_args(text, m.end())
+            if not args: continue
+            prefix = next((p for pos, p in reversed(prefixes) if pos < m.start()), None)
+            kind = m.group(2) or m.group(3)
+            bound = args[1] if len(args) > 1 else ""
+            bm = re.fullmatch(r"&\s*settings\.([A-Za-z_][\w.]*)", bound)
+            if not bm: continue
+            key, label = label_of(args[0], prefix)
+            if not label: continue
+            e = {"feature": short, "featureName": name, "path": bm.group(1), "label": label.split("##")[0]}
+            if kind in ("Checkbox", "InvertedCheckbox"):
+                e["type"] = "bool"
+                if kind == "InvertedCheckbox": e["inverted"] = True
+            else:
+                lo = num(args[2], consts) if len(args) > 2 else None
+                hi = num(args[3], consts) if len(args) > 3 else None
+                if kind == "PercentageSlider": lo, hi = (lo if lo is not None else 0.0), (hi if hi is not None else 1.0)
+                if kind == "SliderAngle": lo, hi = (lo if lo is not None else -360.0), (hi if hi is not None else 360.0)
+                if lo is None or hi is None or hi <= lo: continue
+                e["type"] = "int" if kind == "SliderInt" else "float"
+                e["min"], e["max"] = lo, hi
+                if kind == "SliderAngle": e["angle"] = True
+            # Hover text: the widget's own _tooltip key, else the next tooltip written right after it.
+            tip = EN.get(key + "_tooltip") if key else None
+            if not tip:
+                window = text[end:end + 600]
+                nxt = CALL.search(window)
+                window = window[: nxt.start()] if nxt else window
+                hv = window.find("HoverTooltipWrapper")
+                tm = re.search(r'T\(\s*(?:TKEY\("([^"]+)"\)|"([^"]+)")\s*,\s*"((?:[^"\\]|\\.)*)"', window[hv:] if hv >= 0 else window)
+                if tm and (hv >= 0 or "tooltip" in (tm.group(1) or tm.group(2) or "")):
+                    tip = tm.group(3)
+            if tip: e["help"] = tip.replace("\\n", " ").replace("\\\"", "\"")
+            else: missing_tip += 1
+            entries.append(e)
+    extra = json.loads((Path(__file__).with_name("help.json")).read_text(encoding="utf-8"))
+    for e in entries:
+        if "help" not in e and f'{e["feature"]}.{e["path"]}' in extra:
+            e["help"] = extra[f'{e["feature"]}.{e["path"]}']
+    seen, out = set(), []
+    for e in entries:
+        k = (e["feature"], e["path"])
+        if k in seen: continue
+        seen.add(k); out.append(e)
+    dest = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "package/SKSE/Plugins/LTBL/MCMCatalog.json"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(json.dumps(out, indent=1), encoding="utf-8")
+    feats = len({e["feature"] for e in out})
+    print(f"{len(out)} options across {feats} features; {sum('help' not in e for e in out)} without hover text -> {dest}")
+
+if __name__ == "__main__":
+    main()

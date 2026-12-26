@@ -298,6 +298,12 @@ namespace Color
 		return ENABLE_ACEScg ? sRGBToAP1(linearColor) : linearColor;
 	}
 
+	/** @brief Linear sRGB into the working gamut; the name upstream Community Shaders code uses. */
+	float3 LinearSRGBToWorking(float3 linearSRGB)
+	{
+		return GamutTransform(linearSRGB);
+	}
+
 	/** @brief Adjusts working-space color independently of brightness multipliers. */
 	float3 AdjustUtilityColor(float3 color, float2 adjustment)
 	{

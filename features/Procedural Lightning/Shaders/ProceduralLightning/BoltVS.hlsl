@@ -42,7 +42,7 @@ ProceduralLightning::VertexOutput main(uint vertexID : SV_VertexID, uint instanc
 		output.Corner = corner;
 		output.Ends = float4(1.0 / centerCS.w, 0.0, 0.0, 0.0);
 		output.Shape = float4(strike.Glow.x * 0.0007, strike.Glow.y * 0.0007, 0.0, 0.0);
-		output.Tint = float4(ColorManagement::SRGBToWorking(strike.Color.rgb), strike.CloudGlow * ProceduralLightning::Intensity * (1.0 - fog));
+		output.Tint = float4(strike.Color.rgb, strike.CloudGlow * ProceduralLightning::Intensity * (1.0 - fog));
 		output.Params = float2(0.0, ProceduralLightning::KindCloudGlow);
 		return output;
 	}
@@ -86,7 +86,7 @@ ProceduralLightning::VertexOutput main(uint vertexID : SV_VertexID, uint instanc
 	output.Line = float4(startPixel, endPixel);
 	output.Ends = float4(1.0 / startCS.w, 1.0 / endCS.w, segment.StartEnergy, segment.EndEnergy);
 	output.Shape = float4(segment.StartArrival, segment.EndArrival, coreSigma, branchDepth > 1u ? 0.0 : glowSigma);
-	output.Tint = float4(ColorManagement::SRGBToWorking(strike.Color.rgb), brightness * ProceduralLightning::Intensity);
+	output.Tint = float4(strike.Color.rgb, brightness * ProceduralLightning::Intensity);
 	output.Params = float2(strike.Front, ProceduralLightning::KindSegment);
 	return output;
 }

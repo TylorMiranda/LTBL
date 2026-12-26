@@ -44,6 +44,7 @@ bool IsOccluded(float2 pixel, float inverseDepth)
 
 PS_OUTPUT main(ProceduralLightning::VertexOutput input)
 {
+	input.Tint.rgb = ColorManagement::SRGBToWorking(input.Tint.rgb);
 	PS_OUTPUT output = (PS_OUTPUT)0;
 
 	if (input.Params.y >= ProceduralLightning::KindCloudGlow) {

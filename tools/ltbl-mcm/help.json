@@ -207,5 +207,9 @@
 "WetnessEffects.CharacterSpotDensity": "How many raindrops land on characters.",
 "WetnessEffects.CharacterSpotRadius": "How big raindrops on characters are.",
 "WetnessEffects.CharacterSpotStrength": "How visible raindrops and their trails are on characters.",
-"WetnessEffects.CharacterSpotRoughness": "How shiny raindrops on characters are. Lower is shinier."
+"WetnessEffects.CharacterSpotRoughness": "How shiny raindrops on characters are. Lower is shinier.",
+"LODShadows.enabled": "Distant mountains, trees and buildings cast shadows far past the normal shadow range.",
+"PhysicalSky.useVoxelNoise": "Uses the detailed 3D noise for cloud shapes. Better looking, costs a little performance.",
+"PhysicalSky.skipShapeNoise": "Skips cloud shape and detail noise for performance. Clouds look smoother.",
+"PhysicalBlood.Enabled": "Blood sprays, drips, pools and coats bodies and weapons as real particles instead of flat decals."
 }

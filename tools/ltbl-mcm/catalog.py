@@ -8,7 +8,11 @@ ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src" / "Features"
 EN = json.loads((ROOT / "package/SKSE/Plugins/CommunityShaders/Translations/en.json").read_text(encoding="utf-8"))
 
-CALL = re.compile(r"(ImGui::(Checkbox|SliderFloat|SliderInt|DragFloat|SliderAngle)|Util::(PercentageSlider|InvertedCheckbox))\s*\(")
+CALL = re.compile(r"((?:ImGui|UI)::(Checkbox|SliderFloat|SliderInt|DragFloat|SliderAngle)|Util::(PercentageSlider|InvertedCheckbox))\s*\(")
+# SaveSettings pairs like { "Gravity", settings.gravity }: the JSON key a member is saved under.
+SAVED_KEY = re.compile(r'\{\s*"(\w+)"\s*,\s*settings\.([\w.]+)\s*\}')
+# Field tables: Field{ "Key", &Props::member, [] { return T("k", "Label"); }, min, max, "fmt", page, [] { return T("k_tooltip", "Tip"); } }
+FIELD = re.compile(r'Field\{\s*"(\w+)"\s*,\s*&[\w:]+\s*,\s*\[\]\s*\{\s*return\s*T\("[^"]+"\s*,\s*"((?:[^"\\]|\\.)*)"\);\s*\}\s*,\s*([^,]+),\s*([^,]+),\s*"[^"]*"\s*,\s*\d+\s*,\s*\[\]\s*\{\s*return\s*T\("[^"]+"\s*,\s*"((?:[^"\\]|\\.)*)"\);')
 NUM = re.compile(r"^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?f?$", re.I)
 
 def split_args(s, start):
@@ -61,10 +65,31 @@ def feature_of(path):
             s = re.search(r'GetShortName\(\)\s*(?:const\s*)?override\s*\{\s*return\s*"([^"]+)"', t)
             n = re.search(r'GetName\(\)\s*(?:const\s*)?override\s*\{\s*return\s*"([^"]+)"', t)
             if s and n: return s.group(1), n.group(1), h
+    for h in (sorted(path.parent.glob("*.h")) if path.parent != SRC else []):
+        t = h.read_text(encoding="utf-8", errors="ignore")
+        s = re.search(r'GetShortName\(\)\s*(?:const\s*)?override\s*\{\s*return\s*"([^"]+)"', t)
+        n = re.search(r'GetName\(\)\s*(?:const\s*)?override\s*\{\s*return\s*"([^"]+)"', t)
+        if s and n: return s.group(1), n.group(1), h
     return None, None, None
 
 def main():
     entries, missing_tip = [], 0
+    saved = {}
+    for cpp in SRC.rglob("*.cpp"):
+        owner = feature_of(cpp)[0]
+        if not owner: continue
+        for m in SAVED_KEY.finditer(cpp.read_text(encoding="utf-8", errors="ignore")):
+            saved.setdefault(owner, {})[m.group(2)] = m.group(1)
+    for h in SRC.rglob("*.h"):
+        t = h.read_text(encoding="utf-8", errors="ignore")
+        if "Field{" not in t: continue
+        short, name, _ = feature_of(h)
+        if not short: continue
+        for m in FIELD.finditer(t):
+            lo, hi = num(m.group(3), {}), num(m.group(4), {})
+            if lo is None or hi is None or hi <= lo: continue
+            entries.append({"feature": short, "featureName": name, "path": m.group(1), "label": m.group(2), "type": "float",
+                            "min": lo, "max": hi, "help": m.group(5).replace("\\n", " ").replace('\\"', '"')})
     for cpp in sorted(SRC.rglob("*.cpp")):
         text = cpp.read_text(encoding="utf-8", errors="ignore")
         if "settings." not in text or "PostProcessing" in cpp.parts: continue
@@ -82,7 +107,8 @@ def main():
             if not bm: continue
             key, label = label_of(args[0], prefix)
             if not label: continue
-            e = {"feature": short, "featureName": name, "path": bm.group(1), "label": label.split("##")[0]}
+            path = saved.get(short, {}).get(bm.group(1), bm.group(1))
+            e = {"feature": short, "featureName": name, "path": path, "label": label.split("##")[0]}
             if kind in ("Checkbox", "InvertedCheckbox"):
                 e["type"] = "bool"
                 if kind == "InvertedCheckbox": e["inverted"] = True
@@ -101,7 +127,7 @@ def main():
                 window = text[end:end + 600]
                 nxt = CALL.search(window)
                 window = window[: nxt.start()] if nxt else window
-                hv = window.find("HoverTooltipWrapper")
+                hv = max(window.find("HoverTooltipWrapper"), window.find("AddTooltip"))
                 tm = re.search(r'T\(\s*(?:TKEY\("([^"]+)"\)|"([^"]+)")\s*,\s*"((?:[^"\\]|\\.)*)"', window[hv:] if hv >= 0 else window)
                 if tm and (hv >= 0 or "tooltip" in (tm.group(1) or tm.group(2) or "")):
                     tip = tm.group(3)

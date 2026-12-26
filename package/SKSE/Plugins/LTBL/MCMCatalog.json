@@ -1,5 +1,235 @@
 [
  {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "EmissionDensity",
+  "label": "Density",
+  "type": "float",
+  "min": 0.0,
+  "max": 20.0,
+  "help": "Candidate flakes per cubic metre per second in a blizzard, in front of the camera. Lighter snow weathers scale it by their precipitation density. Fewer flakes spawn behind the view; roofs and particle budgets can reduce it."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "MinimumSize",
+  "label": "Minimum flake half-size",
+  "type": "float",
+  "min": 0.25,
+  "max": 20.0,
+  "help": "Minimum flake half-width. 70 world units = 1 meter. Distant flakes keep a minimum on-screen size and fade instead."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "MaximumSize",
+  "label": "Maximum flake half-size",
+  "type": "float",
+  "min": 0.25,
+  "max": 20.0,
+  "help": "Largest textured quad half-size. New flakes choose uniformly between the size limits."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "Lifetime",
+  "label": "Airborne lifetime",
+  "type": "float",
+  "min": 1.0,
+  "max": 60.0,
+  "help": "Maximum flight duration. Contact starts a separate fade or melt lifetime."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "FallSpeedMeters",
+  "label": "Fall speed",
+  "type": "float",
+  "min": 0.1,
+  "max": 8.0,
+  "help": "Downward speed in still air in a blizzard. Other snow weathers scale it by their precipitation fall speed. Independent of wind influence."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "WindInfluence",
+  "label": "Wind influence",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "Wind movement multiplier. Zero ignores wind; fall speed stays unchanged."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "FlutterStrength",
+  "label": "Flutter",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "Smooth independent flake wandering, stronger in wind. Zero disables wandering."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "FlutterFrequency",
+  "label": "Flutter frequency",
+  "type": "float",
+  "min": 0.1,
+  "max": 5.0,
+  "help": "Mean wandering frequency; each flake has a stable phase and frequency variation."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "AerodynamicVariation",
+  "label": "Flake variation",
+  "type": "float",
+  "min": 0.0,
+  "max": 0.8,
+  "help": "Stable variation in fall speed between flakes."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "Opacity",
+  "label": "Opacity",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Coverage multiplier for airborne, landed and melting snow. Zero is fully transparent."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "Brightness",
+  "label": "Flake brightness",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "Snow color multiplier; scene shadows still apply."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "Coverage",
+  "label": "Flake density",
+  "type": "float",
+  "min": 1.0,
+  "max": 8.0,
+  "help": "Fills the flake texture. Opacity controls the final transparency."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "CoatingBrightness",
+  "label": "Coating brightness",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.5,
+  "help": "Snow surface color; character lighting and shadows still apply."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "Stretch",
+  "label": "Stretch",
+  "type": "float",
+  "min": 0.0,
+  "max": 6.0,
+  "help": "Streak length from motion relative to the camera. Zero disables stretching."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "Roughness",
+  "label": "Coating roughness",
+  "type": "float",
+  "min": 0.25,
+  "max": 1.0,
+  "help": "Roughness of snow deposited on characters."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "Transmission",
+  "label": "Light wrap",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Softens directional shading on flakes. Does not change opacity."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "Sparkle",
+  "label": "Sunlit sparkle",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "Brightens falling flakes seen towards the sun or moon, and adds brief glints as they tumble. Shadows and overcast skies reduce it. Zero disables."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "SolidFadeLifetime",
+  "label": "Ground fade duration",
+  "type": "float",
+  "min": 0.1,
+  "max": 120.0,
+  "help": "Time for a landed flake to fade away."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "MeltLifetime",
+  "label": "Water melt / fade duration",
+  "type": "float",
+  "min": 0.05,
+  "max": 120.0,
+  "help": "Time to drift, spread and disappear on water."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "WaterFlowSpeed",
+  "label": "Water flow speed",
+  "type": "float",
+  "min": 0.0,
+  "max": 1000.0,
+  "help": "Drift speed at full captured water-flow strength."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "ActorSnowSize",
+  "label": "Character: snow / melting footprint",
+  "type": "float",
+  "min": 0.25,
+  "max": 8.0,
+  "help": "Size of deposited snow relative to the flake. UV boundaries can limit the footprint."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "ActorMeltDuration",
+  "label": "Character: snow melt / fade duration",
+  "type": "float",
+  "min": 0.0,
+  "max": 120.0,
+  "help": "Snow fades exponentially to 1/256 of its initial coverage over this duration. Zero disables melting. This is a visual timer, not a temperature model."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "MeltExpansion",
+  "label": "Water melting size",
+  "type": "float",
+  "min": 1.0,
+  "max": 8.0,
+  "help": "Final footprint relative to the flake size while melting."
+ },
+ {
   "feature": "AtmosphericOptics",
   "featureName": "Atmospheric Optics",
   "path": "Enabled",
@@ -1162,7 +1392,7 @@
  {
   "feature": "FurShells",
   "featureName": "Fur Shells",
-  "path": "Enabled",
+  "path": "enabled",
   "label": "Enabled",
   "type": "bool",
   "help": "Draws fur shells on meshes whose texture has a _shell.dds beside it."
@@ -2071,7 +2301,7 @@
  {
   "feature": "LODShadows",
   "featureName": "LOD Shadows",
-  "path": "Enabled",
+  "path": "enabled",
   "label": "Enable LOD shadows",
   "type": "bool",
   "help": "Distant mountains, trees and buildings cast shadows far past the normal shadow range."
@@ -2759,6 +2989,22 @@
  {
   "feature": "LightLimitFix",
   "featureName": "Light Limit Fix",
+  "path": "SunShadows.TexelSized",
+  "label": "Texel-Sized Sun Shadows",
+  "type": "bool",
+  "help": "Sharpens sun shadows by sizing the softening and bias to each shadow map's pixels and offsetting the lookup along the surface."
+ },
+ {
+  "feature": "LightLimitFix",
+  "featureName": "Light Limit Fix",
+  "path": "SunShadows.SmoothEdges",
+  "label": "Smooth Sun Shadow Edges",
+  "type": "bool",
+  "help": "Blends neighbouring shadow map pixels so sun shadow edges are smooth instead of stepped."
+ },
+ {
+  "feature": "LightLimitFix",
+  "featureName": "Light Limit Fix",
   "path": "SunLitHair",
   "label": "Sun-Lit Hair",
   "type": "bool",
@@ -3386,7 +3632,7 @@
  {
   "feature": "PhysicalSky",
   "featureName": "Physical Sky",
-  "path": "cloudNoise.useVoxelNoise",
+  "path": "useVoxelNoise",
   "label": "Use NVDF Noise for NDF Clouds",
   "type": "bool",
   "help": "Uses the detailed 3D noise for cloud shapes. Better looking, costs a little performance."
@@ -3426,7 +3672,7 @@
  {
   "feature": "PhysicalSky",
   "featureName": "Physical Sky",
-  "path": "rayMarchRange",
+  "path": "range",
   "label": "Ray March Range",
   "type": "float",
   "min": 1.0,
@@ -3446,7 +3692,7 @@
  {
   "feature": "PhysicalSky",
   "featureName": "Physical Sky",
-  "path": "marchStepScale",
+  "path": "step",
   "label": "Cloud March Step Scale",
   "type": "float",
   "min": 0.125,
@@ -3514,7 +3760,7 @@
  {
   "feature": "PhysicalSky",
   "featureName": "Physical Sky",
-  "path": "cloudNoise.skipShapeNoise",
+  "path": "skipShapeNoise",
   "label": "Skip Cloud Shape and Detail Noise",
   "type": "bool",
   "help": "Skips cloud shape and detail noise for performance. Clouds look smoother."
@@ -4236,6 +4482,126 @@
   "label": "Use Unjittered VR Camera",
   "type": "bool",
   "help": "May reduce jitter-induced depth swim during head movement. Compare against the default before enabling."
+ },
+ {
+  "feature": "PhysicalBlood",
+  "featureName": "Physical Blood",
+  "path": "Enabled",
+  "label": "Enable physical blood",
+  "type": "bool",
+  "help": "Blood sprays, drips, pools and coats bodies and weapons as real particles instead of flat decals."
+ },
+ {
+  "feature": "PhysicalBlood",
+  "featureName": "Physical Blood",
+  "path": "SuppressBodyDecals",
+  "label": "Block body decals",
+  "type": "bool",
+  "help": "Block new vanilla blood decals on actors and their armor."
+ },
+ {
+  "feature": "PhysicalBlood",
+  "featureName": "Physical Blood",
+  "path": "SuppressMeshDecals",
+  "label": "Block mesh decals",
+  "type": "bool",
+  "help": "Block new vanilla blood decals on ground, walls, and objects."
+ },
+ {
+  "feature": "PhysicalLeaves",
+  "featureName": "Physical Leaves",
+  "path": "aspenEnabled",
+  "label": "Enable physical leaves",
+  "type": "bool",
+  "help": "Enables leaf fall from TreeAspen01 through TreeAspen06 in nearby loaded cells."
+ },
+ {
+  "feature": "PhysicalLeaves",
+  "featureName": "Physical Leaves",
+  "path": "ProceduralLeafDetail",
+  "label": "Procedural leaf detail",
+  "type": "bool",
+  "help": "Adds crinkle, cupping and colour mottling to leaves when the leaf atlas has no normal or roughness maps."
+ },
+ {
+  "feature": "PhysicalLeaves",
+  "featureName": "Physical Leaves",
+  "path": "continuousFall",
+  "label": "Continuous fall (debug)",
+  "type": "bool",
+  "help": "Debug: trees shed leaves constantly. Off by default; leaves normally fall only from disturbances."
+ },
+ {
+  "feature": "PhysicalLeaves",
+  "featureName": "Physical Leaves",
+  "path": "eventShedding",
+  "label": "Event shedding",
+  "type": "bool",
+  "help": "Trees shed a burst of leaves when wind disturbances pass nearby or the player brushes through them."
+ },
+ {
+  "feature": "PhysicalLeaves",
+  "featureName": "Physical Leaves",
+  "path": "DebugWhiteQuads",
+  "label": "Render white debug quads",
+  "type": "bool",
+  "help": "Displays solid white squares for checking leaf placement."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "Enabled",
+  "label": "Enable Physical Snow",
+  "type": "bool",
+  "help": "Replaces native snowfall with wind-driven particles for the current weather."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "SpawnRadiusMeters",
+  "label": "Spawn radius",
+  "type": "float",
+  "min": 2.0,
+  "max": 30.0,
+  "help": "Global radius around the camera. Births concentrate in front of the view and thin out behind it. Doubling it about quadruples emission at the same density. Roof captures reject covered births."
+ },
+ {
+  "feature": "PhysicalSnow",
+  "featureName": "Physical Snow",
+  "path": "SpawnHeightMeters",
+  "label": "Spawn height",
+  "type": "float",
+  "min": 2.0,
+  "max": 30.0,
+  "help": "Global spawn height above player position. Doubling it doubles emission at the same density."
+ },
+ {
+  "feature": "ScreenSpacePhysicalParticles",
+  "featureName": "Screen Space Physical Particles",
+  "path": "MaximumEmitterDistanceMeters",
+  "label": "Maximum Emitter Distance",
+  "type": "float",
+  "min": 0.0,
+  "max": 500.0,
+  "help": "Distance from the player to the emitter origin. Outside this radius, emission and accumulation pause. 0 = unlimited."
+ },
+ {
+  "feature": "ScreenSpacePhysicalParticles",
+  "featureName": "Screen Space Physical Particles",
+  "path": "DetailedProfiling",
+  "label": "Detailed profiling",
+  "type": "bool",
+  "help": "Shows individual CPU/GPU passes. Extra timestamp queries add profiling overhead."
+ },
+ {
+  "feature": "ScreenSpacePhysicalParticles",
+  "featureName": "Screen Space Physical Particles",
+  "path": "CapturePauseSpeed",
+  "label": "Pause captures above speed",
+  "type": "float",
+  "min": 0.0,
+  "max": 10000.0,
+  "help": "Zero disables the speed limit. Captures resume after 0.25 seconds below it."
  },
  {
   "feature": "Skin",

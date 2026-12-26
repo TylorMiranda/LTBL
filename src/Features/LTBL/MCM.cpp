@@ -4,6 +4,7 @@
 #include "FeatureCategories.h"
 #include "Globals.h"
 #include "State.h"
+#include "Utils/StringUtils.h"
 
 #include <fstream>
 #include <numbers>
@@ -44,8 +45,11 @@ namespace
 			const std::string name(part.begin(), part.end());
 			if (node->is_object()) {
 				auto it = node->find(name);
-				if (it == node->end())
-					return nullptr;
+				if (it == node->end()) {
+					for (it = node->begin(); it != node->end() && !Util::IEquals(it.key(), name); ++it) {}
+					if (it == node->end())
+						return nullptr;
+				}
 				node = &*it;
 			} else if (node->is_array() && name.size() == 1) {
 				constexpr std::string_view axes = "xyzw";

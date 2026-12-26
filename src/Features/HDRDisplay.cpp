@@ -4,9 +4,7 @@
 #include "PCH.h"
 
 #include "Buffer.h"
-#if defined(ENABLE_EFFECTS11)
-#	include "Effects11.h"
-#endif
+#include "Effects11.h"
 #include "Globals.h"
 #include "I18n/I18n.h"
 #include "LinearLighting.h"
@@ -580,11 +578,7 @@ void HDRDisplay::DrawSettings()
 			ImGui::TextUnformatted(T(TKEY("paper_white_tooltip_1"), "203 nits is the ITU BT.2408 reference. Increase for a brighter image."));
 		}
 
-#if defined(ENABLE_EFFECTS11)
 		const bool autoHDRActive = globals::features::effects11.ReplacedTonemapperThisFrame();
-#else
-		const bool autoHDRActive = false;
-#endif
 		const uint peakSliderMax = autoHDRActive ? kAutoHDRMaxNits : kHdrPeakNitsMax;
 		int displayedPeakNits = static_cast<int>(std::min(currentPeakNits, peakSliderMax));
 		{
@@ -1092,8 +1086,11 @@ namespace
 				auto& hdr = globals::features::hdrDisplay;
 				const bool d3d11HdrCapture = hdr.loaded && hdr.settings.enableHDR && hdr.uiTexture;
 				const bool fgCapture = globals::features::upscaling.d3d12SwapChainActive;
-				if (d3d11HdrCapture || fgCapture)
-					pBlendState = hdr.GetPatchedAlphaBlendState(pBlendState);
+				if (d3d11HdrCapture || fgCapture) {
+					auto* patched = hdr.GetPatchedAlphaBlendState(pBlendState);
+					if (patched != pBlendState && hdr.IsUICoverageTargetBound(d3d11HdrCapture, fgCapture))
+						pBlendState = patched;
+				}
 			}
 			func(This, pBlendState, BlendFactor, SampleMask);
 		}
@@ -1105,6 +1102,21 @@ void HDRDisplay::InstallSwapChainPresentHooks(IDXGISwapChain* swapChain, std::ui
 {
 	stl::detour_vfunc<8, SwapChainPresentBottom>(swapChain, originalPresent);
 	stl::detour_vfunc<35, ID3D11DeviceContext_OMSetBlendState>(globals::d3d::context);
+}
+
+bool HDRDisplay::IsUICoverageTargetBound(bool hdrCapture, bool framebufferIsUI) const
+{
+	winrt::com_ptr<ID3D11RenderTargetView> bound;
+	globals::d3d::context->OMGetRenderTargets(1, bound.put(), nullptr);
+	if (!bound)
+		return false;
+
+	if (hdrCapture && uiTexture && bound.get() == uiTexture->rtv.get())
+		return true;
+	if (!framebufferIsUI)
+		return false;
+	auto& framebuffer = globals::game::renderer->GetRuntimeData().renderTargets[RE::RENDER_TARGET::kFRAMEBUFFER];
+	return bound.get() == Util::AsReal(framebuffer.RTV);
 }
 
 ID3D11BlendState* HDRDisplay::GetPatchedAlphaBlendState(ID3D11BlendState* original)
@@ -1753,11 +1765,7 @@ HDRDisplay::HDRDataCB HDRDisplay::BuildHDRData() const
 	// Without it, ISHDR gamma-encodes its output even in HDR mode.
 	bool isSceneLinear = globals::features::linearLighting.IsLinearLightingActive();
 
-#if defined(ENABLE_EFFECTS11)
 	const bool applyAutoHDR = globals::features::effects11.ReplacedTonemapperThisFrame() || globals::features::postProcessing.WantsAutoHDR();
-#else
-	const bool applyAutoHDR = globals::features::postProcessing.WantsAutoHDR();
-#endif
 	float effectivePeakNits = static_cast<float>(applyAutoHDR ? std::min(settings.hdrPeakNits, kAutoHDRMaxNits) : settings.hdrPeakNits);
 
 	HDRDataCB data{};

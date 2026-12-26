@@ -2,6 +2,7 @@
 #include "Utils/ActiveClusteredLighting.h"
 
 #include "Deferred.h"
+#include "Effects11.h"
 #include "Features/CSUtility.h"
 #include "Features/CloudShadows.h"
 #include "Features/DynamicCubemaps.h"
@@ -23,9 +24,6 @@
 #include "Utils/MathUtils.h"
 #include "Utils/PerfUtils.h"
 #include "Utils/UI.h"
-#if defined(ENABLE_EFFECTS11)
-#	include "Effects11.h"
-#endif
 
 #include <numbers>
 
@@ -277,10 +275,8 @@ ExponentialHeightFog::Settings ExponentialHeightFog::GetCommonBufferData() const
 
 bool ExponentialHeightFog::IsSuppressed() const
 {
-#if defined(ENABLE_EFFECTS11)
 	if (globals::features::effects11.OwnsFeature(E11Handoff::Feature::HeightFog))
 		return true;
-#endif
 	return globals::state->IsFlatWorldMapOpen();
 }
 
@@ -775,9 +771,10 @@ void ExponentialHeightFog::ReleaseVolumetricResources()
 
 void ExponentialHeightFog::BindIntegratedLightScattering()
 {
-	ID3D11ShaderResourceView* srv = integratedLightScattering ? integratedLightScattering->srv.get() : nullptr;
+	const bool ready = scatteringReadyFrame == globals::state->frameCount;
+	ID3D11ShaderResourceView* srv = ready && integratedLightScattering ? integratedLightScattering->srv.get() : nullptr;
 	globals::d3d::context->PSSetShaderResources(19, 1, &srv);
-	ID3D11ShaderResourceView* farSrv = integratedLightScatteringFar ? integratedLightScatteringFar->srv.get() : nullptr;
+	ID3D11ShaderResourceView* farSrv = ready && integratedLightScatteringFar ? integratedLightScatteringFar->srv.get() : nullptr;
 	globals::d3d::context->PSSetShaderResources(22, 1, &farSrv);
 }
 
@@ -1072,7 +1069,7 @@ void ExponentialHeightFog::Prepass()
 	context->CSSetSamplers(0, 2, samplers);
 
 	context->CSSetShaderResources(17, 1, &depthSrv);
-	ID3D11ShaderResourceView* skylightingSrv = hasSkylighting ? skylighting.texProbeArray->srv.get() : nullptr;
+	ID3D11ShaderResourceView* skylightingSrv = skylighting.GetProbeArraySRV();
 	ID3D11ShaderResourceView* iblSrvs[2]{
 		hasIBL ? ibl.envIBLTexture->srv.get() : nullptr,
 		hasIBL ? ibl.skyIBLTexture->srv.get() : nullptr
@@ -1279,6 +1276,7 @@ void ExponentialHeightFog::Prepass()
 
 	lastPrepassFrame = globals::state->frameCount;
 	if (allStagesOk) {
+		scatteringReadyFrame = lastPrepassFrame;
 		BindIntegratedLightScattering();
 	} else {
 		ID3D11ShaderResourceView* nullSrv = nullptr;

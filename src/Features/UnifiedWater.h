@@ -4,11 +4,12 @@
 #include "UnifiedWater/WaterCache.h"
 
 #include <atomic>
-#include <mutex>
 
 /** @brief Replaces distant water tiles with LOD0 water to eliminate water LOD mismatch. */
 struct UnifiedWater : OverlayFeature
 {
+	using PostSetupGeometryObserver = void (*)();
+
 	virtual inline std::string GetName() override { return "Unified Water"; }
 	virtual std::string GetDisplayName() override { return T("feature.unified_water.name", "Unified Water"); }
 	/** @brief Returns the short identifier used for file paths and logging. */
@@ -109,7 +110,6 @@ struct UnifiedWater : OverlayFeature
 	};
 
 	virtual bool HasDebugSection() const override { return true; }
-
 	/** @brief Draws flowmap and water-cache regeneration controls. */
 	virtual void DrawDebugSection() override;
 
@@ -123,41 +123,42 @@ struct UnifiedWater : OverlayFeature
 
 	virtual bool IsCore() const override { return true; }
 	virtual bool SupportsVR() override { return true; }
-	/** @brief Fixed surface parameters need no settings persistence or toolbar. */
 	bool UsesMainSettings() const override { return false; }
 
 	/** @brief Installs engine hooks for water mesh replacement and worldspace handling. */
 	virtual void PostPostLoad() override;
-
-	/** @brief Resource readiness shared with water shaders. */
-	struct alignas(16) RuntimeData
+	/** @brief Installs the water SetupGeometry hook once, for observers that run without Unified Water loaded. */
+	static void InstallSetupGeometryHook();
+	/// Sets the observer called after the water SetupGeometry hook runs; nullptr removes it.
+	static void SetPostSetupGeometryObserver(PostSetupGeometryObserver a_observer) noexcept;
+	/// Returns a borrowed flowmap view, or nullptr when unavailable.
+	ID3D11ShaderResourceView* GetFlowmapSRV() const
 	{
-		uint32_t active = 0;
-		uint32_t shallowSurfaceReady = 0;
-		uint32_t pad[2]{};
-	};
-	static_assert(sizeof(RuntimeData) == 16);
-	/** @brief Supplies readiness to both shader stages without changing compile defines. */
-	RuntimeData GetRuntimeData() const { return { loaded && IsWaterDataReady() ? 1u : 0u, IsShallowSurfaceReady() ? 1u : 0u }; }
-	/** @brief Reports shallow-surface resource readiness for devbench. */
+		RE::NiPointer<RE::NiSourceTexture> texture;
+		return IsWaterDataReady() && flowmap.TryGetFlowmap(texture) && texture && texture->rendererTexture ? Util::AsReal(texture->rendererTexture->resourceView) : nullptr;
+	}
+
+	/// Returns the flowmap origin and size in world cells; false when unavailable.
+	bool GetFlowmapMapping(float& a_offsetX, float& a_offsetY, float& a_width, float& a_height) const
+	{
+		if (!IsWaterDataReady() || flowmap.GetWidth() <= 0 || flowmap.GetHeight() <= 0)
+			return false;
+		a_offsetX = static_cast<float>(flowmap.GetOffsetX());
+		a_offsetY = static_cast<float>(flowmap.GetOffsetY());
+		a_width = static_cast<float>(flowmap.GetWidth());
+		a_height = static_cast<float>(flowmap.GetHeight());
+		return true;
+	}
+
+	/** @brief Reports whether generated water can be used. */
 	json GetDiagnostics() override;
 
 private:
-	std::atomic_bool waterDataReady{ false };
-	std::atomic_bool shallowSurfaceReady{ false };
-	bool IsShallowSurfaceReady() const;
-	void PublishShallowSurfaceReadiness();
-	struct CacheBuildState
-	{
-		WaterCache::BuildProgressSnapshot progress{};
-		bool running = false;
-		bool failed = false;
-	};
-	std::mutex stagedCacheBuildMutex;
-	CacheBuildState stagedCacheBuild;
 	RE::NiPointer<RE::BSTriShape> waterMesh;
-	Flowmap* flowmap = nullptr;
-	WaterCache* waterCache = nullptr;
+	uint64_t loadOrderHash = 0;
+	Flowmap flowmap;
+	WaterCache waterCache;
+	std::atomic_bool waterDataReady{ false };
 
 	RE::NiPointer<RE::NiNode>* gWaterLOD = nullptr;
 	RE::NiPointer<RE::NiSourceTexture>* gFlowMapSourceTex = nullptr;
@@ -169,11 +170,10 @@ private:
 	std::atomic_bool exteriorWorldspaceActive{ false };
 	std::atomic_bool mapMenuOpen{ false };
 
-	void SetFlowmapTex() const;
+	void SetFlowmapTex(const RE::NiPointer<RE::NiSourceTexture>& tex) const;
 	/** @brief Returns whether DataLoaded published validated water resources for hooks and shaders. */
 	bool IsWaterDataReady() const;
 	bool IsExteriorWorldspaceActive() const;
 	void UpdateWaterLODCull() const;
 	static bool LoadOrderChanged(uint64_t& hash);
-	static void PersistLoadOrderHash(uint64_t hash);
 };

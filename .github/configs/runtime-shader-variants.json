@@ -13,7 +13,11 @@
         "ScreenSpaceGI/reproject.cs.hlsl": [{ "defines": ["VR", "FRAMEBUFFER"] }],
         "ScreenSpaceGI/stereoSync.cs.hlsl": [{ "defines": ["VR", "FRAMEBUFFER"] }],
         "ScreenSpaceShadows/StereoSyncCS.hlsl": [{ "defines": ["VR", "FRAMEBUFFER"] }],
-        "ScreenSpaceGI/prefilterDepths.cs.hlsl": [{ "defines": ["LINEAR_FILTER"] }],
+        "ScreenSpaceGI/prefilterDepths.cs.hlsl": [
+            { "defines": ["LINEAR_FILTER"] },
+            { "defines": ["LINEAR_FILTER", "HALF_RES"] },
+            { "defines": ["LINEAR_FILTER", "QUARTER_RES"] }
+        ],
         "ScreenSpaceShadows/RaymarchCS.hlsl": [
             { "defines": ["SAMPLE_COUNT=64"] },
             { "defines": ["SAMPLE_COUNT=64", "TERRAIN_BLENDING"] },
@@ -144,7 +148,7 @@
             { "profile": "ps_5_0", "defines": [] }
         ],
         "LightLimitFix/ShadowDepthWarp.hlsl": [
-            { "profile": "cs_5_0", "defines": ["CSHADER"] },
+            { "profile": "cs_5_0", "defines": [] },
             { "profile": "ps_5_0", "defines": [] }
         ],
         "LODShadows/Caster.hlsl": [
@@ -243,6 +247,10 @@
                 ]
             }
         ],
+        "PhysicalSky/CloudBoundary.hlsl": [
+            { "profile": "vs_5_0", "entry": "vertexMain", "defines": [] },
+            { "profile": "ps_5_0", "entry": "pixelMain", "defines": [] }
+        ],
         "ViewAtmosphere/Composite.cs.hlsl": [
             { "defines": ["PHYSICAL_SKY"] },
             { "defines": ["EXP_HEIGHT_FOG"] },
@@ -252,7 +260,7 @@
                     "EXP_HEIGHT_FOG",
                     "IBL",
                     "DYNAMIC_CUBEMAPS",
-                    "HORIZON_FIX"
+                    "EXTENDED_HORIZON"
                 ]
             }
         ],
@@ -261,6 +269,61 @@
             { "entry": "CS_FarGather", "defines": ["GATHER_RING_COUNT=5"] },
             { "entry": "CS_NearGather", "defines": ["GATHER_RING_COUNT=4"] },
             { "entry": "CS_NearGather", "defines": ["GATHER_RING_COUNT=5"] }
+        ],
+        "ScreenSpacePhysicalParticles/Actors/ActorCoatings.hlsl": [
+            { "profile": "cs_5_0", "entry": "Age", "defines": ["AGE=1"] }
+        ],
+        "ScreenSpacePhysicalParticles/Actors/ActorLookup.hlsl": [
+            { "profile": "cs_5_0", "entry": "Paint", "defines": ["PAINTLOOKUP=1"] },
+            { "profile": "gs_5_0", "entry": "CaptureGS", "defines": ["LOOKUPGS=1"] },
+            { "profile": "ps_5_0", "entry": "CapturePS", "defines": ["LOOKUPPS=1"] }
+        ],
+        "PhysicalBlood/PhysicalBloodShared.hlsl": [
+            {
+                "profile": "vs_5_0",
+                "entry": "RibbonVSMain",
+                "defines": ["AIRBORNE_PASS", "RIBBON_PASS"]
+            }
+        ],
+        "ScreenSpacePhysicalParticles/Core/ParticleSimulationCS.hlsl": [
+            { "entry": "RibbonMain", "defines": ["SSPP_RIBBON_SIMULATION=1"] }
+        ],
+        "ScreenSpacePhysicalParticles/Core/ParticleDebug.hlsl": [
+            { "profile": "vs_5_0", "entry": "VSMain", "defines": ["VSHADER"] },
+            { "profile": "ps_5_0", "entry": "PSMain", "defines": ["PSHADER"] }
+        ],
+        "ScreenSpacePhysicalParticles/OrthographicHeightCapture.hlsl": [
+            { "profile": "vs_5_0", "entry": "main", "defines": [] },
+            { "profile": "ps_5_0", "entry": "main", "defines": [] },
+            { "profile": "vs_5_0", "entry": "main", "defines": ["WATER_TERRAIN_VSHADER"] },
+            { "profile": "vs_5_0", "entry": "main", "defines": ["WATER_VSHADER"] },
+            { "profile": "ps_5_0", "entry": "main", "defines": ["WATER_PSHADER"] }
+        ],
+        "ScreenSpacePhysicalParticles/OrthographicHeightUpdate.hlsl": [
+            { "profile": "cs_5_0", "entry": "ScrollMain", "defines": [] },
+            { "profile": "gs_5_0", "entry": "Main", "defines": ["GSHADER=1"] }
+        ],
+        "ScreenSpacePhysicalParticles/RadialDepthCapture.hlsl": [
+            { "profile": "vs_5_0", "entry": "main", "defines": [] },
+            { "profile": "gs_5_0", "entry": "main", "defines": ["GSHADER"] },
+            { "profile": "cs_5_0", "entry": "main", "defines": ["CONVERTCS"] }
+        ],
+        "ScreenSpacePhysicalParticles/ParticlePointLightCS.hlsl": [
+            { "profile": "cs_5_0", "entry": "VisibleMain", "defines": [] },
+            { "profile": "cs_5_0", "entry": "VisibleMain", "defines": ["LIGHT_LIMIT_FIX"] },
+            {
+                "profile": "cs_5_0",
+                "entry": "VisibleMain",
+                "defines": ["LIGHT_LIMIT_FIX", "EFFECTS11"]
+            },
+            { "profile": "cs_5_0", "entry": "SettledDispatchMain", "defines": [] },
+            { "profile": "cs_5_0", "entry": "SettledMain", "defines": [] },
+            { "profile": "cs_5_0", "entry": "SettledMain", "defines": ["LIGHT_LIMIT_FIX"] },
+            {
+                "profile": "cs_5_0",
+                "entry": "SettledMain",
+                "defines": ["LIGHT_LIMIT_FIX", "EFFECTS11"]
+            }
         ]
     },
     "skip": {

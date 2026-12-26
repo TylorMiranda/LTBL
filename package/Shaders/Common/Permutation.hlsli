@@ -98,6 +98,7 @@ namespace Permutation
 		static const uint NightEyeActor = (1u << 15);
 		static const uint NightEyeEnemy = (1u << 16);
 		static const uint NightEyeAlly = (1u << 17);
+		static const uint WaterFlowmapAtlas = (1u << 18);
 #if defined(SNOW_COVER) && defined(PSHADER)
 		static const uint NoSnow = (1u << 25);
 		static const uint NoFoliageTint = (1u << 24);
@@ -161,7 +162,7 @@ namespace Permutation
 		float GrassCanopyHeight;
 		float3 canopyPadding;
 
-		float4 PerDrawFeatureData[2];
+		float4 PerDrawFeatureData[6];
 	};
 
 	bool IsReflectionRadianceCapture()

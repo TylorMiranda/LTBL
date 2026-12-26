@@ -137,7 +137,9 @@ namespace SharedData
 		uint EnableParticleContactShadows;
 		uint ClusteredLightCount;
 		float SoftShadowScale;
-		uint3 pad0;
+		uint TexelSizedSunShadows;
+		uint SmoothSunShadowEdges;
+		uint pad0;
 	};
 
 	struct WetnessEffectsSettings
@@ -408,7 +410,7 @@ namespace SharedData
 		float2 skyStaticColor;
 		float2 sunGlareColor;
 		float waterSaturation;
-		float padding;
+		float waterShallowStrength;
 		float2 sceneColor;
 	};
 
@@ -739,7 +741,7 @@ namespace SharedData
 		float2 pad0;
 	};
 
-	struct HorizonFixSettings
+	struct ExtendedHorizonSettings
 	{
 		float farWaterDistance;
 		float3 pad;
@@ -996,7 +998,7 @@ namespace SharedData
 		BloomSettings bloomSettings;
 		PostProcessingSettings postProcessingSettings;
 		GrassCollisionData grassCollisionData;
-		HorizonFixSettings horizonFixSettings;
+		ExtendedHorizonSettings extendedHorizonSettings;
 		PhysSkyData physSkyData;
 		RainRefractionSettings rainRefractionSettings;
 		ViewAtmosphereSettings viewAtmosphereSettings;
@@ -1005,7 +1007,6 @@ namespace SharedData
 		HairBacklightingSettings hairBacklightingSettings;
 		EyeShadingSettings eyeShadingSettings;
 		AtmosphericOpticsSettings atmosphericOpticsSettings;
-		uint4 unifiedWaterRuntime;
 #if defined(SNOW_COVER) && (defined(PSHADER) || defined(COMPUTESHADER))
 		SnowCoverSettings snowCoverSettings;
 #endif

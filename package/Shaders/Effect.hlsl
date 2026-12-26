@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT AND (LicenseRef-GPL-3.0-with-Modding-Exception WITH GPL-3.0-linking-source-exception)
 // Original code Copyright (c) 2022 Ilya Perapechka (MIT), modifications GPL-3.0 with Modding Exception (see EXCEPTIONS.md)
 
+#define EFFECT
+
 #include "Common/Color.hlsli"
 #include "Common/FrameBuffer.hlsli"
 #include "Common/GBuffer.hlsli"
@@ -14,8 +16,6 @@
 #include "Common/SharedData.hlsli"
 #include "Common/Skinned.hlsli"
 #include "Common/VR.hlsli"
-
-#define EFFECT
 
 #if defined(SOFT) && defined(NORMALS) && defined(TEXTURE) && defined(FALLOFF) && defined(VC) && \
 	!defined(LIGHTING) && !defined(PARTICLES) && !defined(STRIP_PARTICLES) &&                   \
@@ -929,7 +929,7 @@ float3 GetLightingShadow(float3 color, float3 materialColor, float3 worldPositio
 		// Authored colours keep their hue: a per-channel ratio would tint them opposite a coloured light
 		if (isSkyObject) {
 			shadowScale = Color::RGBToLuminance(sceneReference * shadowScale) / max(Color::RGBToLuminance(sceneReference), EPSILON_DIVISION);
-			if (Permutation::ExtraShaderDescriptor & Permutation::ExtraFlags::InWorld)
+			if (!SharedData::InInterior && (Permutation::ExtraShaderDescriptor & Permutation::ExtraFlags::InWorld))
 				shadowScale *= GetAuthoredColorScale(sceneReference);
 #		if defined(EFFECTS11)
 			if (SharedData::enbSettings.Enable)
@@ -1054,7 +1054,7 @@ PS_OUTPUT ShadeEffect(PS_INPUT input, bool sampleDistantShadow)
 	sincos(Math::TAU * screenNoise, rotation.y, rotation.x);
 	float2x2 rotationMatrix = float2x2(rotation.x, rotation.y, -rotation.y, rotation.x);
 
-#	if defined(EFFECTS11)
+#	if defined(EFFECTS11) || defined(PHYSICAL_SKY)
 	bool isFire = false;
 	bool isLightSprite = false;
 #		if defined(ADDBLEND) && !defined(LIGHTING) && !defined(MEMBRANE) && !defined(BLOOD) && !defined(PROJECTED_UV)
@@ -1079,7 +1079,9 @@ PS_OUTPUT ShadeEffect(PS_INPUT input, bool sampleDistantShadow)
 #				endif
 #			endif
 #		endif
+#	endif
 
+#	if defined(EFFECTS11)
 #		if !defined(IS_VOLUMETRIC_FOG) && !defined(MULTBLEND) && !defined(MULTBLEND_DECAL)
 	const bool particleIntensityApplies = SharedData::enbSettings.EnableParticle && !(Permutation::VertexShaderDescriptor & Permutation::EffectFlags::SkyObject) && !isFire;
 	if (particleIntensityApplies)
@@ -1291,6 +1293,18 @@ PS_OUTPUT ShadeEffect(PS_INPUT input, bool sampleDistantShadow)
 			lightColor *= SharedData::enbSettings.ParticleIntensity;
 #		endif
 	}
+#		if defined(ADDBLEND) && defined(PHYSICAL_SKY) && !defined(DEFERRED) && !defined(BLOOD) && !defined(PROJECTED_UV)
+	else if ((isFire || grayscaleToColor) && !isSkyObject && SharedData::physSkyData.enabled &&
+			 ENABLE_LL && SharedData::linearLightingSettings.isDirLightLinear && !SharedData::InInterior && !SharedData::InMapMenu &&
+			 (Permutation::ExtraShaderDescriptor & Permutation::ExtraFlags::InWorld) &&
+			 !(Permutation::ExtraShaderDescriptor & (Permutation::ExtraFlags::InReflection | Permutation::ExtraFlags::MenuItem)))
+	{
+		// Authored white sunlight receives the Lambert factor and image-space scale that the physical override bypasses.
+		const float authoredSunlight = Math::PI * max(1.0, SharedData::linearLightingSettings.dirLightMult);
+		const float physicalSunlight = Color::RGBToLuminance(SharedData::DirLightColor.rgb, Color::kRec709LuminanceWeights);
+		lightColor *= Color::LinearToSkyrimGamma(max(1.0, physicalSunlight / authoredSunlight));
+	}
+#		endif
 #		if defined(PARTICLES) && !defined(ADDBLEND) && !defined(MULTBLEND) && !defined(MULTBLEND_DECAL)
 	else if (!isSkyObject && lightingInfluence > 0.0 && (Permutation::ExtraShaderDescriptor & Permutation::ExtraFlags::InWorld))
 	{
@@ -1370,7 +1384,10 @@ PS_OUTPUT ShadeEffect(PS_INPUT input, bool sampleDistantShadow)
 	} else
 #	endif
 	{
-#	if !defined(MOTIONVECTORS_NORMALS)
+#	if defined(DEFERRED) && defined(MEMBRANE) && !defined(ADDBLEND)
+		// Fogging each overlapping membrane compounds the fog applied by the scene composite.
+		fogMul.xyz = 1.0;
+#	elif !defined(MOTIONVECTORS_NORMALS)
 		float fogFactor = Color::FogAlpha(input.FogParam.w);
 		float3 fogColor = Color::Fog(input.FogParam.xyz);
 #		if defined(IBL)
@@ -1516,7 +1533,13 @@ PS_OUTPUT ShadeEffect(PS_INPUT input, bool sampleDistantShadow)
 	psout.Albedo = float4(auxiliaryColor, finalColor.w);
 	psout.Reflectance = float4(auxiliaryColor, finalColor.w);
 	psout.Masks = float4(Color::RGBToLuminance(auxiliaryColor).xxx, finalColor.w);
-	psout.Masks2 = float4(0, NeuralRenderingCategory::Encode(NeuralRenderingCategory::None), 0, finalColor.w);
+	// Masks2.x (1 - AO) and .y (neural category) take the multiplicative blend too: write what leaves each unchanged (1 under
+	// src * dst, alpha under the decal's src * dst + dst * (1 - alpha)); a zero in y would clear the category.
+#			if defined(MULTBLEND_DECAL)
+	psout.Masks2 = float4(finalColor.w, finalColor.w, 0, finalColor.w);
+#			else
+	psout.Masks2 = float4(1, 1, 0, finalColor.w);
+#			endif
 #		else
 	psout.Albedo = float4(auxiliaryColor * !(Permutation::VertexShaderDescriptor & Permutation::EffectFlags::SkyObject), finalColor.w);
 	psout.Specular = float4(0, 0, 0, finalColor.w);

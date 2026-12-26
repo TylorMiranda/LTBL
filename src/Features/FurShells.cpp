@@ -264,25 +264,9 @@ namespace
 	float GetFurPixels(float a_length, float a_distance)
 	{
 		const float projection = std::abs(Util::GetCameraData(0).projMat.m[1][1]);
-		const float height = Util::ConvertToDynamic({ 0.0f, static_cast<float>(globals::game::graphicsState->screenHeight) }).y;
+		const float height = Util::ConvertToDynamic({ 0.0f, globals::state->screenSize.y }, true).y;
 		const float pixels = a_length * 0.5f * height * projection / std::max(a_distance, 1.0f);
 		return std::isfinite(pixels) ? pixels : static_cast<float>(MaxShells) * PixelsPerShell;
-	}
-
-	DXGI_FORMAT GetDepthViewFormat(DXGI_FORMAT a_format)
-	{
-		switch (a_format) {
-		case DXGI_FORMAT_R24G8_TYPELESS:
-			return DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
-		case DXGI_FORMAT_R32G8X24_TYPELESS:
-			return DXGI_FORMAT_R32_FLOAT_X8X24_TYPELESS;
-		case DXGI_FORMAT_R32_TYPELESS:
-			return DXGI_FORMAT_R32_FLOAT;
-		case DXGI_FORMAT_R16_TYPELESS:
-			return DXGI_FORMAT_R16_UNORM;
-		default:
-			return DXGI_FORMAT_UNKNOWN;
-		}
 	}
 
 	std::string GetOverridePath(const std::string& a_shellPath)
@@ -715,6 +699,7 @@ FurShells::ShellLookup FurShells::FindShell(RE::BSRenderPass* a_pass)
 				if (inserted)
 					LoadOverride(shellPath, dataIt->second);
 				data = &dataIt->second;
+				data->maskInRed.reset();
 			}
 			if (!exists) {
 				if (missingShells.size() >= MaxMissingShells)
@@ -852,6 +837,15 @@ void FurShells::BeginPass(RE::BSShader* a_shader, RE::BSRenderPass* a_pass)
 	const float3 wind = GetWind(geometry->worldBound.center);
 	windSpeed = std::max(windSpeed, wind.Length());
 	PerPass perPass{ values.Length, static_cast<float>(shells), values.Droop, values.RootThreshold, values.TipThreshold, values.RootDarkening, values.ShellColor, 0.0f, density, tipWeight };
+	if (!data->maskInRed.has_value()) {
+		D3D11_SHADER_RESOURCE_VIEW_DESC desc;
+		shellView->GetDesc(&desc);
+		data->maskInRed = desc.Format == DXGI_FORMAT_BC4_UNORM || desc.Format == DXGI_FORMAT_BC4_SNORM;
+	}
+	if (*data->maskInRed) {
+		perPass.MaskInRed = 1.0f;
+		perPass.ShellColor = 0.0f;
+	}
 	perPass.Wind = float4(wind.x, wind.y, wind.z, 0.0f);
 	perPass.WetStrength = settings.WetStrength;
 	const float3 inertia = GetInertia(geometry, values.Length, values.Droop);
@@ -1267,7 +1261,7 @@ bool FurShells::CopySceneDepth()
 		depthCopyView = nullptr;
 
 		D3D11_SHADER_RESOURCE_VIEW_DESC viewDesc{};
-		viewDesc.Format = GetDepthViewFormat(desc.Format);
+		viewDesc.Format = Util::GetDepthViewFormat(desc.Format).value_or(DXGI_FORMAT_UNKNOWN);
 		viewDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
 		viewDesc.Texture2D.MipLevels = 1;
 

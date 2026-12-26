@@ -9,13 +9,13 @@
 #include "Features/DynamicCubemaps.h"
 #include "Features/Effects11.h"
 #include "Features/ExponentialHeightFog.h"
+#include "Features/ExtendedHorizon.h"
 #include "Features/ExtendedMaterials.h"
 #include "Features/ExtendedTranslucency.h"
 #include "Features/FoliageLighting.h"
 #include "Features/GrassCollision.h"
 #include "Features/GrassLighting.h"
 #include "Features/HairSpecular.h"
-#include "Features/HorizonFix.h"
 #include "Features/IBL.h"
 #include "Features/LODBlending.h"
 #include "Features/LinearLighting.h"
@@ -34,7 +34,6 @@
 #include "Features/TerrainBlending.h"
 #include "Features/TerrainShadows.h"
 #include "Features/TerrainVariation.h"
-#include "Features/UnifiedWater.h"
 #include "Features/VanillaFresnel.h"
 #include "Features/ViewAtmosphere.h"
 #include "Features/WetnessEffects.h"
@@ -84,14 +83,7 @@ std::pair<unsigned char*, size_t> GetFeatureBufferData(bool a_inWorld)
 		globals::features::csUtility.GetCommonBufferData(),
 		globals::features::wind.GetCommonBufferData(),
 		globals::features::linearLighting.GetCommonBufferData(),
-#if defined(ENABLE_EFFECTS11)
 		globals::features::effects11.GetCommonBufferData(),
-#else
-		// Effects11::PerFrame keeps this cbuffer slot's size/offset stable across the
-		// ENABLE_EFFECTS11 build gate; the type is declared unconditionally in
-		// Effects11.h even though the feature instance only exists when the gate is on.
-		Effects11::PerFrame{},
-#endif
 		globals::features::terrainBlending.settings,
 		globals::features::exponentialHeightFog.GetCommonBufferData(),
 		globals::features::truePBR.settings,
@@ -101,7 +93,7 @@ std::pair<unsigned char*, size_t> GetFeatureBufferData(bool a_inWorld)
 		Bloom::GetCommonBufferData(bloomSettings),
 		globals::features::postProcessing.GetCommonBufferData(),
 		globals::features::grassCollision.GetCommonBufferData(),
-		globals::features::horizonFix.GetCommonBufferData(),
+		globals::features::extendedHorizon.GetCommonBufferData(),
 		globals::features::physicalSky.cbData,
 		globals::features::rainRefraction.GetCommonBufferData(),
 		globals::features::viewAtmosphere.settings,
@@ -110,6 +102,5 @@ std::pair<unsigned char*, size_t> GetFeatureBufferData(bool a_inWorld)
 		globals::features::hairBacklighting.settings,
 		globals::features::eyeShading.GetCommonBufferData(),
 		globals::features::atmosphericOptics.GetCommonBufferData(),
-		globals::features::unifiedWater.GetRuntimeData(),
 		globals::features::snowCover.GetCommonBufferData(a_inWorld));
 }

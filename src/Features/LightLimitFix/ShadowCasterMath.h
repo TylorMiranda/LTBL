@@ -274,6 +274,17 @@ namespace ShadowCasterManager
 		return a_motion.stagedEpoch < a_epoch ? std::max(a_motion.until, a_motion.staged) : a_motion.until;
 	}
 
+	/// An object's motion key: its address with its form ID, since a freed reference's address or created form ID can be reused.
+	using OwnerMotionKey = std::pair<const void*, std::uint32_t>;
+
+	/// Epoch until which some part of an owner's object is still moving, or kNotMoving; a null owner never is.
+	template <class MotionMap>
+	int OwnerMotionUntil(const MotionMap& a_motions, const void* a_owner, std::uint32_t a_ownerId, int a_epoch)
+	{
+		const auto it = a_owner ? a_motions.find(OwnerMotionKey{ a_owner, a_ownerId }) : a_motions.end();
+		return it != a_motions.end() ? MovingUntil(it->second, a_epoch) : kNotMoving;
+	}
+
 	inline void NoteObjectMove(ObjectMotion& a_motion, int a_epoch, int a_partWindow) noexcept
 	{
 		if (a_motion.stagedEpoch < a_epoch) {
@@ -282,6 +293,13 @@ namespace ShadowCasterManager
 		}
 		a_motion.staged = ObjectMovingUntil(a_motion.staged, a_epoch, a_partWindow);
 		a_motion.stagedEpoch = a_epoch;
+	}
+
+	/// Notes a move of an owner's object for every part of it to read through OwnerMotionUntil.
+	template <class MotionMap>
+	void NoteOwnerMove(MotionMap& a_motions, const void* a_owner, std::uint32_t a_ownerId, int a_epoch, int a_partWindow)
+	{
+		NoteObjectMove(a_motions.try_emplace(OwnerMotionKey{ a_owner, a_ownerId }).first->second, a_epoch, a_partWindow);
 	}
 
 	/// Farthest a flicker or pulse movement puts a light from its parent node, per unit of the Light record's movement amplitude.
@@ -462,6 +480,21 @@ namespace ShadowCasterManager
 	inline constexpr int32_t SliceCappedLightCount(int32_t a_shadowLightCount, int32_t a_slices) noexcept
 	{
 		return std::min(a_shadowLightCount, std::max(a_slices - 1, 0));
+	}
+
+	/// World-to-light matrix (row vectors) of a light that has moved by the offset given since a_proj.
+	inline void MoveLightProjection(const float (&a_proj)[16], float a_x, float a_y, float a_z, float (&a_out)[16]) noexcept
+	{
+		std::copy(std::begin(a_proj), std::end(a_proj), std::begin(a_out));
+		for (int i = 0; i < 4; ++i)
+			a_out[12 + i] -= a_x * a_proj[i] + a_y * a_proj[4 + i] + a_z * a_proj[8 + i];
+	}
+
+	/// List a light added again goes into. The engine's pick follows IsShadowLight, which is false for a converted shadow light.
+	template <class List>
+	[[nodiscard]] constexpr List* ReaddedLightList(bool a_shadowType, List* a_enginePick, List* a_shadowLights) noexcept
+	{
+		return a_shadowType ? a_shadowLights : a_enginePick;
 	}
 
 	/// Rotation whose X column, a paraboloid shadow camera's view axis, is the direction given, kept upright; false under one unit.

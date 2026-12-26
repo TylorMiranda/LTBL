@@ -150,7 +150,7 @@ void MessageHandler(SKSE::MessagingInterface::Message* message)
 
 			if (errors.empty()) {
 				globals::OnDataLoaded();
-				Feature::RegisterSceneTransitionEvents();
+				State::RegisterSceneTransitions();
 				EngineFix::InstallOnDataLoadedFixes();
 				FrameAnnotations::OnDataLoaded();
 

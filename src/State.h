@@ -122,6 +122,10 @@ public:
 	void UpdateGrassGpuPass();
 	/** @brief Accumulates per-shader-type draw call counts and frame timing for the performance overlay. */
 	void Debug();
+	/** @brief Queue loading menu edges without touching render resources. */
+	static void RegisterSceneTransitions();
+	/** @brief Drain transitions before the frame's first rendering pass. */
+	void DispatchSceneTransitions();
 	/** @brief Per-frame reset: advances timer, caches menu state, resets descriptors and frame counters. */
 	void Reset();
 
@@ -278,9 +282,10 @@ public:
 	/**
 	 * @brief Saves the named core settings that differ from the last save in one write, without a full Save.
 	 * @param paths JSON pointers into the user config naming core settings, e.g. "/Menu/RecentFeatures".
+	 * @param force Write every named setting, even one equal to the last save (it may be absent from disk).
 	 * @return True when nothing differed or the write succeeded.
 	 */
-	bool SaveCoreSettings(std::span<const std::string_view> paths);
+	bool SaveCoreSettings(std::span<const std::string_view> paths, bool force = false);
 
 	/** @brief Revision of cached personal edits for menu result counts. */
 	std::uint64_t GetUserEditsRevision() const { return userEditsRevision; }
@@ -521,7 +526,8 @@ public:
 		NightEyeMask = 1u << 8,
 		NightEyeActor = 1u << 15,
 		NightEyeEnemy = 1u << 16,
-		NightEyeAlly = 1u << 17
+		NightEyeAlly = 1u << 17,
+		WaterFlowmapAtlas = 1u << 18
 	};
 
 	/** @brief Bitflags describing extra feature-specific properties related to terrain displacement and material models. */
@@ -612,8 +618,8 @@ public:
 	 */
 	bool HasDirectionalShadows() const;
 
-	/** @brief Per-draw float4 slots features write into PermutationCB; Permutation.hlsli must declare the same count. */
-	static constexpr std::size_t kPerDrawFeatureDataCount = 2;
+	/** @brief Per-draw float4 slots features write into PermutationCB: Detail Maps uses 0-1, SSPP actor coatings 2-5. */
+	static constexpr std::size_t kPerDrawFeatureDataCount = 6;
 
 	struct PermutationCB
 	{
@@ -706,7 +712,7 @@ public:
 	static_assert(offsetof(PermutationCB, TreeWindProbeTop) == 128);
 	static_assert(offsetof(PermutationCB, GrassCanopyHeight) == 144);
 	static_assert(offsetof(PermutationCB, PerDrawFeatureData) == 160);
-	static_assert(sizeof(PermutationCB) == 192);
+	static_assert(sizeof(PermutationCB) == 256);
 	static_assert(sizeof(PermutationCB) % 16 == 0);
 	STATIC_ASSERT_ALIGNAS_16(PermutationCB);
 
@@ -882,6 +888,8 @@ public:
 	}
 
 private:
+	Util::FrameChecker sceneTransitionFrame;
+
 	bool DropPresetEdits(const std::string& packId, Feature* onlyFeature, std::span<const std::string_view> keys = {});
 	std::unordered_map<std::string, bool> baselineOverlapCache;
 	std::uint64_t baselineOverlapCatalogRevision = UINT64_MAX;

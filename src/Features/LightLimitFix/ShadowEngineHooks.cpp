@@ -865,6 +865,16 @@ namespace ShadowCasterManager
 		}
 	}
 
+	// Fires where the engine has picked the list a queued light goes into (R15). It asks IsShadowLight, so a
+	// converted light that is added again would land in activeLights too, and its removal leaves that entry lit.
+	static void Hook_QueuedLightList(CONTEXT& ctx)
+	{
+		auto* ssn = reinterpret_cast<RE::ShadowSceneNode*>(REL::Module::IsAE() ? ctx.Rsi : ctx.Rbp);
+		auto* light = reinterpret_cast<RE::BSLight*>(ctx.R14);
+		auto* shadowLights = &ssn->GetRuntimeData().activeShadowLights;
+		ctx.R15 = reinterpret_cast<std::uintptr_t>(ReaddedLightList(IsShadowLightType(light), reinterpret_cast<decltype(shadowLights)>(ctx.R15), shadowLights));
+	}
+
 	// Detours ShadowSceneNode::RemoveLight(BSLight) (ID 99698/106332); the NiLight overload calls it.
 	struct Hook_ConvertLights_Remove
 	{
@@ -1427,6 +1437,20 @@ namespace ShadowCasterManager
 		}
 
 		{
+			// ShadowSceneNode's add queue: SE / VR empty it through a function of its own, AE inside the light pass.
+			// The address library does not cover that function on VR.
+			const auto adder = REL::Module::IsVR() ? REL::Offset(0x12F70E0).address() : REL::RelocationID(99694, 106335).address();
+			const auto list = adder + REL::Relocate(0x68, 0xD0);
+			const bool known = REL::Module::IsAE() ? REL::verify_code(list, REL::make_pattern<"45 8B 47 10 45 85 C0">()) :
+			                                         REL::verify_code(list, REL::make_pattern<"48 8D 94 24 88 00 00 00">());
+			const int size = REL::Module::IsAE() ? 7 : 8;
+			if (!known)
+				logger::error("[SCM] Hook_QueuedLightList not installed: unexpected code in the add queue");
+			else if (!SKSE::stl::install_context_hook(list, size, Hook_QueuedLightList, -size))
+				logger::error("[SCM] Failed to install Hook_QueuedLightList");
+		}
+
+		{
 			// ShadowSceneNode::ClearLightArrays -- bulk shadow-light teardown.
 			// Full detour (not a prologue context hook): the thunk must
 			// bracket the engine's frees to wait out in-flight shadow renders.
@@ -1484,7 +1508,7 @@ namespace ShadowCasterManager
 
 		// The LoadingMenu reset is driven via LightLimitFix::OnSceneTransitionReset (render thread)
 		// rather than a local main-thread sink, so ResetSession can't race the settings-menu table
-		// iteration. See Feature::DrainSceneTransitions.
+		// iteration. See State::DispatchSceneTransitions.
 
 		// DXGI budget snapshot at install. Per-slice geometry follows once
 		// Update() sees a non-null kSHADOWMAPS SRV.

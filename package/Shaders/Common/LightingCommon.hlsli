@@ -24,6 +24,7 @@ struct DirectContext
 	float softShadow;
 	float2 lightDisk;
 #if defined(TRUE_PBR)
+	float frontTransmissionVisibility;
 	float backTransmissionVisibility;
 	float3 coatWorldNormal;
 	float3 coatViewDir;
@@ -77,6 +78,9 @@ namespace Glints
 struct MaterialProperties
 {
 	float3 BaseColor;
+#ifdef SSPP_ACTOR_COATINGS
+	float ActorCoatingCoverage;
+#endif
 #if defined(TRUE_PBR) || defined(CS_SKIN_SHADING)
 	float3 DirectSpecularEnergyCompensation;
 #endif

@@ -31,11 +31,14 @@ Run the focused regression tests on Windows with hlslkit installed:
 py -3.10 -m unittest discover -s tests -p 'test_*shader_cache.py' -v
 ```
 
-To check an extracted cache against its matching checkout and packaged shaders:
+To check an extracted cache, point `--shaders` at the matching AIO's
+`Core/Shaders` directory or stage its default feature set from that checkout.
+The full developer tree includes optional files that change dependency hashes.
 
 ```powershell
+py -3.10 tools/build-shader-cache.py --stage-only --out build
 py -3.10 tools/verify_shader_cache.py artifact --runtime SE `
-  --cache build/ShaderCache --shaders build/ALL/aio/Shaders
+  --cache build/ShaderCache --shaders build/staged-shaders
 ```
 
 Use `--source-root` for a different checkout. Do not validate a release cache
@@ -94,9 +97,7 @@ Live profile mismatches are checked for every feature, without a feature-name
 allowlist. A future companion requirement absent from the build metadata must
 fail the live check until that metadata is updated.
 
-Horizon Fix adds `HORIZON_FIX` to Water permutations when its companion DLL is
-present. Enabling it changes the profile and appropriately fails the default
-cache reuse test. Terrain Helper's internal `enabled` flag instead gates texture
+Terrain Helper's internal `enabled` flag gates texture
 setup after looking up `LandscapeDefault`; it does not override `HasShaderDefine`
 or add `TERRAIN_HELPER` to cache keys. The suite checks that declaring a macro
 name alone does not inject that macro into compiled permutations.

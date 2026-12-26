@@ -10,8 +10,8 @@
 #include "Common/VRReproject.hlsli"
 #include "Common/VRStereoEffects.hlsli"
 
-#if defined(HORIZON_FIX)
-#	include "Common/HorizonFix.hlsli"
+#if defined(EXTENDED_HORIZON)
+#	include "Common/ExtendedHorizon.hlsli"
 #endif
 
 typedef VS_OUTPUT PS_INPUT;
@@ -44,10 +44,11 @@ static const int binaryIterations = ceil(log2(iterations));
 
 static const float rayLength = 1.0;
 static const float skyDepth = 1.0 - 1e-6;
+static const float nativeReflectionDepth = 0.9999;
 #	ifdef UNIFIED_WATER
 static const float maxValidDepth = skyDepth;
 #	else
-static const float maxValidDepth = 0.9999;
+static const float maxValidDepth = nativeReflectionDepth;
 #	endif
 
 #	if defined(VR)
@@ -98,27 +99,24 @@ float2 ConvertRaySample(float2 raySample, uint eyeIndex, uint2 textureDimensions
 	return screenPosition;
 }
 
-#	if defined(UNIFIED_WATER) && defined(HORIZON_FIX)
-static const float maxOriginDepth = HorizonFix::SkyDepthThreshold;
+#	if defined(UNIFIED_WATER) && defined(EXTENDED_HORIZON)
+static const float maxOriginDepth = ExtendedHorizon::Enabled() ? ExtendedHorizon::SkyDepthThreshold : maxValidDepth;
 #	else
 static const float maxOriginDepth = maxValidDepth;
 #	endif
 
-/**
- * @brief Whether a ray sample can never be a hit, so the march passes over it
- *
- * Depths between maxValidDepth and the sky are skipped. With Unified Water and HorizonFix, water pixels are
- * skipped too: a ray leaving the water surface upward cannot hit water, and the colour this pass samples at a
- * water pixel is whatever was behind the water. Behind the game's water that is seabed, but behind HorizonFix's
- * far water it is the sky, which a hit would reflect as bright patches the game's own water never shows.
- */
+/** Skip the sky behind Extended Horizon water only in the extended reflection range. */
 bool IsSkippedSample(float depth, float2 sampleUV, uint eyeIndex, uint2 textureDimensions)
 {
 	if (depth > maxValidDepth && depth <= skyDepth)
 		return true;
-#	if defined(UNIFIED_WATER) && defined(HORIZON_FIX)
-	// The water mask the origin test below reads: z is set on water pixels only
-	return NormalTex.SampleLevel(NormalSampler, ConvertRaySample(sampleUV, eyeIndex, textureDimensions), 0).z > 0;
+#	if defined(UNIFIED_WATER) && defined(EXTENDED_HORIZON)
+	bool skip = false;
+	[branch] if (ExtendedHorizon::Enabled() && depth > nativeReflectionDepth && depth <= ExtendedHorizon::SkyDepthThreshold)
+	{
+		skip = NormalTex.SampleLevel(NormalSampler, ConvertRaySample(sampleUV, eyeIndex, textureDimensions), 0).z > 0;
+	}
+	return skip;
 #	else
 	return false;
 #	endif

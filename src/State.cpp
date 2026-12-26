@@ -17,12 +17,10 @@
 #include "Features/CSUtility.h"
 #include "Features/CloudShadows.h"
 #include "Features/DynamicCubemaps.h"
-#if defined(ENABLE_EFFECTS11)
-#	include "Features/Effects11.h"
-#	include "Features/Effects11/EffectManager.h"
-#	include "Features/Effects11/Overlays/PresetOverlays.h"
-#	include "Features/Effects11/SettingManager.h"
-#endif
+#include "Features/Effects11.h"
+#include "Features/Effects11/EffectManager.h"
+#include "Features/Effects11/Overlays/PresetOverlays.h"
+#include "Features/Effects11/SettingManager.h"
 #include "Features/ExponentialHeightFog.h"
 #include "Features/FoveatedCommon.h"
 #include "Features/HDRDisplay.h"
@@ -79,6 +77,58 @@ State::SettingsLayerGuard::~SettingsLayerGuard() = default;
 static thread_local std::vector<TracyCZoneCtx> s_tracyPerfZones;
 #endif
 static thread_local std::vector<bool> s_perfEventEmitted;
+
+namespace
+{
+	class LoadingMenuEvents final : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
+	{
+	public:
+		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
+		{
+			if (event && event->menuName == RE::LoadingMenu::MENU_NAME) {
+				{
+					std::scoped_lock lock(mutex);
+					pending.push_back(event->opening);
+				}
+				Feature::NotifyLoadingMenuEvent(event->opening);
+			}
+			return RE::BSEventNotifyControl::kContinue;
+		}
+
+		std::vector<bool> TakePending()
+		{
+			std::scoped_lock lock(mutex);
+			return std::exchange(pending, {});
+		}
+
+	private:
+		std::mutex mutex;
+		std::vector<bool> pending;
+	};
+
+	LoadingMenuEvents loadingMenuEvents;
+}
+
+void State::RegisterSceneTransitions()
+{
+	if (auto* ui = globals::game::ui)
+		ui->AddEventSink<RE::MenuOpenCloseEvent>(&loadingMenuEvents);
+	else
+		logger::error("Cannot register scene transitions: UI event source not found");
+}
+
+void State::DispatchSceneTransitions()
+{
+	// Never invalidate caches between shadow and world passes in one frame.
+	if (!sceneTransitionFrame.IsNewFrame(frameCount))
+		return;
+
+	for (bool opening : loadingMenuEvents.TakePending()) {
+		isLoadingMenuOpen = opening;
+		logger::debug("Dispatching loading menu {} on frame {}", opening ? "open" : "close", frameCount);
+		Feature::ForEachLoadedFeature("OnSceneTransitionReset", [opening](Feature* feature) { feature->OnSceneTransitionReset(opening); });
+	}
+}
 
 void State::UpdateLightingShaderPermutation(RE::BSRenderPass* a_pass)
 {
@@ -255,7 +305,8 @@ void State::Draw(bool a_isCompute)
 			volumetricShadows.SetShaderResources(context);
 		}
 
-		if (globals::features::treeWind.loaded) {
+		// Dispatches keep the last graphics shader in currentShader, and their compute shaders read no wind
+		if (globals::features::treeWind.loaded && !a_isCompute) {
 			CS_DRAW_ZONE("TreeWind::SetShaderResources");
 			globals::features::treeWind.SetShaderResources(context);
 		}
@@ -361,13 +412,10 @@ State::TonemapOwner State::GetTonemapOwner()
 
 	auto& postProcessing = globals::features::postProcessing;
 
-#if defined(ENABLE_EFFECTS11)
 	auto& effects11 = globals::features::effects11;
 	if (effects11.loaded && effects11.WantsTonemapOwnership())
 		cachedOwner = TonemapOwner::kEffects11;
-	else
-#endif
-		if (postProcessing.loaded && postProcessing.WantsTonemapOwnership())
+	else if (postProcessing.loaded && postProcessing.WantsTonemapOwnership())
 		cachedOwner = TonemapOwner::kPostProcessing;
 	else
 		cachedOwner = TonemapOwner::kVanilla;
@@ -378,17 +426,12 @@ State::TonemapOwner State::GetTonemapOwner()
 
 bool State::ReplacesTonemap(RE::RENDER_TARGET a_output)
 {
-#if defined(ENABLE_EFFECTS11)
 	// VR-only: world-space menus need vanilla's kMENUBG compositor handoff, which
 	// Effects11's tonemap doesn't replicate; flatrim's blur should keep grading.
 	if (globals::game::isVR && a_output == RE::RENDER_TARGETS::kMENUBG)
 		return false;
 
 	return GetTonemapOwner() == TonemapOwner::kEffects11;
-#else
-	(void)a_output;
-	return false;
-#endif
 }
 
 State::SharedDataCB State::sharedData{};
@@ -406,18 +449,12 @@ void State::SetPostProcessingFallback(bool fallback)
 
 bool State::HandlePostProcessing(RE::RENDER_TARGET a_input, RE::RENDER_TARGET a_output)
 {
-#if defined(ENABLE_EFFECTS11)
 	if (!ReplacesTonemap(a_output) || !globals::features::effects11.RenderTonemap(a_input, a_output))
 		return false;
 
 	SetOutputRenderTarget(a_output);
 
 	return true;
-#else
-	(void)a_input;
-	(void)a_output;
-	return false;
-#endif
 }
 
 void State::SetOutputRenderTarget(RE::RENDER_TARGET a_output)
@@ -506,15 +543,6 @@ void State::Reset()
 
 	globals::shaderCache->TickActiveShaderCapture(globals::menu->ShouldSwallowInput());
 	globals::shaderCache->ProcessPendingClear();
-
-	if (auto* imageSpaceManager = RE::ImageSpaceManager::GetSingleton()) {
-		GET_INSTANCE_MEMBER_VRPTR(BSImagespaceShaderApplyReflections, imageSpaceManager);
-
-		// Disable reflections being applied to things other than water
-		if (BSImagespaceShaderApplyReflections.get()) {
-			BSImagespaceShaderApplyReflections->active = false;
-		}
-	}
 
 	// Disable "improved" snow shader, unsupported
 	if (!globals::game::isVR) {
@@ -890,14 +918,12 @@ void State::Load(ConfigMode a_configMode, bool a_allowReload)
 				payloadsLoaded = false;
 			}
 		}
-#if defined(ENABLE_EFFECTS11)
 		// Effects11's ENB state lives in enbseries.ini, not the Settings JSON -- refresh
 		// it here too so a genuine reload picks up on-disk changes.
 		if (payloadsLoaded && a_configMode == ConfigMode::USER && EffectManager::GetSingleton().IsPresetLoaded()) {
 			SettingManager::GetSingleton().Load();
 			EffectManager::GetSingleton().Load();
 		}
-#endif
 		if (payloadsLoaded)
 			PostProcessingMode::ApplyReloaded();
 
@@ -1944,19 +1970,17 @@ void State::Save(ConfigMode a_configMode, bool a_isExplicitUserSave)
 		if (auto* shaderCache = globals::shaderCache)
 			shaderCache->MarkExpectedFeatureFlip();
 
-#if defined(ENABLE_EFFECTS11)
 		// Effects11's ENB state lives in enbseries.ini, not the Settings JSON -- persist
 		// it here too, not just via MenuManager's own "Save"/"Save & Apply" buttons.
 		if (a_isExplicitUserSave && EffectManager::GetSingleton().IsPresetLoaded()) {
 			Overlays::Manager::GetSingleton().SavePreset();
 		}
-#endif
 	}
 	if (a_configMode == ConfigMode::USER)
 		MarkSettingsSaved();
 }
 
-bool State::SaveCoreSettings(std::span<const std::string_view> paths)
+bool State::SaveCoreSettings(std::span<const std::string_view> paths, bool force)
 {
 	const auto configPath = GetConfigPath(ConfigMode::USER);
 	std::error_code ec;
@@ -1973,7 +1997,7 @@ bool State::SaveCoreSettings(std::span<const std::string_view> paths)
 		const json::json_pointer pointer{ std::string(path) };
 		if (!current.contains(pointer))
 			continue;
-		if (!saved->contains(pointer) || saved->at(pointer) != current.at(pointer))
+		if (force || !saved->contains(pointer) || saved->at(pointer) != current.at(pointer))
 			patch[pointer] = current.at(pointer);
 		if (!std::ranges::contains(SELF_SAVING_SETTINGS, path))
 			trackedFields[pointer] = true;

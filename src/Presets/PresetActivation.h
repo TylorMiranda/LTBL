@@ -9,6 +9,7 @@ namespace PresetActivation
 {
 	using Footprint = std::map<std::string, nlohmann::json>;
 	inline constexpr const char* kDefaultAlternative = "exclusive/default-pack";
+	inline constexpr const char* kPipelineKey = "pipeline";
 
 	struct Candidate
 	{
@@ -48,6 +49,55 @@ namespace PresetActivation
 		return false;
 	}
 
+	/** @brief Claims a pipeline only for packs that supply it. */
+	inline void MarkPipeline(Footprint& footprint, bool usesEffects11, bool hasPostProcessing)
+	{
+		if (usesEffects11 || hasPostProcessing)
+			footprint[kPipelineKey] = usesEffects11 ? "E11" : "CS";
+	}
+
+	/** @brief Upgrades the old automatic Base Settings order separately from each new group. */
+	inline void PrioritizePipelineBaselines(nlohmann::json& state, std::span<std::string> order, std::span<const std::string> previous,
+		std::span<const std::string> enabled, bool automatic, auto hasPipeline)
+	{
+		const bool first = state.emplace(PresetState::kBaselineOrderVersionKey, PresetState::kBaselineOrderVersion).second;
+		if (!automatic)
+			return;
+		const bool migrate = first && state.contains("baselinePackOrder") && state.value("baseSettingsOrderCustomized", nlohmann::json(false)) == false;
+		std::vector<std::string> legacy;
+		std::vector<std::string> added;
+		for (const auto& id : order) {
+			if (IsDefaultPackId(id))
+				continue;
+			if (!std::ranges::contains(previous, id))
+				added.push_back(id);
+			else if (migrate && std::ranges::contains(enabled, id))
+				legacy.push_back(id);
+		}
+		const auto prioritize = [&](auto& group) {
+			if (group.size() > 1) {
+				std::ranges::stable_partition(group, [&](const auto& id) { return !hasPipeline(id); });
+				PresetState::ApplyBaselineSubsetOrder(order, group);
+			}
+		};
+		prioritize(legacy);
+		prioritize(added);
+	}
+
+	/** @brief Combines enabled pack defaults before applying the active pack's saved handoffs. */
+	inline nlohmann::json ResolveSceneControl(std::span<const std::string> enabled, const std::string& activePackId,
+		const nlohmann::json& sceneControlOverrides, auto readDefaults)
+	{
+		auto sceneControl = nlohmann::json::object();
+		for (const auto& id : enabled)
+			if (const auto defaults = readDefaults(id); defaults.is_object())
+				sceneControl.update(defaults);
+		// The pack's choices are its defaults; the user's own win.
+		if (const auto overrides = sceneControlOverrides.find(activePackId); overrides != sceneControlOverrides.end())
+			sceneControl.update(*overrides);
+		return sceneControl;
+	}
+
 	/** @brief Marks a shipped default pack as an alternative to the others, so only one of them is composed. */
 	inline void MarkDefaultAlternative(Footprint& footprint, const std::string& id)
 	{
@@ -78,7 +128,7 @@ namespace PresetActivation
 
 	/** @brief Places newly installed scenes ahead of prior choices, preserving the current selection on upgrade. */
 	inline std::vector<std::string> UpdateScenePackOrder(nlohmann::json& state, const std::map<std::string, Footprint>& installed,
-		std::span<const std::string> enabled)
+		std::span<const std::string> enabled, bool automatic)
 	{
 		const auto stored = state.find(PresetState::kScenePackOrderKey);
 		const bool migrating = stored == state.end() || !stored->is_array();
@@ -91,6 +141,8 @@ namespace PresetActivation
 		for (const auto& [id, _] : installed)
 			if (!std::ranges::contains(order, id))
 				added.push_back(id);
+		if (automatic && added.size() > 1)
+			std::ranges::stable_partition(added, [&](const auto& id) { return installed.at(id).contains(kPipelineKey); });
 		order.insert(migrating ? order.end() : order.begin(), added.begin(), added.end());
 		state[PresetState::kScenePackOrderKey] = order;
 		state.erase(PresetState::kPreferredScenePacksKey);

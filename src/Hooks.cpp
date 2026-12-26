@@ -322,10 +322,8 @@ namespace SkyExtensions
 		{
 			globals::state->UpdateSkyShaderPermutation(pass);
 			VanillaBinding::BindSkyResources(pass);
-#if defined(ENABLE_EFFECTS11)
 			if (globals::features::effects11.loaded)
 				globals::features::effects11.ModifySky(pass);
-#endif
 			func(shader, pass, renderFlags);
 		}
 		static inline REL::Relocation<decltype(thunk)> func;
@@ -389,6 +387,7 @@ namespace GrassExtensions
 			Feature::ForEachLoadedFeature(Feature::GetGrassMeshHookFeatures(), "OnGrassGeometrySetup", [&](Feature* feature) { feature->OnGrassGeometrySetup(pass ? pass->geometry : nullptr); }, false, false);
 
 			auto state = globals::state;
+
 			const auto* shaderProperty = static_cast<RE::BSShaderProperty*>(pass->geometry->GetGeometryRuntimeData().shaderProperty.get());
 			// TruePBR marks converted grass properties with kMenuScreen.
 			state->SetGrassFlags(shaderProperty && shaderProperty->flags.any(RE::BSShaderProperty::EShaderPropertyFlag::kEffectLighting),
@@ -473,10 +472,8 @@ namespace WeatherExtensions
 			func(sky);
 			// Sky::Update runs SetSkyColors before GetFog, so the colour stages ride this hook.
 			Feature::ForEachLoadedFeature("OnBeforeWeatherColorGrading", [sky](Feature* feature) { feature->OnBeforeWeatherColorGrading(sky); });
-#if defined(ENABLE_EFFECTS11)
 			if (globals::features::effects11.loaded)
 				globals::features::effects11.OnSkyUpdateColors(sky);
-#endif
 			globals::features::skySync.OnSkyUpdateColors(sky);
 			globals::features::proceduralAurora.OnSkyUpdate(sky);
 			Feature::ForEachLoadedFeature("OnWeatherColorsUpdated", [sky](Feature* feature) { feature->OnWeatherColorsUpdated(sky); });
@@ -488,7 +485,6 @@ namespace WeatherExtensions
 	{
 		static void thunk(Effects11::DirectionalAmbientColors& DirectionalAmbientColors, RE::NiColor* AmbientSpecularTint, float AmbientSpecularFresnel)
 		{
-#if defined(ENABLE_EFFECTS11)
 			auto& effects11 = globals::features::effects11;
 			if (effects11.loaded) {
 				effects11.CheckCommonData();
@@ -513,7 +509,6 @@ namespace WeatherExtensions
 				}
 				effects11.ambientGradeCacheValid = false;
 			}
-#endif
 			if (globals::features::ltblWorldLight.loaded) {
 				// Work on a copy: the engine passes Sky's own cube, so changing it in place would compound.
 				Effects11::DirectionalAmbientColors overridden = DirectionalAmbientColors;
@@ -544,7 +539,6 @@ namespace WeatherExtensions
 					shadow.setRenderTargetMode[0] = RE::BSGraphics::SRTM_NO_CLEAR;
 				}
 			}
-#if defined(ENABLE_EFFECTS11)
 			auto& effects11 = globals::features::effects11;
 			if (effects11.loaded && effects11.enableEffect && effects11.ambientGradeCacheValid) {
 				const bool savedEnableEffect = effects11.enableEffect;
@@ -558,7 +552,6 @@ namespace WeatherExtensions
 				globals::state->UpdateSharedData(false, false);
 				return;
 			}
-#endif
 			func(shaderAccumulator, renderFlags);
 		}
 		static inline REL::Relocation<decltype(thunk)> func;
@@ -1020,6 +1013,8 @@ namespace Hooks
 	{
 		static void thunk(int64_t a1)
 		{
+			// Loading screens can render the UI without a world or shadow pass.
+			globals::state->DispatchSceneTransitions();
 			const bool temporal = Util::GetTemporal();
 			globals::state->UpdateSharedData(false, false);
 			Util::SetTemporal(temporal && globals::state->isLoadingMenuOpen);

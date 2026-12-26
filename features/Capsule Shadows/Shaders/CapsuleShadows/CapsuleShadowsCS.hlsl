@@ -101,11 +101,11 @@ float GetLightVisibility(float3 position, float3 toLight, float lightDistance, f
 
 	if (!isSky && all(pixel < uint2(SharedData::BufferDim.xy))) {
 		float2 uv = (float2(pixel) + 0.5) * SharedData::BufferDim.zw * FrameBuffer::DynamicResolutionParams2.xy;
-		float4 positionCS = mul(FrameBuffer::CameraViewProjInverse, float4(2.0 * float2(uv.x, 1.0 - uv.y) - 1.0, depth, 1.0));
-		float3 position = positionCS.xyz / positionCS.w + FrameBuffer::CameraPosAdjust.xyz;
+		float4 positionCS = mul(FrameBuffer::CameraViewProjInverse[0], float4(2.0 * float2(uv.x, 1.0 - uv.y) - 1.0, depth, 1.0));
+		float3 position = positionCS.xyz / positionCS.w + FrameBuffer::CameraPosAdjust[0].xyz;
 
 		float3 normalVS = GBuffer::DecodeNormal(NormalRoughnessTexture[pixel].xy);
-		float3 normal = normalize(mul(FrameBuffer::CameraViewInverse, float4(normalVS, 0.0)).xyz);
+		float3 normal = normalize(mul(FrameBuffer::CameraViewInverse[0], float4(normalVS, 0.0)).xyz);
 
 		float ambient = 1.0;
 		float shadow = 1.0;

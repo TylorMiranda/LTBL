@@ -8,7 +8,7 @@ Rainbows::Interpolants main(uint vertexID : SV_VertexID)
 
 	Rainbows::Interpolants output;
 	output.Position = float4(ndc, 0.0, 1.0);
-	output.ViewPoint = mul(FrameBuffer::CameraViewProjInverse, float4(ndc, 0.5, 1.0));
-	output.Eye = mul(FrameBuffer::CameraViewInverse, float4(0.0, 0.0, 0.0, 1.0)).xyz;
+	output.ViewPoint = mul(FrameBuffer::CameraViewProjInverse[0], float4(ndc, 0.5, 1.0));
+	output.Eye = mul(FrameBuffer::CameraViewInverse[0], float4(0.0, 0.0, 0.0, 1.0)).xyz;
 	return output;
 }

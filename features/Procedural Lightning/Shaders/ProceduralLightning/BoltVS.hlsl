@@ -24,15 +24,15 @@ ProceduralLightning::VertexOutput main(uint vertexID : SV_VertexID, uint instanc
 
 	float2 corner = float2(vertexID & 1u, vertexID >> 1u) * 2.0 - 1.0;
 	float3 right = FrameBuffer::ViewToWorld(float3(1.0, 0.0, 0.0), false);
-	float pixelScale = abs(dot(FrameBuffer::CameraViewProj[0].xyz, right)) * 0.5 * ProceduralLightning::RenderSize.x;
+	float pixelScale = abs(dot(FrameBuffer::CameraViewProj[0][0].xyz, right)) * 0.5 * ProceduralLightning::RenderSize.x;
 
 	if (instanceID >= ProceduralLightning::SegmentCount) {
 		ProceduralLightning::Strike strike = ProceduralLightning::Strikes[(instanceID - ProceduralLightning::SegmentCount) % ProceduralLightning::MaxStrikes];
 		if (strike.CloudGlow <= 0.001)
 			return output;
 
-		float3 centerWS = strike.Glow.xyz - FrameBuffer::CameraPosAdjust.xyz;
-		float4 centerCS = mul(FrameBuffer::CameraViewProj, float4(centerWS, 1.0));
+		float3 centerWS = strike.Glow.xyz - FrameBuffer::CameraPosAdjust[0].xyz;
+		float4 centerCS = mul(FrameBuffer::CameraViewProj[0], float4(centerWS, 1.0));
 		if (centerCS.w < NearW)
 			return output;
 
@@ -55,10 +55,10 @@ ProceduralLightning::VertexOutput main(uint vertexID : SV_VertexID, uint instanc
 	if (brightness <= 0.001)
 		return output;
 
-	float3 startWS = segment.Start - FrameBuffer::CameraPosAdjust.xyz;
-	float3 endWS = segment.End - FrameBuffer::CameraPosAdjust.xyz;
-	float4 startCS = mul(FrameBuffer::CameraViewProj, float4(startWS, 1.0));
-	float4 endCS = mul(FrameBuffer::CameraViewProj, float4(endWS, 1.0));
+	float3 startWS = segment.Start - FrameBuffer::CameraPosAdjust[0].xyz;
+	float3 endWS = segment.End - FrameBuffer::CameraPosAdjust[0].xyz;
+	float4 startCS = mul(FrameBuffer::CameraViewProj[0], float4(startWS, 1.0));
+	float4 endCS = mul(FrameBuffer::CameraViewProj[0], float4(endWS, 1.0));
 	if (startCS.w < NearW && endCS.w < NearW)
 		return output;
 	if (startCS.w < NearW)

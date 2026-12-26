@@ -35,17 +35,17 @@ float4 main(float4 position : SV_POSITION) : SV_Target
 		discard;
 
 	float2 uv = position.xy / FlashRenderSize;
-	float4 positionWS = mul(FrameBuffer::CameraViewProjInverse, float4(2.0 * float2(uv.x, 1.0 - uv.y) - 1.0, depth, 1.0));
+	float4 positionWS = mul(FrameBuffer::CameraViewProjInverse[0], float4(2.0 * float2(uv.x, 1.0 - uv.y) - 1.0, depth, 1.0));
 	positionWS.xyz /= positionWS.w;
 
-	float3 normalWS = normalize(mul(FrameBuffer::CameraViewInverse, float4(GBuffer::DecodeNormal(NormalRoughnessTexture.Load(pixel).xy), 0.0)).xyz);
+	float3 normalWS = normalize(mul(FrameBuffer::CameraViewInverse[0], float4(GBuffer::DecodeNormal(NormalRoughnessTexture.Load(pixel).xy), 0.0)).xyz);
 	sh2 skylightingSH = Skylighting::Sample(positionWS.xyz, normalWS);
 	float fadeOut = Skylighting::GetFadeOutFactor(positionWS.xyz);
 
 	float3 irradiance = 0.0;
 	[loop] for (uint i = 0; i < FlashCount; ++i)
 	{
-		float3 toSource = FlashSource[i].xyz - FrameBuffer::CameraPosAdjust.xyz - positionWS.xyz;
+		float3 toSource = FlashSource[i].xyz - FrameBuffer::CameraPosAdjust[0].xyz - positionWS.xyz;
 		float distance = length(toSource);
 		float3 lightDirection = toSource / max(distance, 1.0);
 		float spread = distance / FlashSource[i].w;

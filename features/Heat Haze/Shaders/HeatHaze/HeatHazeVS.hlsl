@@ -6,7 +6,7 @@ HeatHaze::Interpolants main(uint vertexID : SV_VertexID, uint instanceID : SV_In
 	float4 plume = HeatHaze::Plumes[instanceID];
 	float2 corner = float2(vertexID & 1u, vertexID >> 1u);
 
-	float3 base = plume.xyz - FrameBuffer::CameraPosAdjust.xyz;
+	float3 base = plume.xyz - FrameBuffer::CameraPosAdjust[0].xyz;
 	float3 side = float3(base.y, -base.x, 0.0);
 	side /= max(length(side), 1e-3);
 
@@ -14,7 +14,7 @@ HeatHaze::Interpolants main(uint vertexID : SV_VertexID, uint instanceID : SV_In
 	positionWS.z += corner.y * plume.w * HeatHaze::PlumeHeightScale;
 
 	HeatHaze::Interpolants output;
-	output.Position = mul(FrameBuffer::CameraViewProj, float4(positionWS, 1.0));
+	output.Position = mul(FrameBuffer::CameraViewProj[0], float4(positionWS, 1.0));
 	output.PlumeCoord = float2(corner.x * 2.0 - 1.0, corner.y);
 	output.Fade = HeatHaze::PlumeParams[instanceID].x;
 	output.Seed = HeatHaze::PlumeParams[instanceID].y;

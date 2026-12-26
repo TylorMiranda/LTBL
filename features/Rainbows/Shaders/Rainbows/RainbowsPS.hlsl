@@ -77,7 +77,7 @@ float4 main(Rainbows::Interpolants input) :
 
 	// Distance along this ray to the scene: clip w is view depth, w = dot(row 3, P) for P = eye + t * direction.
 	float viewDepth = SharedData::GetScreenDepth(SceneDepth.Load(int3(input.Position.xy, 0)));
-	float4 depthRow = FrameBuffer::CameraViewProj[3];
+	float4 depthRow = FrameBuffer::CameraViewProj[0][3];
 	float distance = (viewDepth - dot(depthRow.xyz, input.Eye) - depthRow.w) / max(dot(depthRow.xyz, direction), 1e-4);
 
 	// Rain fills the air below the cloud base out to the far side of the shower; the bow is the light its drops

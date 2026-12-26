@@ -5,7 +5,6 @@
 #include "Globals.h"
 #include "State.h"
 
-#include <SimpleIni.h>
 #include <fstream>
 #include <numbers>
 

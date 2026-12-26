@@ -117,6 +117,14 @@ def main():
         k = (e["feature"], e["path"])
         if k in seen: continue
         seen.add(k); out.append(e)
+    labels = {}
+    for e in out:
+        labels.setdefault((e["feature"], e["label"]), []).append(e)
+    for group in labels.values():
+        if len(group) > 1:
+            for e in group:
+                words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", e["path"].split(".")[-1]).replace("_", " ")
+                e["label"] = words[:1].upper() + words[1:]
     dest = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "package/SKSE/Plugins/LTBL/MCMCatalog.json"
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(json.dumps(out, indent=1), encoding="utf-8")

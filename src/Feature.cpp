@@ -56,6 +56,7 @@
 #include "Features/ScreenSpacePhysicalParticles/PhysicalLeaves/PhysicalLeaves.h"
 #include "Features/ScreenSpacePhysicalParticles/PhysicalWaterSplashes/PhysicalWaterSplashes.h"
 #include "Features/ScreenSpacePhysicalParticles/PhysicalSnow/PhysicalSnow.h"
+#include "Features/ScreenSpacePhysicalParticles/PhysicalAsh/PhysicalAsh.h"
 #include "Features/ScreenSpacePhysicalParticles/ScreenSpacePhysicalParticles.h"
 #include "Features/ScreenSpaceShadows.h"
 #include "Features/ScreenshotFeature.h"
@@ -314,6 +315,7 @@ namespace
 			&globals::features::physicalBlood,
 			&globals::features::physicalLeaves,
 			&globals::features::physicalWaterSplashes,
+			&globals::features::physicalAsh,
 			&globals::features::physicalSnow,
 			&globals::features::performanceOverlay,
 			&globals::features::subsurfaceScattering,

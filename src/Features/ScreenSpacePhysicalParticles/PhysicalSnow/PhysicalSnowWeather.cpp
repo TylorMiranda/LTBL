@@ -1,5 +1,7 @@
 #include "PhysicalSnow.h"
 
+#include "Features/ScreenSpacePhysicalParticles/PhysicalAsh/PhysicalAsh.h"
+
 #include "CSEditor/SceneManager/SceneSettingsManager.h"
 #include "Globals.h"
 #include "Utils/Form.h"
@@ -23,7 +25,7 @@ namespace
 
 	bool Snowy(RE::TESWeather* weather)
 	{
-		if (!weather)
+		if (!weather || PhysicalAsh::HasAshTexture(weather))
 			return false;
 		const bool snowParticles = SnowParticles(weather);
 		if (snowParticles) {

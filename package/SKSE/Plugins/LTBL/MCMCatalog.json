@@ -4484,6 +4484,210 @@
   "help": "May reduce jitter-induced depth swim during head movement. Compare against the default before enabling."
  },
  {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "enabled",
+  "label": "Enable Physical Ash",
+  "type": "bool",
+  "help": "Replaces the game's falling ash with flakes that drift on the wind, settle and dust characters."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "solstheimOnly",
+  "label": "Solstheim only",
+  "type": "bool",
+  "help": "Only replace ash on Solstheim. Turn off to also replace ash weathers that mods add elsewhere."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "coatCharacters",
+  "label": "Dust characters",
+  "type": "bool",
+  "help": "Ash that lands on people and creatures leaves a grey coating that fades over time."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "density",
+  "label": "Density",
+  "type": "float",
+  "min": 0.0,
+  "max": 20.0,
+  "help": "Flakes per cubic metre per second in a full ash storm. Lighter ash weathers scale it down."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "fallSpeedMeters",
+  "label": "Fall speed",
+  "type": "float",
+  "min": 0.1,
+  "max": 4.0,
+  "help": "How fast ash sinks in still air. Ash is much lighter than snow."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "windInfluence",
+  "label": "Wind influence",
+  "type": "float",
+  "min": 0.0,
+  "max": 3.0,
+  "help": "How strongly the wind carries the ash. Ash storms blow it sideways."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "flutterStrength",
+  "label": "Flutter",
+  "type": "float",
+  "min": 0.0,
+  "max": 3.0,
+  "help": "How much each flake wanders and tumbles as it falls. Zero falls straight."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "flutterFrequency",
+  "label": "Flutter frequency",
+  "type": "float",
+  "min": 0.1,
+  "max": 4.0,
+  "help": "How quickly flakes wander back and forth."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "flakeVariation",
+  "label": "Flake variation",
+  "type": "float",
+  "min": 0.0,
+  "max": 0.8,
+  "help": "How much fall speed differs from flake to flake."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "minimumSize",
+  "label": "Smallest flake",
+  "type": "float",
+  "min": 0.1,
+  "max": 6.0,
+  "help": "Half-width of the smallest flake. 70 units is 1 metre."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "maximumSize",
+  "label": "Largest flake",
+  "type": "float",
+  "min": 0.1,
+  "max": 6.0,
+  "help": "Half-width of the largest flake. Each flake picks a size between the two."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "lifetime",
+  "label": "Airborne lifetime",
+  "type": "float",
+  "min": 2.0,
+  "max": 60.0,
+  "help": "Longest a flake stays in the air before it fades."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "groundFade",
+  "label": "Time on the ground",
+  "type": "float",
+  "min": 0.2,
+  "max": 120.0,
+  "help": "How long landed ash stays visible on the ground before fading."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "waterFade",
+  "label": "Time on water",
+  "type": "float",
+  "min": 0.1,
+  "max": 30.0,
+  "help": "How long ash floats on water before it soaks through and disappears."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "coatingDuration",
+  "label": "Character dust duration",
+  "type": "float",
+  "min": 0.0,
+  "max": 300.0,
+  "help": "How long ash dust stays on characters. Zero keeps it until they enter water."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "coatingBrightness",
+  "label": "Character dust brightness",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How light the ash dust on characters is. Low values are dark grey."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "opacity",
+  "label": "Opacity",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How solid the flakes look. Zero is invisible."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "tone",
+  "label": "Ash colour",
+  "type": "float",
+  "min": 0.02,
+  "max": 0.8,
+  "help": "Base shade of the ash, from near-black cinders to pale grey."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "brightness",
+  "label": "Brightness",
+  "type": "float",
+  "min": 0.0,
+  "max": 3.0,
+  "help": "Multiplies the lit colour of the flakes."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "spawnRadiusMeters",
+  "label": "Spawn radius",
+  "type": "float",
+  "min": 4.0,
+  "max": 30.0,
+  "help": "Ash falls within this distance of the camera. Larger costs more."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "spawnHeightMeters",
+  "label": "Spawn height",
+  "type": "float",
+  "min": 2.0,
+  "max": 20.0,
+  "help": "How high above the player flakes start."
+ },
+ {
   "feature": "PhysicalBlood",
   "featureName": "Physical Blood",
   "path": "Enabled",

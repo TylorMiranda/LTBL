@@ -7,6 +7,8 @@
 
 #include <atomic>
 #include <memory>
+#include <utility>
+#include <vector>
 #include <winrt/base.h>
 
 /**
@@ -28,6 +30,8 @@ public:
 		bool enabled{ true };
 		bool solstheimOnly{ true };
 		bool coatCharacters{ true };
+		bool ashSkyAshfall{ true };
+		float ashSkyStrength{ 0.2F };
 		float density{ 3.0F };
 		float fallSpeedMeters{ 0.6F };
 		float windInfluence{ 1.5F };
@@ -72,8 +76,8 @@ public:
 
 	ScreenSpacePhysicalParticles::CoatingChannelState CoatingState() const noexcept override;
 
-	/** @brief True for a weather whose precipitation is ash: an ash texture, or low, light snow-typed fall in Solstheim. */
-	[[nodiscard]] static bool IsAshWeather(RE::TESWeather* a_weather, bool a_inSolstheim);
+	/** @brief Ashfall strength for a weather: 1 is a full ash storm, 0 is no ash. */
+	[[nodiscard]] float AshIntensity(RE::TESWeather* a_weather, bool a_inSolstheim);
 	/** @brief True for precipitation whose texture names ash, wherever it falls. */
 	[[nodiscard]] static bool HasAshTexture(RE::TESWeather* a_weather);
 	/** @brief True while the game's ash particles are replaced this frame. */
@@ -106,6 +110,7 @@ private:
 	[[nodiscard]] bool RendererReady() const noexcept;
 	void Draw(const ScreenSpacePhysicalParticles::Core::ParticleRenderContext& a_context);
 	void UpdateWeather(bool a_inSolstheim);
+	void ResolveDragonbornWeathers();
 	void UpdateEmitter();
 	void StopAshfall(bool a_drain) noexcept;
 	void UpdateCoatingProvider(bool a_active);
@@ -134,6 +139,9 @@ private:
 	float3 emitterCenter{};
 	float4 viewSector{ 0.0F, RE::NI_PI, 1.0F, 1.0F };
 	RE::FormID lastWorldspaceKey{};
+	std::vector<std::pair<RE::TESWeather*, float>> ashSkyWeathers;
+	RE::BGSShaderParticleGeometryData* vanillaAshPrecipitation{};
+	bool dragonbornResolved{};
 
 	std::unique_ptr<Renderer> renderer;
 	std::unique_ptr<ConstantBuffer> renderCB;

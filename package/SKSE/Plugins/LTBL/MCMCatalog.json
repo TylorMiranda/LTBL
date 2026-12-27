@@ -4510,6 +4510,24 @@
  {
   "feature": "PhysicalAsh",
   "featureName": "Physical Ash",
+  "path": "ashSkyAshfall",
+  "label": "Ashfall in ashen skies",
+  "type": "bool",
+  "help": "Solstheim's grey ash-sky weathers have no falling ash in the base game; only the ash storm does. This adds light ashfall to them."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "ashSkyStrength",
+  "label": "Ashen sky ashfall",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How heavy that light ashfall is compared with a full ash storm. The northern tundra gets half."
+ },
+ {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
   "path": "density",
   "label": "Density",
   "type": "float",

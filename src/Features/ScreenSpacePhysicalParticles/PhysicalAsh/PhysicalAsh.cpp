@@ -18,6 +18,7 @@
 #include "Utils/WorldCamera.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
@@ -25,6 +26,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
 	enabled,
 	solstheimOnly,
 	coatCharacters,
+	ashSkyAshfall,
+	ashSkyStrength,
 	density,
 	fallSpeedMeters,
 	windInfluence,
@@ -58,6 +61,23 @@ namespace
 	constexpr float kMinimumIntensity = 0.15F;
 	constexpr float kMaximumIntensity = 2.0F;
 	constexpr std::string_view kSolstheimWorldspace = "DLC2SolstheimWorld";
+	constexpr std::string_view kDragonborn = "Dragonborn.esm";
+	// DLC02VolcanicAshStorm01: the only vanilla weather with ash precipitation (DLC02AshParticlesLite).
+	constexpr RE::FormID kVolcanicAshStorm = 0x032336;
+	struct AshSkyWeather
+	{
+		RE::FormID id;
+		float strength;
+	};
+	// Vanilla ash-sky weathers carry no precipitation; Physical Ash gives them light ashfall, half as much on the tundra.
+	constexpr std::array kAshSkyWeathers{
+		AshSkyWeather{ 0x018471, 1.0F },  // DLC02VolcanicAsh01
+		AshSkyWeather{ 0x031AC0, 1.0F },  // DLC02VolcanicAsh02
+		AshSkyWeather{ 0x0374B8, 1.0F },  // DLC02VolcanicAsh01_A
+		AshSkyWeather{ 0x0374B9, 1.0F },  // DLC02VolcanicAsh02_A
+		AshSkyWeather{ 0x01D760, 0.5F },  // DLC02VolcanicAshTundra01
+		AshSkyWeather{ 0x0374BA, 0.5F },  // DLC02VolcanicAshTundra01_A
+	};
 
 	constexpr float kLaunchAngleDegrees = 12.0F;
 	constexpr float kSectorMarginRadians = 0.52F;
@@ -151,14 +171,41 @@ bool PhysicalAsh::HasAshTexture(RE::TESWeather* a_weather)
 	return path && Util::IContains(path, "ash");
 }
 
-bool PhysicalAsh::IsAshWeather(RE::TESWeather* a_weather, bool a_inSolstheim)
+void PhysicalAsh::ResolveDragonbornWeathers()
 {
-	if (!a_weather || !SnowTyped(a_weather))
-		return false;
-	if (HasAshTexture(a_weather))
-		return true;
-	const auto gravity = Util::GetPrecipitationSetting(a_weather, PrecipitationData::DataID::kGravityVelocity);
-	return a_inSolstheim && gravity && gravity->f < kMaximumAshGravityVelocity;
+	dragonbornResolved = true;
+	auto* dataHandler = RE::TESDataHandler::GetSingleton();
+	if (!dataHandler)
+		return;
+	if (auto* storm = dataHandler->LookupForm<RE::TESWeather>(kVolcanicAshStorm, kDragonborn))
+		vanillaAshPrecipitation = storm->precipitationData;
+	for (const auto& entry : kAshSkyWeathers)
+		if (auto* weather = dataHandler->LookupForm<RE::TESWeather>(entry.id, kDragonborn))
+			ashSkyWeathers.emplace_back(weather, entry.strength);
+	logger::info("[PhysicalAsh] Dragonborn ash storm precipitation {}, {} ash-sky weathers", vanillaAshPrecipitation ? "found" : "missing", ashSkyWeathers.size());
+}
+
+float PhysicalAsh::AshIntensity(RE::TESWeather* a_weather, bool a_inSolstheim)
+{
+	if (!a_weather)
+		return 0.0F;
+	if (!dragonbornResolved)
+		ResolveDragonbornWeathers();
+	if (SnowTyped(a_weather)) {
+		const auto gravity = Util::GetPrecipitationSetting(a_weather, PrecipitationData::DataID::kGravityVelocity);
+		const bool ash = HasAshTexture(a_weather) ||
+		                 (vanillaAshPrecipitation && a_weather->precipitationData == vanillaAshPrecipitation) ||
+		                 (a_inSolstheim && gravity && gravity->f < kMaximumAshGravityVelocity);
+		if (ash) {
+			const auto density = Util::GetPrecipitationSetting(a_weather, PrecipitationData::DataID::kParticleDensity);
+			const float scale = density && std::isfinite(density->f) && density->f > 0.0F ? density->f / kAshStormParticleDensity : 1.0F;
+			return std::clamp(scale, kMinimumIntensity, kMaximumIntensity);
+		}
+	}
+	if (!settings.ashSkyAshfall || a_weather->precipitationData)
+		return 0.0F;
+	const auto found = std::ranges::find(ashSkyWeathers, a_weather, &std::pair<RE::TESWeather*, float>::first);
+	return found != ashSkyWeathers.end() ? found->second * settings.ashSkyStrength : 0.0F;
 }
 
 void PhysicalAsh::PostPostLoad()
@@ -427,11 +474,7 @@ void PhysicalAsh::UpdateWeather(bool a_inSolstheim)
 	weatherProgress = previousWeather ? Util::ClampFinite(sky->currentWeatherPct, 0.0F, 1.0F, 1.0F) : 1.0F;
 	const bool allowed = a_inSolstheim || !settings.solstheimOnly;
 	const auto strength = [&](RE::TESWeather* weather) {
-		if (!allowed || !IsAshWeather(weather, a_inSolstheim))
-			return 0.0F;
-		const auto density = Util::GetPrecipitationSetting(weather, RE::BGSShaderParticleGeometryData::DataID::kParticleDensity);
-		const float scale = density && std::isfinite(density->f) && density->f > 0.0F ? density->f / kAshStormParticleDensity : 1.0F;
-		return std::clamp(scale, kMinimumIntensity, kMaximumIntensity);
+		return allowed ? AshIntensity(weather, a_inSolstheim) : 0.0F;
 	};
 	const float next = std::lerp(strength(previousWeather), strength(currentWeather), weatherProgress);
 	if (std::abs(next - intensity) > 0.01F || (next == 0.0F) != (intensity == 0.0F)) {
@@ -624,6 +667,13 @@ void PhysicalAsh::DrawSettings()
 	if (auto _tt = Util::HoverTooltipWrapper())
 		ImGui::Text("%s", T(TKEY("coat_characters_tooltip"), "Ash that lands on people and creatures leaves a grey coating that fades over time."));
 
+	ImGui::Checkbox(T(TKEY("ash_sky_ashfall"), "Ashfall in ashen skies"), &settings.ashSkyAshfall);
+	if (auto _tt = Util::HoverTooltipWrapper())
+		ImGui::Text("%s", T(TKEY("ash_sky_ashfall_tooltip"), "Solstheim's grey ash-sky weathers have no falling ash in the base game; only the ash storm does. This adds light ashfall to them."));
+	ImGui::SliderFloat(T(TKEY("ash_sky_strength"), "Ashen sky ashfall"), &settings.ashSkyStrength, 0.0F, 1.0F, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+	if (auto _tt = Util::HoverTooltipWrapper())
+		ImGui::Text("%s", T(TKEY("ash_sky_strength_tooltip"), "How heavy that light ashfall is compared with a full ash storm. The northern tundra gets half."));
+
 	ImGui::SeparatorText(T(TKEY("fall"), "Ashfall"));
 	ImGui::SliderFloat(T(TKEY("density"), "Density"), &settings.density, 0.0F, 20.0F, "%.2f flakes/m3/s", ImGuiSliderFlags_AlwaysClamp);
 	if (auto _tt = Util::HoverTooltipWrapper())
@@ -702,7 +752,8 @@ void PhysicalAsh::DrawDebugSection()
 	const auto describe = [&](RE::TESWeather* weather) {
 		if (!weather)
 			return std::string("none");
-		return std::format("{} ({})", Util::GetFormFileKey(weather), IsAshWeather(weather, inSolstheim) ? "ash" : "no ash");
+		const float ash = AshIntensity(weather, inSolstheim);
+		return ash > 0.0F ? std::format("{} (ash {:.2f})", Util::GetFormFileKey(weather), ash) : std::format("{} (no ash)", Util::GetFormFileKey(weather));
 	};
 	ImGui::Text("Solstheim: %s", inSolstheim ? "yes" : "no");
 	ImGui::TextWrapped("Current weather: %s", describe(currentWeather).c_str());
@@ -719,7 +770,9 @@ json PhysicalAsh::GetDiagnostics()
 	return {
 		{ "inSolstheim", inSolstheim },
 		{ "currentWeather", currentWeather ? Util::GetFormFileKey(currentWeather) : std::string{} },
-		{ "currentIsAsh", IsAshWeather(currentWeather, inSolstheim) },
+		{ "currentAsh", AshIntensity(currentWeather, inSolstheim) },
+		{ "vanillaAshStormFound", vanillaAshPrecipitation != nullptr },
+		{ "ashSkyWeathersFound", ashSkyWeathers.size() },
 		{ "intensity", intensity },
 		{ "emitterActive", emitter.Valid() },
 		{ "flakesPerSecond", emitter.Valid() ? AshfallRate() : 0.0F },
@@ -732,6 +785,7 @@ void PhysicalAsh::LoadSettings(json& a_json)
 	settings = a_json;
 	auto& s = settings;
 	s.density = Clamp(s.density, kDensity);
+	s.ashSkyStrength = Clamp(s.ashSkyStrength, kUnit);
 	s.fallSpeedMeters = Clamp(s.fallSpeedMeters, kFallSpeed);
 	s.windInfluence = Clamp(s.windInfluence, kWind);
 	s.flutterStrength = Clamp(s.flutterStrength, kFlutter);

@@ -26,6 +26,7 @@
 #include "Features/TerrainBlending.h"
 #include "Features/Upscaling.h"
 #include "Features/RadianceCascades.h"
+#include "Features/RadianceReflections.h"
 #include "Features/VR.h"
 #include "Features/VolumetricLighting.h"
 #include "Features/Wind/Wind.h"
@@ -470,6 +471,11 @@ void Deferred::DeferredPasses()
 		radianceCascades.Draw();
 	}
 
+	// Radiance Reflections traces last frame's image and RC's probes; the composite blends it over the cubemap (t48).
+	auto& radianceReflections = globals::features::radianceReflections;
+	if (radianceReflections.loaded)
+		radianceReflections.Draw();
+
 	// Radiance Cascades stands in for SSGI wherever it lights the scene; the composite then ignores SSGI's outputs.
 	auto& ssgi = globals::features::screenSpaceGI;
 	if (ssgi.loaded && !(radianceCascades.loaded && radianceCascades.GetCompositeSRV()))
@@ -554,6 +560,8 @@ void Deferred::DeferredPasses()
 			radianceCascades.loaded ? radianceCascades.GetCompositeAmbientSRV() : nullptr,  // t47 RcAmbientTexture
 		};
 		context->CSSetShaderResources(46, ARRAYSIZE(rcSrvs), rcSrvs);
+		ID3D11ShaderResourceView* rrSrv = radianceReflections.loaded ? radianceReflections.GetCompositeSRV() : nullptr;  // t48 RrTexture
+		context->CSSetShaderResources(48, 1, &rrSrv);
 
 		ID3D11UnorderedAccessView* uavs[3]{ Util::AsReal(main.UAV), Util::AsReal(normals.UAV), Util::AsReal(motionVectors.UAV) };
 		context->CSSetUnorderedAccessViews(0, ARRAYSIZE(uavs), uavs, nullptr);
@@ -567,7 +575,7 @@ void Deferred::DeferredPasses()
 		ID3D11ShaderResourceView* nullSRV = nullptr;
 		context->CSSetShaderResources(27, 1, &nullSRV);
 		context->CSSetShaderResources(45, 1, &nullSRV);
-		ID3D11ShaderResourceView* nullRcSrvs[2]{};
+		ID3D11ShaderResourceView* nullRcSrvs[3]{};
 		context->CSSetShaderResources(46, ARRAYSIZE(nullRcSrvs), nullRcSrvs);
 	}
 
@@ -595,6 +603,9 @@ void Deferred::DeferredPasses()
 
 		context->CSSetShader(nullptr, nullptr, 0);
 	}
+
+	// Keep the finished image for next frame's reflections.
+	radianceReflections.CaptureScene(radianceReflections.loaded ? Util::AsReal(main.SRV) : nullptr);
 
 	if (dynamicCubemaps.loaded)
 		dynamicCubemaps.PostDeferred();
@@ -936,6 +947,8 @@ ID3D11ComputeShader* Deferred::GetComputeMainComposite()
 
 	if (globals::features::radianceCascades.loaded)
 		defines.push_back({ "RADIANCE_CASCADES", nullptr });
+	if (globals::features::radianceReflections.loaded && globals::features::dynamicCubemaps.loaded)
+		defines.push_back({ "RADIANCE_REFLECTIONS", nullptr });
 	if (globals::features::screenSpaceGI.loaded) {
 		defines.push_back({ "SSGI", nullptr });
 		if (!globals::features::screenSpaceGI.HasGIResources())
@@ -980,6 +993,8 @@ ID3D11ComputeShader* Deferred::GetComputeMainCompositeInterior()
 
 	if (globals::features::radianceCascades.loaded)
 		defines.push_back({ "RADIANCE_CASCADES", nullptr });
+	if (globals::features::radianceReflections.loaded && globals::features::dynamicCubemaps.loaded)
+		defines.push_back({ "RADIANCE_REFLECTIONS", nullptr });
 	if (globals::features::screenSpaceGI.loaded) {
 		defines.push_back({ "SSGI", nullptr });
 		if (!globals::features::screenSpaceGI.HasGIResources())

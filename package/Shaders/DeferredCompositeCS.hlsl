@@ -127,6 +127,19 @@ void SampleSSGISpecular(uint2 pixCoord, sh2 lobe, inout float ao, out float3 il,
 }
 #endif
 
+#if defined(RADIANCE_REFLECTIONS)
+// Radiance Reflections at full resolution: rgb traced specular radiance already weighted by its
+// confidence (linear), w the weight left for the cubemap. Bound only while it reflects.
+Texture2D<float4> RrTexture : register(t48);
+
+bool RrActive()
+{
+	uint w, h;
+	RrTexture.GetDimensions(w, h);
+	return w > 0;
+}
+#endif
+
 #if defined(RADIANCE_CASCADES)
 // Radiance Cascades GI at full resolution: rgb irradiance / pi (linear), AO in w. Bound only while
 // it lights the scene; an unbound slot reports zero size, which turns the whole path off.
@@ -475,6 +488,15 @@ float4 SampleRcSkin(uint2 pixCoord, out float3 ambient)
 		finalIrradiance *= rcActive ? rcAo : capsuleVisibility.x;
 #	else
 		finalIrradiance *= rcAo;
+#	endif
+
+#	if defined(RADIANCE_REFLECTIONS)
+		// Traced and probe light carry their own visibility; only the cubemap share takes the occlusion above.
+		[branch] if (RrActive())
+		{
+			const float4 rr = RrTexture[dispatchID.xy];
+			finalIrradiance = finalIrradiance * rr.a + max(rr.rgb, 0.0);
+		}
 #	endif
 
 		color += reflectance * finalIrradiance;

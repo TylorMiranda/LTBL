@@ -3077,6 +3077,130 @@
   "help": "How much light glowing plants, crystals and torchbugs cast."
  },
  {
+  "feature": "LightDirector",
+  "featureName": "Light Director",
+  "path": "enabled",
+  "label": "Enable Light Director",
+  "type": "bool",
+  "help": "Adds real light to things that visibly glow but give off none in the base game."
+ },
+ {
+  "feature": "LightDirector",
+  "featureName": "Light Director",
+  "path": "fire",
+  "label": "Fire and hot matter",
+  "type": "bool",
+  "help": "Candles, lanterns, torches, braziers, campfires, hearths, forges, smelters, embers and lava."
+ },
+ {
+  "feature": "LightDirector",
+  "featureName": "Light Director",
+  "path": "magic",
+  "label": "Magic",
+  "type": "bool",
+  "help": "Word walls, standing stones, shrines, the Atronach Forge, the Eye of Magnus, enchanting tables and Aetherium."
+ },
+ {
+  "feature": "LightDirector",
+  "featureName": "Light Director",
+  "path": "dwemer",
+  "label": "Dwemer",
+  "type": "bool",
+  "help": "Dwemer lamps, furnaces and focusing lenses."
+ },
+ {
+  "feature": "LightDirector",
+  "featureName": "Light Director",
+  "path": "nature",
+  "label": "Nature",
+  "type": "bool",
+  "help": "Nirnroot, glowing mushrooms, Blackreach crystals and luna moths."
+ },
+ {
+  "feature": "LightDirector",
+  "featureName": "Light Director",
+  "path": "creatures",
+  "label": "Creatures",
+  "type": "bool",
+  "help": "Torchbugs, wisps, spriggans and Dwarven Centurions carry their glow with them."
+ },
+ {
+  "feature": "LightDirector",
+  "featureName": "Light Director",
+  "path": "glowCards",
+  "label": "Replace fake glow",
+  "type": "bool",
+  "help": "Bethesda's flat glow meshes get a real light in the colour they were faking."
+ },
+ {
+  "feature": "LightDirector",
+  "featureName": "Light Director",
+  "path": "intensity",
+  "label": "Brightness",
+  "type": "float",
+  "min": 0.0,
+  "max": 4.0,
+  "help": "Scales the brightness of every added light."
+ },
+ {
+  "feature": "LightDirector",
+  "featureName": "Light Director",
+  "path": "radiusScale",
+  "label": "Reach",
+  "type": "float",
+  "min": 0.25,
+  "max": 3.0,
+  "help": "Scales how far every added light reaches."
+ },
+ {
+  "feature": "LightDirector",
+  "featureName": "Light Director",
+  "path": "flicker",
+  "label": "Flicker",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "How much flames flicker and embers breathe. 0 holds every light steady."
+ },
+ {
+  "feature": "LightDirector",
+  "featureName": "Light Director",
+  "path": "rangeMeters",
+  "label": "Range",
+  "type": "float",
+  "min": 10.0,
+  "max": 300.0,
+  "help": "Light sources within this distance of the player get lights."
+ },
+ {
+  "feature": "LightDirector",
+  "featureName": "Light Director",
+  "path": "maximumLights",
+  "label": "Most lights",
+  "type": "int",
+  "min": 16.0,
+  "max": 1024.0,
+  "help": "The most lights added at once; the nearest sources win."
+ },
+ {
+  "feature": "LightDirector",
+  "featureName": "Light Director",
+  "path": "skipAlreadyLit",
+  "label": "Leave lit objects alone",
+  "type": "bool",
+  "help": "Skips objects that carry their own light or sit next to a placed light, so nothing is lit twice."
+ },
+ {
+  "feature": "LightDirector",
+  "featureName": "Light Director",
+  "path": "placedLightDistance",
+  "label": "Placed light distance",
+  "type": "float",
+  "min": 0.0,
+  "max": 600.0,
+  "help": "An object this close to a placed light counts as already lit."
+ },
+ {
   "feature": "LightLimitFix",
   "featureName": "Light Limit Fix",
   "path": "CasterCullAngularMin",
@@ -6471,6 +6595,376 @@
   "min": 1.0,
   "max": 100.0,
   "help": "How quickly the halo fades with angle. Higher values concentrate it near the sun disc."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "Enabled",
+  "label": "Enabled",
+  "type": "bool",
+  "help": "Indirect lighting and ambient occlusion."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "LightScene",
+  "label": "Light the Scene",
+  "type": "bool",
+  "help": "Applies this indirect light and AO to the scene. Off, it still runs so the debug views can be inspected."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "Strength",
+  "label": "Indirect Lighting",
+  "type": "float",
+  "min": 0.0,
+  "max": 10.0,
+  "help": "Brightness of all bounced light: from surfaces on screen, from off screen outdoors and from the interior voxels. 1 is one physical bounce. Does not change the AO."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "ReplaceAmbient",
+  "label": "Replace Ambient",
+  "type": "bool",
+  "help": "The game's flat ambient gives way to light bounced from lamps, fires and lit surfaces, down to the kept shares below. Outdoors the ambient is the sky's light, so it stays whole until Exterior Ambient Kept is lowered."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "InteriorAmbient",
+  "label": "Interior Ambient Kept",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How much of the game's ambient stays indoors while Replace Ambient is on. 0 leaves rooms lit by bounced light alone."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "ExteriorAmbient",
+  "label": "Exterior Ambient Kept",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How much of the game's ambient stays outdoors while Replace Ambient is on. Lower it and shade is lit by bounced sunlight instead. Raise Sky Light in the Far Layer to bring the sky back through the traced light."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "MultiBounce",
+  "label": "Extra Bounces",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How much of the indirect light bounces again. Higher carries light further around corners and deeper into rooms."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "CascadeCount",
+  "label": "Cascades",
+  "type": "int",
+  "min": 1.0,
+  "max": 6.0,
+  "help": "Each cascade reaches four times further than the last."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "BaseInterval",
+  "label": "First Ray Length",
+  "type": "float",
+  "min": 1.0,
+  "max": 32.0,
+  "help": "Ray length of the first cascade, in half-resolution pixels. Longer reaches further but blurs contact shadows."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "StepCount",
+  "label": "Steps",
+  "type": "int",
+  "min": 2.0,
+  "max": 32.0,
+  "help": "Depth samples per ray. The main cost control."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "Thickness",
+  "label": "Thickness",
+  "type": "float",
+  "min": 1.0,
+  "max": 500.0,
+  "help": "How deep surfaces on screen are assumed to be, in game units. Higher blocks more light behind thin objects."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "BentNormals",
+  "label": "Bent Normals",
+  "type": "bool",
+  "help": "Darkens reflections more toward the side the ray-traced AO found blocked, and less toward the open side."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "AOPower",
+  "label": "AO Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 6.0,
+  "help": "How dark the AO is. 1 leaves it as traced, higher deepens it, 0 removes it."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "AORadius",
+  "label": "AO Radius",
+  "type": "float",
+  "min": 16.0,
+  "max": 1000.0,
+  "help": "How far away a surface can be and still darken the AO, in game units."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "AOCascades",
+  "label": "AO Range",
+  "type": "int",
+  "min": 1.0,
+  "max": 6.0,
+  "help": "How many cascades darken the AO. Higher spreads it further from corners."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "Temporal",
+  "label": "Temporal Smoothing",
+  "type": "float",
+  "min": 0.0,
+  "max": 0.95,
+  "help": "How much of the previous frame is kept. Higher hides the probe grid but trails more in motion."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "TracedAmbient",
+  "label": "Traced Ambient",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Dims the game's ambient by how much of the sky and surroundings each surface can see, in place of plain AO. Follows IBL or the directional ambient, and Skylighting. 0 turns it off."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "FarLayer",
+  "label": "Outdoor Far Layer",
+  "type": "bool",
+  "help": "Light from beyond the screen-space reach, from probes on Skylighting's grid. Needs Skylighting; outdoors only."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "FarMeasureAlbedo",
+  "label": "Measure Albedo From Screen",
+  "type": "bool",
+  "help": "Light bounced in from off screen takes the colour the ground had where the camera saw it, so a snowfield keeps bouncing white light after you turn away and dark rock stays dark. Places not seen yet use the average colour on screen. Bounce Albedo is used when this is off."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "FarBounce",
+  "label": "Bounce Albedo",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How bright the sunlit surroundings are assumed to be. Sets the strength of sunlight bounced in from off screen, such as sunlit ground lighting the underside of a cliff."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "FarSky",
+  "label": "Sky Light",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Adds the sky's light to the far layer. Keep at 0 while the game's ambient is still applied, or the sky is counted twice."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "InteriorLayer",
+  "label": "Interior Layer",
+  "type": "bool",
+  "help": "Indoors, lights the scene from the cell's own geometry, so light from lamps, fires and windows reaches what is off screen."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "InteriorHalfRate",
+  "label": "Half-Rate Interior Update",
+  "type": "bool",
+  "help": "Relights the interior voxels on one frame and spreads the bounced light on the next, which about halves their cost. Flickering and moving lights bounce up to two frames later."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "InteriorStrength",
+  "label": "Interior Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 10.0,
+  "help": "Brightness of light arriving from off screen indoors."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "InteriorScreenReach",
+  "label": "Interior Screen Reach",
+  "type": "float",
+  "min": 0.0,
+  "max": 2048.0,
+  "help": "Indoors, how far in game units light is gathered from what is on screen. Past it, light comes from the interior voxels, so it no longer changes with where the camera looks. 0 gathers from the whole screen."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "InteriorAmbientBounce",
+  "label": "Ambient Bounce",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How much of the game's ambient light bounces indoors. At 0 only light from lamps and fires does; higher brightens rooms evenly."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "E11AOScale",
+  "label": "Preset AO Scale",
+  "type": "float",
+  "min": 0.0,
+  "max": 4.0,
+  "help": "AO Strength is the preset's AOAmount times this. ENB's occlusion is weaker, so presets set it high."
+ },
+ {
+  "feature": "RadianceCascades",
+  "featureName": "Radiance Cascades GI",
+  "path": "E11ILScale",
+  "label": "Preset IL Scale",
+  "type": "float",
+  "min": 0.0,
+  "max": 4.0,
+  "help": "Indirect Lighting is the preset's ILAmount times this. ENB's indirect light is faint, so presets often set ILAmount to 3 or 5."
+ },
+ {
+  "feature": "RadianceReflections",
+  "featureName": "Radiance Reflections",
+  "path": "Enabled",
+  "label": "Enabled",
+  "type": "bool",
+  "help": "Experimental low-cost reflections."
+ },
+ {
+  "feature": "RadianceReflections",
+  "featureName": "Radiance Reflections",
+  "path": "MaxDistance",
+  "label": "Ray Length",
+  "type": "float",
+  "min": 50.0,
+  "max": 10000.0,
+  "help": "Longest reflection ray, in game units. Longer reaches distant objects but spreads the samples thinner."
+ },
+ {
+  "feature": "RadianceReflections",
+  "featureName": "Radiance Reflections",
+  "path": "StepCount",
+  "label": "Steps",
+  "type": "int",
+  "min": 16.0,
+  "max": 128.0,
+  "help": "Most depth steps per ray. The main cost control."
+ },
+ {
+  "feature": "RadianceReflections",
+  "featureName": "Radiance Reflections",
+  "path": "Thickness",
+  "label": "Thickness",
+  "type": "float",
+  "min": 1.0,
+  "max": 500.0,
+  "help": "How deep surfaces on screen are assumed to be, in game units. Higher catches more hits but can reflect through thin objects."
+ },
+ {
+  "feature": "RadianceReflections",
+  "featureName": "Radiance Reflections",
+  "path": "RoughnessCutoff",
+  "label": "Roughness Cutoff",
+  "type": "float",
+  "min": 0.05,
+  "max": 1.0,
+  "help": "Surfaces rougher than this keep cubemap reflections. Lower is cheaper."
+ },
+ {
+  "feature": "RadianceReflections",
+  "featureName": "Radiance Reflections",
+  "path": "EdgeFade",
+  "label": "Edge Fade",
+  "type": "float",
+  "min": 0.01,
+  "max": 0.5,
+  "help": "How far from the screen borders reflections fade into the cubemap."
+ },
+ {
+  "feature": "RadianceReflections",
+  "featureName": "Radiance Reflections",
+  "path": "Strength",
+  "label": "Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How strongly traced reflections replace the cubemap. 1 uses them fully where they found a hit."
+ },
+ {
+  "feature": "RadianceReflections",
+  "featureName": "Radiance Reflections",
+  "path": "Occlusion",
+  "label": "Occlusion",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Darkens cubemap reflections where rays run into the back of an object, so they do not shine through walls or from under furniture."
+ },
+ {
+  "feature": "RadianceReflections",
+  "featureName": "Radiance Reflections",
+  "path": "WorldProbes",
+  "label": "World Probes",
+  "type": "bool",
+  "help": "Where rays find nothing, and on surfaces too rough to trace, reflect Radiance Cascades GI's world probes instead of the cubemap: local, lit by the GI and shadowed. Needs Radiance Cascades GI."
+ },
+ {
+  "feature": "RadianceReflections",
+  "featureName": "Radiance Reflections",
+  "path": "Temporal",
+  "label": "Temporal Smoothing",
+  "type": "float",
+  "min": 0.0,
+  "max": 0.97,
+  "help": "How many frames glossy reflections average over. Higher is smoother but trails more in motion; 0 turns it off."
+ },
+ {
+  "feature": "RadianceReflections",
+  "featureName": "Radiance Reflections",
+  "path": "SpatialPasses",
+  "label": "Spatial Passes",
+  "type": "int",
+  "min": 0.0,
+  "max": 3.0,
+  "help": "Edge-aware blur passes, each twice as wide as the last. Mirror-like surfaces stay sharp; rougher ones are smoothed more."
  },
  {
   "feature": "RainRefraction",

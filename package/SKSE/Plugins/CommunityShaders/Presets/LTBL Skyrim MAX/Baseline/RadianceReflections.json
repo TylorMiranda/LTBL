@@ -1,0 +1,8 @@
+{
+ "_metadata": {
+  "version": "1.0.0",
+  "description": "Skyrim MAX tuning for LTBL"
+ },
+ "Enabled": true,
+ "WorldProbes": true
+}

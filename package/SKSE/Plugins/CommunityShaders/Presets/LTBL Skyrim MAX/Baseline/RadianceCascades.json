@@ -1,0 +1,12 @@
+{
+ "_metadata": {
+  "version": "1.0.0",
+  "description": "Skyrim MAX tuning for LTBL"
+ },
+ "Enabled": true,
+ "LightScene": true,
+ "ReplaceAmbient": true,
+ "BentNormals": true,
+ "FarLayer": true,
+ "InteriorLayer": true
+}

@@ -1,0 +1,14 @@
+{
+ "_metadata": {
+  "version": "1.0.0",
+  "description": "Skyrim MAX tuning for LTBL"
+ },
+ "enabled": true,
+ "fire": true,
+ "magic": true,
+ "dwemer": true,
+ "nature": true,
+ "creatures": true,
+ "glowCards": true,
+ "skipAlreadyLit": true
+}

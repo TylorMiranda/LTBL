@@ -493,9 +493,9 @@ void LightDirector::DrawSettings()
 	ImGui::SliderFloat(T(TKEY("range"), "Range"), &settings.rangeMeters, 10.0F, 300.0F, "%.0f m", ImGuiSliderFlags_AlwaysClamp);
 	if (auto _tt = Util::HoverTooltipWrapper())
 		ImGui::Text("%s", T(TKEY("range_tooltip"), "Light sources within this distance of the player get lights."));
-	int maximum = static_cast<int>(settings.maximumLights);
-	if (ImGui::SliderInt(T(TKEY("maximum_lights"), "Most lights"), &maximum, 16, 1024, "%d", ImGuiSliderFlags_AlwaysClamp))
-		settings.maximumLights = static_cast<std::uint32_t>(maximum);
+	constexpr std::uint32_t kFewestLights = 16;
+	constexpr std::uint32_t kMostLights = 1024;
+	ImGui::SliderScalar(T(TKEY("maximum_lights"), "Most lights"), ImGuiDataType_U32, &settings.maximumLights, &kFewestLights, &kMostLights, "%u", ImGuiSliderFlags_AlwaysClamp);
 	if (auto _tt = Util::HoverTooltipWrapper())
 		ImGui::Text("%s", T(TKEY("maximum_lights_tooltip"), "The most lights added at once; the nearest sources win."));
 	ImGui::Checkbox(T(TKEY("skip_already_lit"), "Leave lit objects alone"), &settings.skipAlreadyLit);

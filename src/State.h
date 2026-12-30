@@ -790,6 +790,7 @@ public:
 
 	std::unique_ptr<ConstantBuffer> sharedDataCB;
 	std::unique_ptr<ConstantBuffer> featureDataCB;
+	winrt::com_ptr<ID3D11ShaderResourceView> blueNoiseSRV;
 
 	PermutationCB permutationData{};
 	PermutationCB permutationDataPrevious{};
@@ -800,6 +801,9 @@ public:
 	uint historyResetFrame = UINT_MAX;
 	void RequestHistoryReset() { historyResetFrame = frameCount + 1u; }
 	bool ShouldResetHistory() const { return frameCount == historyResetFrame; }
+
+	/** @brief Spatiotemporal blue noise (64x64x32 R8 array) shared by features; loaded lazily on first use. */
+	ID3D11ShaderResourceView* GetBlueNoiseSRV();
 	// Frozen for all views/passes in a frame, including reflection rendering.
 	float preExposure = 1.0f;
 	float previousPreExposure = 1.0f;

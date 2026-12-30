@@ -52,6 +52,7 @@
 #include "Features/ReverseZ.h"
 #include "Features/SceneManager.h"
 #include "Features/SceneSelector.h"
+#include "Features/RadianceCascades.h"
 #include "Features/ScreenSpaceGI.h"
 #include "Features/ScreenSpacePhysicalParticles/PhysicalBlood/PhysicalBlood.h"
 #include "Features/ScreenSpacePhysicalParticles/PhysicalLeaves/PhysicalLeaves.h"
@@ -127,6 +128,7 @@ namespace globals
 		DetailMaps detailMaps{};
 		PhysicalSky physicalSky{};
 		RainRefraction rainRefraction{};
+		RadianceCascades radianceCascades{};
 		ScreenSpaceGI screenSpaceGI{};
 		ScreenSpaceShadows screenSpaceShadows{};
 		Skylighting skylighting{};

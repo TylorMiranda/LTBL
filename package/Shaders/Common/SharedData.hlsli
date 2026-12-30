@@ -968,6 +968,13 @@ namespace SharedData
 		float4 Neutral;
 	};
 
+	struct RadianceCascadesSettings
+	{
+		uint ReplaceAmbient;
+		float AmbientKept;
+		float2 pad;
+	};
+
 	cbuffer FeatureData : register(b6)
 	{
 		GrassLightingSettings grassLightingSettings;
@@ -1007,6 +1014,7 @@ namespace SharedData
 		HairBacklightingSettings hairBacklightingSettings;
 		EyeShadingSettings eyeShadingSettings;
 		AtmosphericOpticsSettings atmosphericOpticsSettings;
+		RadianceCascadesSettings radianceCascadesSettings;
 #if defined(SNOW_COVER) && (defined(PSHADER) || defined(COMPUTESHADER))
 		SnowCoverSettings snowCoverSettings;
 #endif

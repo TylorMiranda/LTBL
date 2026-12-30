@@ -16,6 +16,7 @@ namespace E11Handoff
 		HeightFog,
 		ProceduralAurora,
 		PhysicalSky,
+		RadianceCascades,
 		Count
 	};
 
@@ -25,7 +26,8 @@ namespace E11Handoff
 		"CloudShadows",
 		"ExponentialHeightFog",
 		"ProceduralAurora",
-		"PhysicalSky"
+		"PhysicalSky",
+		"RadianceCascades"
 	};
 
 	/** @brief The feature's CS short name, which is also its sceneControl manifest key. */

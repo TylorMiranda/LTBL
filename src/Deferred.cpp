@@ -25,6 +25,7 @@
 #include "Features/SubsurfaceScattering.h"
 #include "Features/TerrainBlending.h"
 #include "Features/Upscaling.h"
+#include "Features/RadianceCascades.h"
 #include "Features/VR.h"
 #include "Features/VolumetricLighting.h"
 #include "Features/Wind/Wind.h"
@@ -462,8 +463,16 @@ void Deferred::DeferredPasses()
 
 	auto& skylighting = globals::features::skylighting;
 
+	// Radiance Cascades GI: its light and AO are applied in the deferred composite (t46-t47).
+	auto& radianceCascades = globals::features::radianceCascades;
+	if (radianceCascades.loaded) {
+		radianceCascades.RefreshE11Overlay();
+		radianceCascades.Draw();
+	}
+
+	// Radiance Cascades stands in for SSGI wherever it lights the scene; the composite then ignores SSGI's outputs.
 	auto& ssgi = globals::features::screenSpaceGI;
-	if (ssgi.loaded)
+	if (ssgi.loaded && !(radianceCascades.loaded && radianceCascades.GetCompositeSRV()))
 		ssgi.DrawSSGI();
 	auto [ssgi_ao, ssgi_y, ssgi_cocg, ssgi_gi_spec] = ssgi.GetOutputTextures();
 
@@ -499,7 +508,7 @@ void Deferred::DeferredPasses()
 			Util::AsReal(albedo.SRV),                                                                        // t1  AlbedoTexture
 			Util::AsReal(normalRoughness.SRV),                                                               // t2  NormalRoughnessTexture
 			Util::AsReal(masks.SRV),                                                                         // t3  MasksTexture
-			dynamicCubemaps.loaded || capsuleShadows.loaded || globals::game::isVR ? Util::GetCurrentSceneDepthSRV(false) : nullptr,  // t4  DepthTexture (24/32-bit; HLSL type baked at compile via TERRAIN_BLENDING)
+			dynamicCubemaps.loaded || capsuleShadows.loaded || radianceCascades.loaded || globals::game::isVR ? Util::GetCurrentSceneDepthSRV(false) : nullptr,  // t4  DepthTexture (24/32-bit; HLSL type baked at compile via TERRAIN_BLENDING)
 			dynamicCubemaps.loaded ? Util::AsReal(reflectance.SRV) : nullptr,                                // t5  ReflectanceTexture
 			dynamicCubemaps.loaded ? dynamicCubemaps.envTexture->srv.get() : nullptr,                        // t6  EnvTexture
 			dynamicCubemaps.loaded ? dynamicCubemaps.envReflectionsTexture->srv.get() : nullptr,             // t7  EnvReflectionsTexture
@@ -539,6 +548,13 @@ void Deferred::DeferredPasses()
 		ID3D11ShaderResourceView* capsuleSRV = capsuleShadows.loaded ? capsuleShadows.GetOcclusionSRV() : nullptr;
 		context->CSSetShaderResources(45, 1, &capsuleSRV);
 
+		// Matches RcTexture / RcAmbientTexture in DeferredCompositeCS.hlsl; unbound slots turn the path off.
+		ID3D11ShaderResourceView* rcSrvs[2]{
+			radianceCascades.loaded ? radianceCascades.GetCompositeSRV() : nullptr,         // t46 RcTexture
+			radianceCascades.loaded ? radianceCascades.GetCompositeAmbientSRV() : nullptr,  // t47 RcAmbientTexture
+		};
+		context->CSSetShaderResources(46, ARRAYSIZE(rcSrvs), rcSrvs);
+
 		ID3D11UnorderedAccessView* uavs[3]{ Util::AsReal(main.UAV), Util::AsReal(normals.UAV), Util::AsReal(motionVectors.UAV) };
 		context->CSSetUnorderedAccessViews(0, ARRAYSIZE(uavs), uavs, nullptr);
 		globals::state->BindSharedDataCS(context);
@@ -551,6 +567,8 @@ void Deferred::DeferredPasses()
 		ID3D11ShaderResourceView* nullSRV = nullptr;
 		context->CSSetShaderResources(27, 1, &nullSRV);
 		context->CSSetShaderResources(45, 1, &nullSRV);
+		ID3D11ShaderResourceView* nullRcSrvs[2]{};
+		context->CSSetShaderResources(46, ARRAYSIZE(nullRcSrvs), nullRcSrvs);
 	}
 
 	// VR: Bilateral stereo blend (the reprojection color-overwrite path is gone —
@@ -916,6 +934,8 @@ ID3D11ComputeShader* Deferred::GetComputeMainComposite()
 	if (globals::features::skylighting.loaded)
 		defines.push_back({ "SKYLIGHTING", nullptr });
 
+	if (globals::features::radianceCascades.loaded)
+		defines.push_back({ "RADIANCE_CASCADES", nullptr });
 	if (globals::features::screenSpaceGI.loaded) {
 		defines.push_back({ "SSGI", nullptr });
 		if (!globals::features::screenSpaceGI.HasGIResources())
@@ -958,6 +978,8 @@ ID3D11ComputeShader* Deferred::GetComputeMainCompositeInterior()
 	if (globals::features::dynamicCubemaps.loaded)
 		defines.push_back({ "DYNAMIC_CUBEMAPS", nullptr });
 
+	if (globals::features::radianceCascades.loaded)
+		defines.push_back({ "RADIANCE_CASCADES", nullptr });
 	if (globals::features::screenSpaceGI.loaded) {
 		defines.push_back({ "SSGI", nullptr });
 		if (!globals::features::screenSpaceGI.HasGIResources())

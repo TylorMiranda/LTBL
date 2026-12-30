@@ -51,6 +51,7 @@
 #include "Features/ReverseZ.h"
 #include "Features/SceneManager.h"
 #include "Features/SceneSelector.h"
+#include "Features/RadianceCascades.h"
 #include "Features/ScreenSpaceGI.h"
 #include "Features/ScreenSpacePhysicalParticles/PhysicalBlood/PhysicalBlood.h"
 #include "Features/ScreenSpacePhysicalParticles/PhysicalLeaves/PhysicalLeaves.h"
@@ -321,6 +322,7 @@ namespace
 			&globals::features::subsurfaceScattering,
 			&globals::features::lodShadows,
 			&globals::features::terrainShadows,
+			&globals::features::radianceCascades,
 			&globals::features::screenSpaceGI,
 			&globals::features::skylighting,
 			&globals::features::skySync,

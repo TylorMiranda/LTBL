@@ -32,6 +32,8 @@ jobs:
     release:
         name: Publish MO2-ready download
         needs: build
+        # Work branches build for compile checks only; releases come from main and open-shaders.
+        if: github.ref_name == 'main' || github.ref_name == 'open-shaders'
         runs-on: ubuntu-latest
         permissions:
             contents: write

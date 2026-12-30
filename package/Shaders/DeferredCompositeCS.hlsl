@@ -127,6 +127,53 @@ void SampleSSGISpecular(uint2 pixCoord, sh2 lobe, inout float ao, out float3 il,
 }
 #endif
 
+#if defined(RADIANCE_CASCADES)
+// Radiance Cascades GI at full resolution: rgb irradiance / pi (linear), AO in w. Bound only while
+// it lights the scene; an unbound slot reports zero size, which turns the whole path off.
+Texture2D<float4> RcTexture : register(t46);
+
+bool RcActive()
+{
+	uint w, h;
+	RcTexture.GetDimensions(w, h);
+	return w > 0;
+}
+
+// Visibility of the game's ambient traced by Radiance Cascades; bound only while it stands in for the AO there.
+Texture2D<unorm float3> RcAmbientTexture : register(t47);
+
+bool RcAmbientActive()
+{
+	uint w, h;
+	RcAmbientTexture.GetDimensions(w, h);
+	return w > 0;
+}
+
+// Depth-aware 3x3 gather for SSS skin, so the cascades' coarse probes do not print on faces.
+float4 SampleRcSkin(uint2 pixCoord, out float3 ambient)
+{
+	const int2 maxCoord = int2(SharedData::BufferDim.xy) - 1;
+	const float centerDepth = SharedData::GetScreenDepth(DepthTexture[pixCoord]);
+	float4 sum = 0.0;
+	ambient = 0.0;
+	float totalWeight = 0.0;
+	[unroll] for (int y = -3; y <= 3; y += 3)
+	{
+		[unroll] for (int x = -3; x <= 3; x += 3)
+		{
+			const int2 tap = clamp(int2(pixCoord) + int2(x, y), 0, maxCoord);
+			const float difference = abs(SharedData::GetScreenDepth(DepthTexture[tap]) - centerDepth) / max(centerDepth * 0.01, 1.0);
+			const float weight = exp2(-difference * difference) * (MasksTexture[tap].x > 0.0 ? 1.0 : 0.05);
+			sum += RcTexture[tap] * weight;
+			ambient += RcAmbientTexture[tap] * weight;
+			totalWeight += weight;
+		}
+	}
+	ambient /= max(totalWeight, EPSILON_DIVISION);
+	return sum / max(totalWeight, EPSILON_DIVISION);
+}
+#endif
+
 #if defined(IBL)
 #	if !defined(DYNAMIC_CUBEMAPS)
 #		undef IBL
@@ -169,7 +216,7 @@ void SampleSSGISpecular(uint2 pixCoord, sh2 lobe, inout float ao, out float3 il,
 	specularColor *= capsuleVisibility.y;
 #endif
 	float3 albedo = AlbedoTexture[dispatchID.xy];
-#if defined(SSGI) || defined(DEBUG)
+#if defined(SSGI) || defined(DEBUG) || defined(RADIANCE_CASCADES)
 	const bool subsurfaceSkin = MasksTexture[dispatchID.xy].x > 0.0;
 	const float masks2AO = 1.0 - Masks2Texture[dispatchID.xy].x;
 	if (subsurfaceSkin)
@@ -199,10 +246,66 @@ void SampleSSGISpecular(uint2 pixCoord, sh2 lobe, inout float ao, out float3 il,
 	sh2 skylightingSH = Skylighting::Sample(positionMS, normalWS);
 #endif
 
+#if defined(RADIANCE_CASCADES)
+	const bool rcActive = depth != FrameBuffer::FarPlaneDepth() && RcActive();
+#else
+	const bool rcActive = false;
+#endif
+	float rcAo = 1.0;
+
+#if defined(RADIANCE_CASCADES)
+	[branch] if (rcActive)
+	{
+		float3 tracedAmbient = RcAmbientTexture[dispatchID.xy];
+		float4 rc;
+		[branch] if (subsurfaceSkin)
+			rc = SampleRcSkin(dispatchID.xy, tracedAmbient);
+		else
+			rc = RcTexture[dispatchID.xy];
+		float3 rcLinAlbedo = Color::IrradianceToLinear(albedo / Color::PBRLightingScale);
+		float rcVertexAO = subsurfaceSkin ? 1.0 : masks2AO;
+		rcAo = saturate(rc.a / max(rcVertexAO, EPSILON_DIVISION));
+#	if defined(CAPSULE_SHADOWS)
+		rcAo *= capsuleVisibility.x;
+#	endif
+		// Replace Ambient: the cascades supply the bounced light themselves, so the ambient gets the plain
+		// traced visibility and only the kept share of the game's term.
+		const bool replaceAmbient = SharedData::radianceCascadesSettings.ReplaceAmbient != 0;
+		float3 ambientVisibility = replaceAmbient ? rcAo.xxx : MultiBounceAO(rcLinAlbedo, rcAo);
+		[branch] if (RcAmbientActive())
+		{
+			float tracedLuminance = max(Color::RGBToLuminance(tracedAmbient), EPSILON_DIVISION);
+			float tracedVisibility = saturate(tracedLuminance / max(rcVertexAO, EPSILON_DIVISION));
+#	if defined(CAPSULE_SHADOWS)
+			tracedVisibility *= capsuleVisibility.x;
+#	endif
+			ambientVisibility = min(1.0, (replaceAmbient ? tracedVisibility.xxx : MultiBounceAO(rcLinAlbedo, tracedVisibility)) * (tracedAmbient / tracedLuminance));
+		}
+		if (replaceAmbient)
+			ambientVisibility *= SharedData::radianceCascadesSettings.AmbientKept;
+
+		// The ambient's share of the diffuse target is its luminance (Masks.z) over the target's, split off with the target's own colour.
+		const float diffuseLuma = Color::RGBToYCoCg(diffuseColor).x;
+		const float ambientShare = diffuseLuma > 0.0 ? saturate(MasksTexture[dispatchID.xy].z / diffuseLuma) : 0.0;
+		float3 directionalAmbientColor = diffuseColor * ambientShare;
+		diffuseColor -= directionalAmbientColor;
+#	if defined(CAPSULE_SHADOWS)
+		diffuseColor = Color::IrradianceToGamma(Color::IrradianceToLinear(diffuseColor) * capsuleVisibility.y);
+#	endif
+		diffuseColor += Color::IrradianceToGamma(Color::IrradianceToLinear(directionalAmbientColor) * ambientVisibility);
+		linDiffuseColor = Color::IrradianceToLinear(diffuseColor);
+
+		// Indirect light, after the AO above: the trace already accounts for occlusion.
+		linDiffuseColor += max(rc.rgb, 0.0) * rcLinAlbedo;
+	}
+#endif
+
 #if defined(SSGI)
 
-	float ssgiAo;
-	float3 ssgiIl;
+	float ssgiAo = 1.0;
+	float3 ssgiIl = 0.0;
+	[branch] if (!rcActive)
+	{
 	SampleSSGI(dispatchID.xy, normalWS, ssgiAo, ssgiIl);
 
 	// Masks2 is cleared to 0 for pixels with no vertex AO contribution, so vertexAO defaults to 1.
@@ -256,8 +359,10 @@ void SampleSSGISpecular(uint2 pixCoord, sh2 lobe, inout float ao, out float3 il,
 	}
 
 	linDiffuseColor += ssgiIl * linAlbedo;
+	}
 #elif defined(CAPSULE_SHADOWS)
-	linDiffuseColor *= capsuleVisibility.x * capsuleVisibility.y;
+	if (!rcActive)
+		linDiffuseColor *= capsuleVisibility.x * capsuleVisibility.y;
 #endif
 
 	float3 color = linDiffuseColor + specularColor;
@@ -348,6 +453,10 @@ void SampleSSGISpecular(uint2 pixCoord, sh2 lobe, inout float ao, out float3 il,
 		}
 
 #	if defined(SSGI)
+		[branch] if (rcActive)
+			finalIrradiance *= rcAo;
+		else
+		{
 		float3 ssgiIlSpecular;
 		SampleSSGISpecular(dispatchID.xy, specularLobe, ssgiAo, ssgiIlSpecular, normalWS, V, roughness);
 
@@ -361,8 +470,11 @@ void SampleSSGISpecular(uint2 pixCoord, sh2 lobe, inout float ao, out float3 il,
 		}
 
 		finalIrradiance += ssgiIlSpecular;
+		}
 #	elif defined(CAPSULE_SHADOWS)
-		finalIrradiance *= capsuleVisibility.x;
+		finalIrradiance *= rcActive ? rcAo : capsuleVisibility.x;
+#	else
+		finalIrradiance *= rcAo;
 #	endif
 
 		color += reflectance * finalIrradiance;

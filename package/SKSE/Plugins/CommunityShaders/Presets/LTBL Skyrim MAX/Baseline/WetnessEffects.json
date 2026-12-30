@@ -1,0 +1,13 @@
+{
+ "_metadata": {
+  "version": "1.0.0",
+  "description": "Skyrim MAX tuning for LTBL"
+ },
+ "EnableWetnessEffects": true,
+ "EnableRaindropFx": true,
+ "EnableSplashes": true,
+ "EnableRipples": true,
+ "EnableWallRain": true,
+ "EnableCharacterRainSpots": true,
+ "EnableWeaponRainDrops": true
+}

@@ -1,0 +1,34 @@
+{
+ "_metadata": {
+  "version": "1.0.0",
+  "description": "Skyrim MAX tuning for LTBL"
+ },
+ "Vignette": {
+  "enabled": false
+ },
+ "Lens Flare": {
+  "enabled": false
+ },
+ "Motion Blur": {
+  "enabled": false
+ },
+ "Depth of Field": {
+  "enabled": false
+ },
+ "Camera": {
+  "enabled": false
+ },
+ "Physical Lens": {
+  "enabled": false
+ },
+ "Histogram Auto Exposure": {
+  "enabled": false
+ },
+ "Color Grading and Tone Mapping": {
+  "enabled": true,
+  "settings": {
+   "enableTonemap": true,
+   "useOpenDrt": true
+  }
+ }
+}

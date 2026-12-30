@@ -1,0 +1,12 @@
+{
+ "_metadata": {
+  "version": "1.0.0",
+  "description": "Skyrim MAX tuning for LTBL"
+ },
+ "EnableComplexMaterial": true,
+ "EnableParallax": true,
+ "EnableTerrain": true,
+ "EnableHeightBlending": true,
+ "EnableParallaxWarpingFix": true,
+ "EnableShadows": true
+}

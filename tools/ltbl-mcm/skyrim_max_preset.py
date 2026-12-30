@@ -1,0 +1,78 @@
+import json, os, re, subprocess, pathlib
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+OUT = ROOT / "package/SKSE/Plugins/CommunityShaders/Presets/LTBL Skyrim MAX"
+on = True; off = False
+P = {
+ "AtmosphericOptics": {"Enabled": on},
+ "CapsuleShadows": {"Enabled": on},
+ "HeatHaze": {"Enabled": on},
+ "Rainbows": {"Enabled": on},
+ "ProceduralLightning": {"Enabled": on},
+ "EyeShading": {"Enabled": on},
+ "CameraFX": {"Enabled": on, "LowHealth": on, "ColdBreath": on, "StaminaBreath": on, "Transformation": on,
+   "Poison": off, "Hunger": off, "Exhaustion": off, "ColdFrost": off, "WeatherFrost": off, "LensDirt": off,
+   "RainDrops": off, "Atmosphere": off, "WaterSheet": off, "FogCondensation": off, "EntryFog": off,
+   "Blood": off, "BloodBlur": off, "ElementalSplats": off, "SlashStreaks": off, "ImpactFlash": off,
+   "SunLens": off, "MoonLens": off, "HitShake": on, "HitBlur": off},
+ "NightEye": {"Enabled": on, "VisionMode": 0, "AnaglyphEnabled": off},
+ "CloudRelight": {"enabled": on},
+ "DetailMaps": {"Enabled": on},
+ "DynamicCubemaps": {"EnabledSSR": on},
+ "ExponentialHeightFog": {"enabled": on, "mistsEnabled": on, "volumetricFogEnabled": on},
+ "ExtendedMaterials": {"EnableComplexMaterial": on, "EnableParallax": on, "EnableTerrain": on, "EnableHeightBlending": on, "EnableParallaxWarpingFix": on, "EnableShadows": on},
+ "FoliageLighting": {"Enable": on, "EnableFoliageScattering": on, "EnableGrassScattering": on},
+ "GrassCollision": {"EnableGrassCollision": on},
+ "GrassLighting": {"EnableNewLightingModel": on},
+ "HairSpecular": {"Enabled": on},
+ "ImageBasedLighting": {"EnableIBL": on},
+ "LODShadows": {"enabled": on},
+ "LightLimitFix": {"EnableContactShadows": on, "EnableParticleContactShadows": on, "EnableParticleLights": on},
+ "PhysicalSky": {"enableVolumetricClouds": on, "enabled": on},
+ "ProceduralAurora": {"Enabled": on},
+ "ProceduralSun": {"enabled": on, "haloEnabled": on},
+ "RainRefraction": {"Enable": on},
+ "ScreenSpaceGI": {"Enabled": on, "EnableGI": on, "EnableExperimentalSpecularGI": off},
+ "ScreenSpaceShadows": {"Enable": on},
+ "Skin": {"EnableSkin": on},
+ "Skylighting": {"EnableSkylighting": on},
+ "SnowCover": {"Enable": on, "AffectHavok": on, "EnableExpensiveFoliage": off, "AffectGrassTint": on, "AffectTreeTint": on},
+ "SnowDeformation": {"Enabled": on, "IncludeNPCs": on, "IncludeObjects": on, "SinkActors": on, "SnowSlowsMovers": off},
+ "SubsurfaceScattering": {"EnableCharacterLighting": on},
+ "TerrainShadows": {"EnableTerrainShadow": on},
+ "TreeWind": {"Enabled": on},
+ "VanillaFresnel": {"Enable": on, "EnableGGX": on},
+ "VolumetricLighting": {"ExteriorEnabled": on, "InteriorEnabled": on},
+ "WetnessEffects": {"EnableWetnessEffects": on, "EnableRaindropFx": on, "EnableSplashes": on, "EnableRipples": on, "EnableWallRain": on, "EnableCharacterRainSpots": on, "EnableWeaponRainDrops": on},
+ "PhysicalBlood": {"DoNotSpawnOriginalMesh": on},
+ "Upscaling": {"enableDLSSFrameGen": off},
+ "PostProcessing": {"Vignette": {"enabled": off}, "Lens Flare": {"enabled": off}, "Motion Blur": {"enabled": off},
+   "Depth of Field": {"enabled": off}, "Camera": {"enabled": off}, "Physical Lens": {"enabled": off},
+   "Histogram Auto Exposure": {"enabled": off},
+   "Color Grading and Tone Mapping": {"enabled": on, "settings": {"enableTonemap": on, "useOpenDrt": on}}},
+}
+# Each key must be one the feature saves; check against the catalog's saved paths and the source.
+cat = json.load(open(ROOT / "package/SKSE/Plugins/LTBL/MCMCatalog.json"))
+known = {(e["feature"], e["path"]) for e in cat}
+def leaves(d, pre=""):
+    for k, v in d.items():
+        if isinstance(v, dict): yield from leaves(v, pre + k + ".")
+        else: yield pre + k
+bad = []
+for feat, tree in P.items():
+    for path in leaves(tree):
+        if (feat, path) in known: continue
+        if path.endswith("enabled") and feat == "PostProcessing": continue
+        bad.append((feat, path))
+print("unverified:", bad)
+OUT.mkdir(parents=True, exist_ok=True)
+(OUT / "Baseline").mkdir(exist_ok=True)
+for f in (OUT / "Baseline").glob("*.json"): f.unlink()
+for feat, tree in P.items():
+    data = {"_metadata": {"version": "1.0.0", "description": "Skyrim MAX tuning for LTBL"}}
+    data.update(tree)
+    (OUT / "Baseline" / f"{feat}.json").write_text(json.dumps(data, indent=1))
+(OUT / "LTBL Skyrim MAX.json").write_text(json.dumps({
+ "name": "LTBL Skyrim MAX", "author": "Mr. Miranda", "version": "1.0.0", "type": "Baseline",
+ "description": "LTBL's settings for Skyrim MAX (Mythic Ascension eXperience): every realism feature on, the world seen through your own eyes rather than a camera, vanilla exposure, no survival screen effects, and costs kept within reach of an existing PC.",
+ "tags": ["Skyrim MAX", "LTBL"]}, indent=1))
+print(len(P), "files")

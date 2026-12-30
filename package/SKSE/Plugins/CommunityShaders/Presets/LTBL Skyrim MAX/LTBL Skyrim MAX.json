@@ -1,0 +1,11 @@
+{
+ "name": "LTBL Skyrim MAX",
+ "author": "Mr. Miranda",
+ "version": "1.0.0",
+ "type": "Baseline",
+ "description": "LTBL's settings for Skyrim MAX (Mythic Ascension eXperience): every realism feature on, the world seen through your own eyes rather than a camera, vanilla exposure, no survival screen effects, and costs kept within reach of an existing PC.",
+ "tags": [
+  "Skyrim MAX",
+  "LTBL"
+ ]
+}

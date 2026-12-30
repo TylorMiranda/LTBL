@@ -1,0 +1,31 @@
+{
+ "_metadata": {
+  "version": "1.0.0",
+  "description": "Skyrim MAX tuning for LTBL"
+ },
+ "Enabled": true,
+ "LowHealth": true,
+ "ColdBreath": true,
+ "StaminaBreath": true,
+ "Transformation": true,
+ "Poison": false,
+ "Hunger": false,
+ "Exhaustion": false,
+ "ColdFrost": false,
+ "WeatherFrost": false,
+ "LensDirt": false,
+ "RainDrops": false,
+ "Atmosphere": false,
+ "WaterSheet": false,
+ "FogCondensation": false,
+ "EntryFog": false,
+ "Blood": false,
+ "BloodBlur": false,
+ "ElementalSplats": false,
+ "SlashStreaks": false,
+ "ImpactFlash": false,
+ "SunLens": false,
+ "MoonLens": false,
+ "HitShake": true,
+ "HitBlur": false
+}

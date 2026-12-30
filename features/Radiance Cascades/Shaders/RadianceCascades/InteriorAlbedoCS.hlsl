@@ -75,7 +75,7 @@ float AlphaCoverage(uint levels)
 		const float3 average = sum / (sx * sy);
 		// a glow texel as the lighting shader takes it (Lighting.hlsl, glowColor)
 		if (TextureFlags & 2u) {
-			TextureAlbedo[TextureIndex] = float4(Color::TextureToWorking(average) * SharedData::linearLightingSettings.glowmapMult, 1);
+			TextureAlbedo[TextureIndex] = float4(Color::TextureToWorking(average) * SharedData::csUtilitySettings.glowmapMult, 1);
 			return;
 		}
 		// the lighting shader's own conversion of a diffuse texel (Lighting.hlsl, baseColor)

@@ -49,7 +49,7 @@ float4 LoadCurrent(int2 pixel)
 	{
 		const float3 P = float3((NDCToViewMul * uv + NDCToViewAdd) * viewZ, viewZ);
 		const float3 prevWS = FrameBuffer::ViewToWorld(P) + FrameBuffer::CameraPosAdjust[0].xyz - FrameBuffer::CameraPreviousPosAdjust[0].xyz;
-		const float stillZ = min(mul(FrameBuffer::CameraPreviousViewProjUnjittered, float4(prevWS, 1)).w, kMaxStoredDepth);
+		const float stillZ = min(mul(FrameBuffer::CameraPreviousViewProjUnjittered[0], float4(prevWS, 1)).w, kMaxStoredDepth);
 		const float storedZ = min(viewZ, kMaxStoredDepth);
 		const float tolerance = max(storedZ * 0.05, 1.0);
 		const float2 prevPos = prevUV * FullSize - 0.5;

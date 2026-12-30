@@ -143,7 +143,7 @@ float SlopeAxis(float centre, float before, float after)
 	const float tolerance = max(viewZ * 0.05, 1.0);
 
 	const float3 prevWS = FrameBuffer::ViewToWorld(P) + FrameBuffer::CameraPosAdjust[0].xyz - FrameBuffer::CameraPreviousPosAdjust[0].xyz;
-	const float stillZ = mul(FrameBuffer::CameraPreviousViewProjUnjittered, float4(prevWS, 1)).w;
+	const float stillZ = mul(FrameBuffer::CameraPreviousViewProjUnjittered[0], float4(prevWS, 1)).w;
 
 	Reprojection history = (Reprojection)0;
 	[branch] if (HistoryWeight > 0)
@@ -163,7 +163,7 @@ float SlopeAxis(float centre, float before, float after)
 			const float scale = abs(along) > 1e-3 ? dot(nWS, prevWS) / along : -1.0;
 			[branch] if (scale > 0 && scale <= 1)
 			{
-				const float4 clip = mul(FrameBuffer::CameraPreviousViewProjUnjittered, float4(virtualWS * scale, 1));
+				const float4 clip = mul(FrameBuffer::CameraPreviousViewProjUnjittered[0], float4(virtualWS * scale, 1));
 				const float2 virtualUV = clip.xy / clip.w * float2(0.5, -0.5) + 0.5;
 				const Reprojection reflected = Reproject(virtualUV * WorkSize - 0.5, clip.w, clip.w, nWS, tolerance, slope, false);
 				const float mix = history.confidence > 0 ? mirror * reflected.confidence : 1.0;

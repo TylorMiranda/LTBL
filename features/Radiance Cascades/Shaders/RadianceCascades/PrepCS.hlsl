@@ -155,7 +155,7 @@ float RelativeSlope(float centre, float before, float after)
 		const float2 prevPos = prevUV * WorkSize - 0.5;
 		if (all(prevPos > -2.0) && all(prevPos < WorkSize + 1.0)) {
 			const float3 prevWS = FrameBuffer::ViewToWorld(WorkToViewPosition(dtid.xy + 0.5, viewZ)) + FrameBuffer::CameraPosAdjust[0].xyz - FrameBuffer::CameraPreviousPosAdjust[0].xyz;
-			const float stillZ = mul(FrameBuffer::CameraPreviousViewProjUnjittered, float4(prevWS, 1)).w;
+			const float stillZ = mul(FrameBuffer::CameraPreviousViewProjUnjittered[0], float4(prevWS, 1)).w;
 			const float tolerance = max(viewZ * 0.05, 1.0);
 			const int2 base = (int2)floor(prevPos);
 			const float2 f = prevPos - base;

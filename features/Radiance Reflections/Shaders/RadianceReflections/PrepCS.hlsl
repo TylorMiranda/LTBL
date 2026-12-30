@@ -94,7 +94,7 @@ static const float kSameSurfaceDepth = 0.1;
 	{
 		const float2 prevPos = ((dtid.xy + 0.5) * RcpWorkSize + MotionVectors.Load(fullPixel)) * WorkSize - 0.5;
 		const float3 prevWS = FrameBuffer::ViewToWorld(UVToViewPosition((dtid.xy + 0.5) * RcpWorkSize, viewZ)) + FrameBuffer::CameraPosAdjust[0].xyz - FrameBuffer::CameraPreviousPosAdjust[0].xyz;
-		const float stillZ = mul(FrameBuffer::CameraPreviousViewProjUnjittered, float4(prevWS, 1)).w;
+		const float stillZ = mul(FrameBuffer::CameraPreviousViewProjUnjittered[0], float4(prevWS, 1)).w;
 		float2 slope = float2(quadZ[1] - quadZ[0] + quadZ[3] - quadZ[2], quadZ[2] - quadZ[0] + quadZ[3] - quadZ[1]) / max(viewZ, 1e-3);
 		slope = abs(slope) < kMaxSlope ? slope : 0.0;
 		const float tolerance = max(viewZ * 0.05, 1.0);

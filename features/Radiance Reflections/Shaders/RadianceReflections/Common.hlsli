@@ -54,7 +54,7 @@ float2 WorkToTexUV(float2 uv)
 float2 ViewToPrevUV(float3 p)
 {
 	const float3 prevWS = FrameBuffer::ViewToWorld(p) + FrameBuffer::CameraPosAdjust[0].xyz - FrameBuffer::CameraPreviousPosAdjust[0].xyz;
-	const float4 clip = mul(FrameBuffer::CameraPreviousViewProjUnjittered, float4(prevWS, 1));
+	const float4 clip = mul(FrameBuffer::CameraPreviousViewProjUnjittered[0], float4(prevWS, 1));
 	return clip.xy / clip.w * float2(0.5, -0.5) + 0.5;
 }
 
@@ -97,13 +97,13 @@ float SpecularLobe(float alpha2, float NdotV, float NdotL, float NdotH)
 
 float3 ViewToScreen(float3 p)
 {
-	const float4 clip = mul(FrameBuffer::CameraProj, float4(p, 1));
+	const float4 clip = mul(FrameBuffer::CameraProj[0], float4(p, 1));
 	return float3(clip.xy / clip.w * float2(0.5, -0.5) + 0.5, FrameBuffer::ToStandardDepth(clip.z / clip.w));
 }
 
 float3 ScreenToView(float3 s)
 {
-	const float4 clip = mul(FrameBuffer::CameraProjInverse, float4(s.xy * float2(2, -2) + float2(-1, 1), FrameBuffer::ToStandardDepth(s.z), 1));
+	const float4 clip = mul(FrameBuffer::CameraProjInverse[0], float4(s.xy * float2(2, -2) + float2(-1, 1), FrameBuffer::ToStandardDepth(s.z), 1));
 	return clip.xyz / clip.w;
 }
 

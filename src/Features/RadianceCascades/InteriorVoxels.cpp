@@ -917,7 +917,8 @@ void InteriorVoxels::TakeLight(RE::BSLight* a_light, bool a_shadow, std::vector<
 	if (effects11.enableEffect) {
 		effects11.OverridePointLightColor(light.color);
 	}
-	light.positionWS.data = { p.x, p.y, p.z };
+	light.positionWS[0].data = { p.x, p.y, p.z };
+	light.positionWS[1].data = light.positionWS[0].data;
 
 	auto [entry, added] = slotOf.try_emplace(a_light, kMaxLights);
 	if (added) {

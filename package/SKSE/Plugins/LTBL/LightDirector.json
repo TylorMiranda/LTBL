@@ -1,0 +1,601 @@
+{
+ "_about": "Light Director rules. Earlier rules win. Patterns match the lowercase model path (or race editor ID when match is race). Brightness: one candle = 1. Radius in game units.",
+ "rules": [
+  {
+   "name": "Chandelier",
+   "category": "fire",
+   "match": "model",
+   "patterns": [
+    "chandelier"
+   ],
+   "excludes": [
+    "off.nif",
+    "unlit",
+    "extinguished",
+    "_off"
+   ],
+   "color": "#FF8A12",
+   "brightness": 4.0,
+   "radius": 450.0,
+   "flickerSpeed": 6.0,
+   "flickerAmount": 0.1,
+   "height": 0.2
+  },
+  {
+   "name": "Candle",
+   "category": "fire",
+   "match": "model",
+   "patterns": [
+    "candle"
+   ],
+   "excludes": [
+    "off.nif",
+    "unlit",
+    "extinguished",
+    "_off"
+   ],
+   "color": "#FF8A12",
+   "brightness": 1.0,
+   "radius": 250.0,
+   "flickerSpeed": 7.0,
+   "flickerAmount": 0.12,
+   "height": 0.6
+  },
+  {
+   "name": "Dwemer lamp",
+   "category": "dwemer",
+   "match": "model",
+   "patterns": [
+    "dwelamp",
+    "dwelantern",
+    "dwemerlamp",
+    "dwelight",
+    "dweglobe"
+   ],
+   "excludes": [
+    "off.nif",
+    "unlit",
+    "extinguished",
+    "_off"
+   ],
+   "color": "#FFC060",
+   "brightness": 5.0,
+   "radius": 700.0,
+   "flickerSpeed": 0.0,
+   "flickerAmount": 0.0,
+   "height": 0.0
+  },
+  {
+   "name": "Dwemer furnace",
+   "category": "dwemer",
+   "match": "model",
+   "patterns": [
+    "dwefurnace",
+    "dweboiler",
+    "dwemerfurnace"
+   ],
+   "excludes": [],
+   "color": "#FF7A20",
+   "brightness": 15.0,
+   "radius": 900.0,
+   "flickerSpeed": 0.4,
+   "flickerAmount": 0.15,
+   "height": 0.0
+  },
+  {
+   "name": "Dwemer lens",
+   "category": "dwemer",
+   "match": "model",
+   "patterns": [
+    "dwelens",
+    "focusingcrystal",
+    "dwecrystal"
+   ],
+   "excludes": [],
+   "color": "#CFF4FF",
+   "brightness": 6.0,
+   "radius": 700.0,
+   "flickerSpeed": 0.0,
+   "flickerAmount": 0.0,
+   "height": 0.0
+  },
+  {
+   "name": "Oil lantern",
+   "category": "fire",
+   "match": "model",
+   "patterns": [
+    "lantern",
+    "oillamp"
+   ],
+   "excludes": [
+    "off.nif",
+    "unlit",
+    "extinguished",
+    "_off"
+   ],
+   "color": "#FFA14E",
+   "brightness": 3.0,
+   "radius": 400.0,
+   "flickerSpeed": 1.5,
+   "flickerAmount": 0.05,
+   "height": 0.0
+  },
+  {
+   "name": "Bonfire",
+   "category": "fire",
+   "match": "model",
+   "patterns": [
+    "bonfire",
+    "pyre"
+   ],
+   "excludes": [
+    "off.nif",
+    "unlit",
+    "extinguished",
+    "_off"
+   ],
+   "color": "#FF7A0A",
+   "brightness": 40.0,
+   "radius": 1500.0,
+   "flickerSpeed": 1.2,
+   "flickerAmount": 0.18,
+   "height": 0.3
+  },
+  {
+   "name": "Campfire",
+   "category": "fire",
+   "match": "model",
+   "patterns": [
+    "campfire",
+    "fxfirewithembers",
+    "firewithembers"
+   ],
+   "excludes": [
+    "off.nif",
+    "unlit",
+    "extinguished",
+    "_off"
+   ],
+   "color": "#FF8212",
+   "brightness": 15.0,
+   "radius": 900.0,
+   "flickerSpeed": 2.5,
+   "flickerAmount": 0.16,
+   "height": 0.3
+  },
+  {
+   "name": "Hearth",
+   "category": "fire",
+   "match": "model",
+   "patterns": [
+    "hearth",
+    "fireplace"
+   ],
+   "excludes": [
+    "off.nif",
+    "unlit",
+    "extinguished",
+    "_off"
+   ],
+   "color": "#FF8212",
+   "brightness": 20.0,
+   "radius": 1000.0,
+   "flickerSpeed": 2.5,
+   "flickerAmount": 0.14,
+   "height": 0.0
+  },
+  {
+   "name": "Cooking fire",
+   "category": "fire",
+   "match": "model",
+   "patterns": [
+    "cookingspit",
+    "cookpot",
+    "cookingfire"
+   ],
+   "excludes": [
+    "off.nif",
+    "unlit",
+    "extinguished",
+    "_off"
+   ],
+   "color": "#FF8212",
+   "brightness": 12.0,
+   "radius": 800.0,
+   "flickerSpeed": 2.5,
+   "flickerAmount": 0.14,
+   "height": 0.0
+  },
+  {
+   "name": "Forge",
+   "category": "fire",
+   "match": "model",
+   "patterns": [
+    "blacksmithforge",
+    "forge"
+   ],
+   "excludes": [
+    "atronachforge"
+   ],
+   "color": "#FF6D00",
+   "brightness": 25.0,
+   "radius": 1100.0,
+   "flickerSpeed": 0.3,
+   "flickerAmount": 0.12,
+   "height": 0.0
+  },
+  {
+   "name": "Smelter",
+   "category": "fire",
+   "match": "model",
+   "patterns": [
+    "smelter",
+    "kiln"
+   ],
+   "excludes": [],
+   "color": "#FF6D00",
+   "brightness": 20.0,
+   "radius": 900.0,
+   "flickerSpeed": 0.3,
+   "flickerAmount": 0.12,
+   "height": 0.0
+  },
+  {
+   "name": "Brazier",
+   "category": "fire",
+   "match": "model",
+   "patterns": [
+    "brazier"
+   ],
+   "excludes": [
+    "off.nif",
+    "unlit",
+    "extinguished",
+    "_off"
+   ],
+   "color": "#FF8912",
+   "brightness": 8.0,
+   "radius": 700.0,
+   "flickerSpeed": 3.0,
+   "flickerAmount": 0.15,
+   "height": 0.3
+  },
+  {
+   "name": "Torch",
+   "category": "fire",
+   "match": "model",
+   "patterns": [
+    "torch"
+   ],
+   "excludes": [
+    "torchbug",
+    "off.nif",
+    "unlit"
+   ],
+   "color": "#FF8912",
+   "brightness": 6.0,
+   "radius": 600.0,
+   "flickerSpeed": 3.5,
+   "flickerAmount": 0.15,
+   "height": 0.4
+  },
+  {
+   "name": "Embers",
+   "category": "fire",
+   "match": "model",
+   "patterns": [
+    "embers",
+    "coals"
+   ],
+   "excludes": [],
+   "color": "#FF4A00",
+   "brightness": 3.0,
+   "radius": 400.0,
+   "flickerSpeed": 0.4,
+   "flickerAmount": 0.2,
+   "height": 0.0
+  },
+  {
+   "name": "Fire",
+   "category": "fire",
+   "match": "model",
+   "patterns": [
+    "fxfire",
+    "firesmall",
+    "firemedium",
+    "firelarge"
+   ],
+   "excludes": [
+    "fireball",
+    "firestorm"
+   ],
+   "color": "#FF8912",
+   "brightness": 8.0,
+   "radius": 700.0,
+   "flickerSpeed": 3.0,
+   "flickerAmount": 0.15,
+   "height": 0.3
+  },
+  {
+   "name": "Lava",
+   "category": "fire",
+   "match": "model",
+   "patterns": [
+    "lava"
+   ],
+   "excludes": [],
+   "color": "#FF5A00",
+   "brightness": 6.0,
+   "radius": 500.0,
+   "flickerSpeed": 0.3,
+   "flickerAmount": 0.2,
+   "height": 0.0
+  },
+  {
+   "name": "Word wall",
+   "category": "magic",
+   "match": "model",
+   "patterns": [
+    "wordwall"
+   ],
+   "excludes": [],
+   "color": "#BFD8FF",
+   "brightness": 6.0,
+   "radius": 900.0,
+   "flickerSpeed": 0.0,
+   "flickerAmount": 0.0,
+   "height": 0.3
+  },
+  {
+   "name": "Standing stone",
+   "category": "magic",
+   "match": "model",
+   "patterns": [
+    "standingstone",
+    "doomstone"
+   ],
+   "excludes": [],
+   "color": "#8FB8FF",
+   "brightness": 8.0,
+   "radius": 1000.0,
+   "flickerSpeed": 0.2,
+   "flickerAmount": 0.1,
+   "height": 0.3
+  },
+  {
+   "name": "Atronach Forge",
+   "category": "magic",
+   "match": "model",
+   "patterns": [
+    "atronachforge"
+   ],
+   "excludes": [],
+   "color": "#C060FF",
+   "brightness": 12.0,
+   "radius": 1000.0,
+   "flickerSpeed": 0.3,
+   "flickerAmount": 0.15,
+   "height": 0.0
+  },
+  {
+   "name": "Eye of Magnus",
+   "category": "magic",
+   "match": "model",
+   "patterns": [
+    "eyeofmagnus",
+    "magnuseye"
+   ],
+   "excludes": [],
+   "color": "#9FE8FF",
+   "brightness": 30.0,
+   "radius": 2500.0,
+   "flickerSpeed": 0.15,
+   "flickerAmount": 0.12,
+   "height": 0.0
+  },
+  {
+   "name": "Enchanting table",
+   "category": "magic",
+   "match": "model",
+   "patterns": [
+    "enchantingworkstation",
+    "enchantingtable"
+   ],
+   "excludes": [],
+   "color": "#B48CFF",
+   "brightness": 2.0,
+   "radius": 300.0,
+   "flickerSpeed": 0.5,
+   "flickerAmount": 0.1,
+   "height": 0.0
+  },
+  {
+   "name": "Aetherium",
+   "category": "magic",
+   "match": "model",
+   "patterns": [
+    "aetherium"
+   ],
+   "excludes": [],
+   "color": "#8FF0FF",
+   "brightness": 4.0,
+   "radius": 500.0,
+   "flickerSpeed": 0.0,
+   "flickerAmount": 0.0,
+   "height": 0.0
+  },
+  {
+   "name": "Shrine",
+   "category": "magic",
+   "match": "model",
+   "patterns": [
+    "shrine"
+   ],
+   "excludes": [],
+   "color": "#FFE9C8",
+   "brightness": 3.0,
+   "radius": 500.0,
+   "flickerSpeed": 0.0,
+   "flickerAmount": 0.0,
+   "height": 0.3
+  },
+  {
+   "name": "Crimson nirnroot",
+   "category": "nature",
+   "match": "model",
+   "patterns": [
+    "nirnrootred",
+    "crimsonnirnroot",
+    "nirnroot01red"
+   ],
+   "excludes": [],
+   "color": "#FF3838",
+   "brightness": 0.6,
+   "radius": 110.0,
+   "flickerSpeed": 0.0,
+   "flickerAmount": 0.0,
+   "height": 0.0
+  },
+  {
+   "name": "Nirnroot",
+   "category": "nature",
+   "match": "model",
+   "patterns": [
+    "nirnroot"
+   ],
+   "excludes": [],
+   "color": "#73A6FF",
+   "brightness": 0.6,
+   "radius": 110.0,
+   "flickerSpeed": 0.0,
+   "flickerAmount": 0.0,
+   "height": 0.0
+  },
+  {
+   "name": "Glowing mushrooms",
+   "category": "nature",
+   "match": "model",
+   "patterns": [
+    "glowingmushroom",
+    "mushroomglow",
+    "glowshroom",
+    "bluemushroom"
+   ],
+   "excludes": [],
+   "color": "#59D9FF",
+   "brightness": 0.8,
+   "radius": 140.0,
+   "flickerSpeed": 0.0,
+   "flickerAmount": 0.0,
+   "height": 0.0
+  },
+  {
+   "name": "Blackreach crystal",
+   "category": "nature",
+   "match": "model",
+   "patterns": [
+    "glowcrystal",
+    "crystalglow",
+    "blackreachcrystal"
+   ],
+   "excludes": [],
+   "color": "#8CBFFF",
+   "brightness": 2.0,
+   "radius": 220.0,
+   "flickerSpeed": 0.0,
+   "flickerAmount": 0.0,
+   "height": 0.0
+  },
+  {
+   "name": "Luna moth",
+   "category": "nature",
+   "match": "model",
+   "patterns": [
+    "lunamoth"
+   ],
+   "excludes": [],
+   "color": "#CFE8FF",
+   "brightness": 0.2,
+   "radius": 50.0,
+   "flickerSpeed": 0.0,
+   "flickerAmount": 0.0,
+   "height": 0.0
+  },
+  {
+   "name": "Torchbug",
+   "category": "creature",
+   "match": "model",
+   "patterns": [
+    "torchbug",
+    "firefly"
+   ],
+   "excludes": [],
+   "color": "#F2EB73",
+   "brightness": 0.4,
+   "radius": 70.0,
+   "flickerSpeed": 0.8,
+   "flickerAmount": 0.6,
+   "height": 0.0
+  },
+  {
+   "name": "Wisp",
+   "category": "creature",
+   "match": "race",
+   "patterns": [
+    "wisp"
+   ],
+   "excludes": [],
+   "color": "#CFE0FF",
+   "brightness": 2.0,
+   "radius": 300.0,
+   "flickerSpeed": 0.3,
+   "flickerAmount": 0.1,
+   "height": 0.4
+  },
+  {
+   "name": "Spriggan",
+   "category": "creature",
+   "match": "race",
+   "patterns": [
+    "spriggan"
+   ],
+   "excludes": [],
+   "color": "#8FFF9F",
+   "brightness": 1.5,
+   "radius": 250.0,
+   "flickerSpeed": 0.3,
+   "flickerAmount": 0.1,
+   "height": 0.3
+  },
+  {
+   "name": "Centurion core",
+   "category": "creature",
+   "match": "race",
+   "patterns": [
+    "dwarvencenturion"
+   ],
+   "excludes": [],
+   "color": "#FF9A40",
+   "brightness": 3.0,
+   "radius": 300.0,
+   "flickerSpeed": 0.3,
+   "flickerAmount": 0.1,
+   "height": 0.0
+  },
+  {
+   "name": "Glow card",
+   "category": "glowcard",
+   "match": "model",
+   "patterns": [
+    "fxglow"
+   ],
+   "excludes": [],
+   "color": "#FFFFFF",
+   "brightness": 1.5,
+   "radius": 300.0,
+   "flickerSpeed": 0.0,
+   "flickerAmount": 0.0,
+   "height": 0.0
+  }
+ ]
+}

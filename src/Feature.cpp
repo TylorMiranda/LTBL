@@ -51,6 +51,7 @@
 #include "Features/ReverseZ.h"
 #include "Features/SceneManager.h"
 #include "Features/SceneSelector.h"
+#include "Features/LightDirector.h"
 #include "Features/RadianceCascades.h"
 #include "Features/RadianceReflections.h"
 #include "Features/ScreenSpaceGI.h"
@@ -323,6 +324,7 @@ namespace
 			&globals::features::subsurfaceScattering,
 			&globals::features::lodShadows,
 			&globals::features::terrainShadows,
+			&globals::features::lightDirector,
 			&globals::features::radianceCascades,
 			&globals::features::radianceReflections,
 			&globals::features::screenSpaceGI,

@@ -206,7 +206,7 @@ float ProbeAffinity(int2 p, float3 P, float3 N, float viewZ)
 	float trust = 0;
 	[branch] if (HistoryWeight > 0 && all(prevPos > -kHistorySearch) && all(prevPos < WorkSize + kHistorySearch - 1.0))
 	{
-		float3 prevWS = FrameBuffer::ViewToWorld(P) + FrameBuffer::CameraPosAdjust.xyz - FrameBuffer::CameraPreviousPosAdjust.xyz;
+		float3 prevWS = FrameBuffer::ViewToWorld(P) + FrameBuffer::CameraPosAdjust[0].xyz - FrameBuffer::CameraPreviousPosAdjust[0].xyz;
 		float stillZ = mul(FrameBuffer::CameraPreviousViewProjUnjittered, float4(prevWS, 1)).w;
 		const float tolerance = max(viewZ * 0.05, 1.0);
 		const float2 slope = DepthSlope[pixel];

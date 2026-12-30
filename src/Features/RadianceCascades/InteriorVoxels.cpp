@@ -6,6 +6,7 @@
 #include "Features/LinearLighting.h"
 #include "Features/RemoteControl/DevFlags.h"
 #include "Globals.h"
+#include "Utils/Game.h"
 #include "TruePBR.h"
 #include "TruePBR/BSLightingShaderMaterialPBR.h"
 #include "Utils/D3D.h"
@@ -398,7 +399,7 @@ RE::BSVisit::BSVisitControl InteriorVoxels::CollectGeometry(RE::BSGeometry* a_ge
 		indexBuffer->GetDesc(&indexDesc);
 		// the engine reads the stride from the desc's low nibble; clib's GetSize counts every position as full precision
 		const auto desc = data.rendererData->vertexDesc;
-		const uint stride = VertexStrideFromDesc(std::bit_cast<uint64_t>(desc));
+		const uint stride = Util::VertexStrideFromDesc(std::bit_cast<uint64_t>(desc));
 		const auto& counts = a_geometry->AsTriShape()->GetTrishapeRuntimeData();
 		const uint vertexCount = stride ? std::min<uint>(counts.vertexCount, vertexDesc.ByteWidth / stride) : 0;
 		const uint triangleCount = std::min<uint>(counts.triangleCount, indexDesc.ByteWidth / (3 * sizeof(uint16_t)));
@@ -974,11 +975,18 @@ void InteriorVoxels::TakeLight(RE::BSLight* a_light, bool a_shadow, std::vector<
 	}
 }
 
+constexpr float kLocalShadowDepthBias = 0.00025f;  // matches the engine's local shadow depth bias
+
 // a spot shadow light whose map the engine drew this frame: its slice and transform (BSShadowFrustumLight::Render se 0x132d040 / ae 0x151aac0 / 1.7.104 0x1587a30)
 void InteriorVoxels::TakeShadowMap(RE::BSShadowLight* a_light, Slot& a_slot) const
 {
 	auto* shadowSceneNode = globals::game::smState->shadowSceneNode[0];
-	if (!a_light->GetIsFrustumLight() || !LightLimitFix::IsShadowMapRendered(shadowSceneNode, a_light)) {
+	if (!a_light->GetIsFrustumLight()) {
+		return;
+	}
+	// RemoveLight nulls a light's accumulator entry without resetting its map, so only accumulated lights hold this frame's map.
+	const auto& accumulated = shadowSceneNode->GetRuntimeData().shadowLightsAccum;
+	if (std::find(accumulated.begin(), accumulated.end(), a_light) == accumulated.end()) {
 		return;
 	}
 	auto& runtimeData = a_light->GetRuntimeData();
@@ -990,7 +998,7 @@ void InteriorVoxels::TakeShadowMap(RE::BSShadowLight* a_light, Slot& a_slot) con
 		return;
 	}
 	a_slot.mapSlice = descriptor.shadowmapIndex;
-	a_slot.mapBias = runtimeData.shadowBiasScale * LightLimitFix::LOCAL_SHADOW_DEPTH_BIAS;
+	a_slot.mapBias = runtimeData.shadowBiasScale * kLocalShadowDepthBias;
 	a_slot.mapTransform = descriptor.lightTransform;
 }
 

@@ -17,6 +17,7 @@
 #include "Utils/DebugSection.h"
 #include "Utils/Game.h"
 #include "Utils/MathUtils.h"
+#include "Utils/RenderExtent.h"
 #include "Utils/Serialize.h"
 #include "Utils/UI.h"
 

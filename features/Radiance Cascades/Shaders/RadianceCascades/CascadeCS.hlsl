@@ -231,7 +231,7 @@ static const float kFaceFull = 0.25;  // surface walk weight from which the poin
 float3 SurfaceRadiance(float3 P, float3 N)
 {
 	const float3 nWS = normalize(FrameBuffer::ViewToWorld(N, false));
-	const float3 surfaceAbs = FrameBuffer::ViewToWorld(P) + FrameBuffer::CameraPosAdjust.xyz;
+	const float3 surfaceAbs = FrameBuffer::ViewToWorld(P) + FrameBuffer::CameraPosAdjust[0].xyz;
 	float3 light = 0;
 	[branch] if (VoxelDirect)
 	{

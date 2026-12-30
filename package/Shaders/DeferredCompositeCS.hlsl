@@ -267,7 +267,7 @@ float4 SampleRcSkin(uint2 pixCoord, out float3 ambient)
 	float rcAo = 1.0;
 
 #if defined(RADIANCE_CASCADES)
-	[branch] if (rcActive)
+	if (rcActive)
 	{
 		float3 tracedAmbient = RcAmbientTexture[dispatchID.xy];
 		float4 rc;
@@ -317,7 +317,7 @@ float4 SampleRcSkin(uint2 pixCoord, out float3 ambient)
 
 	float ssgiAo = 1.0;
 	float3 ssgiIl = 0.0;
-	[branch] if (!rcActive)
+	if (!rcActive)
 	{
 	SampleSSGI(dispatchID.xy, normalWS, ssgiAo, ssgiIl);
 
@@ -466,7 +466,7 @@ float4 SampleRcSkin(uint2 pixCoord, out float3 ambient)
 		}
 
 #	if defined(SSGI)
-		[branch] if (rcActive)
+		if (rcActive)
 			finalIrradiance *= rcAo;
 		else
 		{

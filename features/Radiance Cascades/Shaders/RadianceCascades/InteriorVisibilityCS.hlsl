@@ -296,14 +296,14 @@ uint Claim(uint brick, Job job)
 	}
 	const LightLimitFix::Light light = Lights[job.slot];
 	const float3 brickMin = GridOrigin + (float3)b * kBrickSize;
-	const float3 d = light.positionWS.xyz - clamp(light.positionWS.xyz, brickMin, brickMin + kBrickSize);
+	const float3 d = light.positionWS[0].xyz - clamp(light.positionWS[0].xyz, brickMin, brickMin + kBrickSize);
 	if (dot(d, d) >= light.radius * light.radius) {
 		return;
 	}
 	const uint brick = brickId - 1;
 	if (gi == 0) {
 		gEntry = Claim(brick, job);
-		gStart = LightStart((light.positionWS.xyz - GridOrigin) / kVoxelSize);
+		gStart = LightStart((light.positionWS[0].xyz - GridOrigin) / kVoxelSize);
 	}
 	GroupMemoryBarrierWithGroupSync();
 	const uint entry = gEntry;
@@ -319,7 +319,7 @@ uint Claim(uint brick, Job job)
 	float arriving = 0.0;
 	if (((info >> 8) & 63u) != 0 && job.mapSlice != kNoMap) {
 		const int3 c = (int3)(b * kBrickVoxels) + 2 * int3(gi & 3u, (gi >> 2) & 3u, gi >> 4);
-		arriving = MapLit(job, light.positionWS.xyz, info, c, c + SolidCentre(info & 255u));
+		arriving = MapLit(job, light.positionWS[0].xyz, info, c, c + SolidCentre(info & 255u));
 	} else if (((info >> 8) & 63u) != 0) {
 		const int3 c = (int3)(b * kBrickVoxels) + 2 * int3(gi & 3u, (gi >> 2) & 3u, gi >> 4);
 		const float3 lit = c + SolidCentre(info & 255u);
@@ -339,7 +339,7 @@ uint Claim(uint brick, Job job)
 			const int3 a = (int3)floor(air);
 			arriving = Visible(gStart, air, a - 1, a + 1, true);
 		} else {
-			arriving = FacesVisible(light.positionWS.xyz, info, c);
+			arriving = FacesVisible(light.positionWS[0].xyz, info, c);
 		}
 	}
 	// only this light's job writes its four bits of the cell

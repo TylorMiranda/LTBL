@@ -55,7 +55,7 @@ float SunVisibility(int3 cellID)
 	[branch] if (TerrainBound != 0)
 	{
 		const float3 topMS = (float3(base.xy + 1.0, base.z + 1.0 + div * 0.5)) / kSkyDims * kSkyVolumeSize - kSkyVolumeSize * 0.5 + SharedData::skylightingSettings.PosOffset.xyz;
-		const float3 topWS = topMS + FrameBuffer::CameraPosAdjust.xyz;
+		const float3 topWS = topMS + FrameBuffer::CameraPosAdjust[0].xyz;
 		if (topWS.z < TerrainHeightAt(topWS.xy) - kSkyVolumeSize.z / FarDims.z) {
 			[unroll] for (uint f = 0; f < 6; ++f)
 				OutFar[uint3(dtid.xy, dtid.z + f * FarDims.z)] = 0;

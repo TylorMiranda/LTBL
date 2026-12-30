@@ -53,7 +53,7 @@ float2 WorkToTexUV(float2 uv)
 // Work uv of camera-relative view position p on last frame's screen.
 float2 ViewToPrevUV(float3 p)
 {
-	const float3 prevWS = FrameBuffer::ViewToWorld(p) + FrameBuffer::CameraPosAdjust.xyz - FrameBuffer::CameraPreviousPosAdjust.xyz;
+	const float3 prevWS = FrameBuffer::ViewToWorld(p) + FrameBuffer::CameraPosAdjust[0].xyz - FrameBuffer::CameraPreviousPosAdjust[0].xyz;
 	const float4 clip = mul(FrameBuffer::CameraPreviousViewProjUnjittered, float4(prevWS, 1));
 	return clip.xy / clip.w * float2(0.5, -0.5) + 0.5;
 }

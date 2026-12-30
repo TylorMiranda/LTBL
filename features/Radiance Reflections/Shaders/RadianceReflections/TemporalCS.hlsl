@@ -142,7 +142,7 @@ float SlopeAxis(float centre, float before, float after)
 		SlopeAxis(viewZ, Depth[clamp(pixel - int2(0, 1), 0, last)], Depth[clamp(pixel + int2(0, 1), 0, last)]));
 	const float tolerance = max(viewZ * 0.05, 1.0);
 
-	const float3 prevWS = FrameBuffer::ViewToWorld(P) + FrameBuffer::CameraPosAdjust.xyz - FrameBuffer::CameraPreviousPosAdjust.xyz;
+	const float3 prevWS = FrameBuffer::ViewToWorld(P) + FrameBuffer::CameraPosAdjust[0].xyz - FrameBuffer::CameraPreviousPosAdjust[0].xyz;
 	const float stillZ = mul(FrameBuffer::CameraPreviousViewProjUnjittered, float4(prevWS, 1)).w;
 
 	Reprojection history = (Reprojection)0;
@@ -158,7 +158,7 @@ float SlopeAxis(float centre, float before, float after)
 		const float mirror = 1 - glossy;
 		[branch] if (hitT > 0 && mirror > 0)
 		{
-			const float3 virtualWS = FrameBuffer::ViewToWorld(P + normalize(P) * hitT) + FrameBuffer::CameraPosAdjust.xyz - FrameBuffer::CameraPreviousPosAdjust.xyz;
+			const float3 virtualWS = FrameBuffer::ViewToWorld(P + normalize(P) * hitT) + FrameBuffer::CameraPosAdjust[0].xyz - FrameBuffer::CameraPreviousPosAdjust[0].xyz;
 			const float along = dot(nWS, virtualWS);
 			const float scale = abs(along) > 1e-3 ? dot(nWS, prevWS) / along : -1.0;
 			[branch] if (scale > 0 && scale <= 1)

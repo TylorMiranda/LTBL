@@ -111,8 +111,8 @@ float4 InteriorProbeLight(float3 surfaceWS, float3 nWS, float3 dWS)
 	const float fade = InteriorFade(offsetWS);
 	if (fade <= 0)
 		return 0;
-	const float3 surfaceAbs = surfaceWS + FrameBuffer::CameraPosAdjust.xyz;
-	const float3 offsetAbs = offsetWS + FrameBuffer::CameraPosAdjust.xyz;
+	const float3 surfaceAbs = surfaceWS + FrameBuffer::CameraPosAdjust[0].xyz;
+	const float3 offsetAbs = offsetWS + FrameBuffer::CameraPosAdjust[0].xyz;
 	const float3 grid = offsetAbs / kInteriorProbeSpacing - 0.5;
 	const int3 base = (int3)floor(grid);
 	const float3 f = grid - base;
@@ -141,8 +141,8 @@ float ProbeOpenDistance(float3 surfaceWS, float3 nWS, float3 dWS, float maxDist)
 	const float3 offsetWS = surfaceWS + nWS * kInteriorProbeSpacing * 0.5;
 	if (InteriorFade(offsetWS) <= 0)
 		return 0;
-	const float3 surfaceAbs = surfaceWS + FrameBuffer::CameraPosAdjust.xyz;
-	const float3 offsetAbs = offsetWS + FrameBuffer::CameraPosAdjust.xyz;
+	const float3 surfaceAbs = surfaceWS + FrameBuffer::CameraPosAdjust[0].xyz;
+	const float3 offsetAbs = offsetWS + FrameBuffer::CameraPosAdjust[0].xyz;
 	const float3 grid = offsetAbs / kInteriorProbeSpacing - 0.5;
 	const int3 base = (int3)floor(grid);
 	const float3 f = grid - base;

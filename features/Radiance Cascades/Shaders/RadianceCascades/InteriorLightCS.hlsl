@@ -91,7 +91,7 @@ float SunWindowVisibility(float3 positionWS)
 				InterlockedAdd(VoxelStats[kStatSlots + (gSlot[e] - 1) * 3 + 1], 1u);
 			}
 			const LightLimitFix::Light light = Lights[gSlot[e] - 1];
-			const float3 toLight = light.positionWS.xyz - p;
+			const float3 toLight = light.positionWS[0].xyz - p;
 			const float distance = length(toLight);
 			const float cone = NoSpotCone ? 1.0 : SpotCone(Cones[gSlot[e] - 1], -toLight);
 			const float attenuation = LightLimitFix::GetAttenuation(distance, light) * cone * share;

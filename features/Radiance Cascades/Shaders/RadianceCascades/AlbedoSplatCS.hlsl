@@ -47,7 +47,7 @@ void AddToCell(int2 cell, uint4 value, uint raw)
 	[branch] if (valid)
 	{
 		const float3 positionMS = FrameBuffer::ViewToWorld(WorkToViewPosition(dtid.xy + 0.5, dn.x));
-		cell = (int2)floor((positionMS.xy + FrameBuffer::CameraPosAdjust.xy) / kAlbedoCellSize);
+		cell = (int2)floor((positionMS.xy + FrameBuffer::CameraPosAdjust[0].xy) / kAlbedoCellSize);
 		const float upward = saturate(FrameBuffer::ViewToWorld(dn.yzw, false).z);
 		const float weight = 0.1 + upward * upward;
 		const float3 albedo = saturate(ColorManagement::SceneToLinear(SrcAlbedo[WorkToFullPixel(dtid.xy)].rgb / Color::PBRLightingScale));

@@ -30,8 +30,50 @@ namespace
 		double max = 1.0;
 		bool inverted = false;
 		bool angle = false;
+		std::vector<std::string> options;
 		std::string key;
 	};
+
+	constexpr std::size_t kMaxEnumOptions = 64;
+	constexpr int kMaxColor = 0xFFFFFF;
+
+	bool IsIndexed(const Entry& a_entry) { return a_entry.type == "int" || a_entry.type == "enum" || a_entry.type == "color"; }
+
+	json* FindUnique(json& a_node, std::string_view a_name, json*& a_found, int& a_count)
+	{
+		if (!a_node.is_object())
+			return a_found;
+		for (auto it = a_node.begin(); it != a_node.end(); ++it) {
+			if (Util::IEquals(it.key(), a_name)) {
+				a_found = &*it;
+				++a_count;
+			}
+			FindUnique(*it, a_name, a_found, a_count);
+		}
+		return a_found;
+	}
+
+	/** @brief Color channels of a saved color, as an array [r, g, b, ...] or an object with x/y/z or r/g/b keys. */
+	std::array<json*, 3> ColorChannels(json& a_value)
+	{
+		std::array<json*, 3> channels{};
+		if (a_value.is_array() && a_value.size() >= 3) {
+			for (std::size_t i = 0; i < 3; ++i)
+				channels[i] = &a_value[i];
+		} else if (a_value.is_object()) {
+			for (const auto names : { std::array{ "x", "y", "z" }, std::array{ "r", "g", "b" } }) {
+				if (a_value.contains(names[0]) && a_value.contains(names[1]) && a_value.contains(names[2])) {
+					for (std::size_t i = 0; i < 3; ++i)
+						channels[i] = &a_value[names[i]];
+					break;
+				}
+			}
+		}
+		for (auto* channel : channels)
+			if (!channel || !channel->is_number())
+				return {};
+		return channels;
+	}
 
 	std::vector<Entry> active;
 	std::vector<Feature*> bootFeatures;
@@ -64,17 +106,51 @@ namespace
 		return node;
 	}
 
+	/** @brief Resolve, or for a one-segment path the only key of that name anywhere in the settings' objects. */
+	json* ResolveSetting(json& a_root, std::string_view a_path)
+	{
+		if (json* node = Resolve(a_root, a_path))
+			return node;
+		if (a_path.find('.') != std::string_view::npos)
+			return nullptr;
+		json* found = nullptr;
+		int count = 0;
+		FindUnique(a_root, a_path, found, count);
+		return count == 1 ? found : nullptr;
+	}
+
 	std::string MakeKey(const Entry& a_entry)
 	{
-		const char prefix = a_entry.type == "bool" ? 'b' : (a_entry.type == "int" ? 'i' : 'f');
+		const char prefix = a_entry.type == "bool" ? 'b' : (IsIndexed(a_entry) ? 'i' : 'f');
 		std::string key(1, prefix);
 		for (char c : a_entry.path)
 			key += c == '.' ? std::string("__") : std::string(1, c);
 		return key;
 	}
 
-	std::string FormatValue(const Entry& a_entry, const json& a_value)
+	std::string FormatValue(const Entry& a_entry, json& a_value)
 	{
+		if (a_entry.type == "color") {
+			const auto channels = ColorChannels(a_value);
+			if (!channels[0])
+				return {};
+			int rgb = 0;
+			for (auto* channel : channels) {
+				const double c = channel->get<double>();
+				if (!std::isfinite(c) || c < 0.0 || c > 1.0)
+					return {};
+				rgb = (rgb << 8) | static_cast<int>(std::lround(c * 255.0));
+			}
+			return std::to_string(rgb);
+		}
+		if (a_entry.type == "enum") {
+			if (!a_value.is_number_integer() && !a_value.is_number_unsigned())
+				return {};
+			const auto index = a_value.get<std::int64_t>();
+			if (index < 0 || index >= static_cast<std::int64_t>(a_entry.options.size()))
+				return {};
+			return std::to_string(index);
+		}
 		if (a_entry.type == "bool") {
 			bool on = a_value.is_boolean() ? a_value.get<bool>() : (a_value.is_number() && a_value.get<double>() != 0.0);
 			return (on != a_entry.inverted) ? "1" : "0";
@@ -98,6 +174,20 @@ namespace
 					a_target = on ? 1 : 0;
 				else
 					a_target = on;
+				return true;
+			}
+			if (a_entry.type == "color") {
+				const int rgb = std::clamp(std::stoi(std::string(a_text)), 0, kMaxColor);
+				const auto channels = ColorChannels(a_target);
+				if (!channels[0])
+					return false;
+				for (int i = 0; i < 3; ++i)
+					*channels[i] = ((rgb >> (16 - 8 * i)) & 0xFF) / 255.0;
+				return true;
+			}
+			if (a_entry.type == "enum") {
+				const auto last = static_cast<int>(a_entry.options.size()) - 1;
+				a_target = std::clamp(std::stoi(std::string(a_text)), 0, last);
 				return true;
 			}
 			double value = std::clamp(std::stod(std::string(a_text)), a_entry.min, a_entry.max);
@@ -139,7 +229,12 @@ namespace
 				e.max = item.value("max", 1.0);
 				e.inverted = item.value("inverted", false);
 				e.angle = item.value("angle", false);
-				if (e.type != "bool" && !(e.max > e.min))
+				if (item.contains("options") && item["options"].is_array()) {
+					for (const auto& option : item["options"])
+						if (option.is_string() && e.options.size() < kMaxEnumOptions)
+							e.options.push_back(option.get<std::string>());
+				}
+				if (e.type == "enum" ? e.options.size() < 2 : (e.type != "bool" && e.type != "color" && !(e.max > e.min)))
 					continue;
 				e.key = MakeKey(e);
 				entries.push_back(std::move(e));
@@ -197,6 +292,12 @@ namespace
 				if (e->type == "bool") {
 					control["type"] = "toggle";
 					control["valueOptions"] = { { "sourceType", "ModSettingBool" } };
+				} else if (e->type == "enum") {
+					control["type"] = "enum";
+					control["valueOptions"] = { { "options", e->options }, { "sourceType", "ModSettingInt" } };
+				} else if (e->type == "color") {
+					control["type"] = "color";
+					control["valueOptions"] = { { "sourceType", "ModSettingInt" } };
 				} else {
 					control["type"] = "slider";
 					control["valueOptions"] = SliderOptions(*e);
@@ -271,7 +372,7 @@ namespace LTBLMCM
 				continue;
 			json settings;
 			feature->SaveSettings(settings);
-			const json* node = Resolve(settings, entry.path);
+			json* node = ResolveSetting(settings, entry.path);
 			if (!node)
 				continue;
 			const auto value = FormatValue(entry, *node);
@@ -343,7 +444,7 @@ namespace LTBLMCM
 			auto [it, added] = edited.try_emplace(feature);
 			if (added)
 				feature->SaveSettings(it->second);
-			if (json* node = Resolve(it->second, entry.path); node && StoreValue(entry, *node, value)) {
+			if (json* node = ResolveSetting(it->second, entry.path); node && StoreValue(entry, *node, value)) {
 				last = value;
 				changed = true;
 			}

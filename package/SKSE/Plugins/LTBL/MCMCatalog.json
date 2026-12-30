@@ -414,6 +414,16 @@
   "help": "How colorful the god rays are. 0 is white light, 1 is the weather's own color."
  },
  {
+  "feature": "CSUtility",
+  "featureName": "CS Utility",
+  "path": "parallaxQuality",
+  "label": "Parallax Quality",
+  "type": "int",
+  "min": 4.0,
+  "max": 64.0,
+  "help": "Sets water parallax sampling quality, including flowmaps. 16 matches current quality. Higher values reduce stepping and increase GPU cost."
+ },
+ {
   "feature": "CameraFX",
   "featureName": "Camera FX",
   "path": "Enabled",
@@ -858,6 +868,14 @@
  {
   "feature": "CloudRelight",
   "featureName": "Cloud Relight",
+  "path": "enabled",
+  "label": "Enabled",
+  "type": "bool",
+  "help": "Turns cloud relighting on or off: clouds take their light and color from the sun, moons and sky instead of the weather's flat cloud color."
+ },
+ {
+  "feature": "CloudRelight",
+  "featureName": "Cloud Relight",
   "path": "cloudOriginalMix",
   "label": "Vanilla Mix",
   "type": "float",
@@ -976,12 +994,44 @@
  {
   "feature": "DynamicCubemaps",
   "featureName": "Dynamic Cubemaps",
+  "path": "EnabledSSR",
+  "label": "Enable Screen Space Reflections",
+  "type": "bool",
+  "help": "Enable Screen Space Reflections on Water"
+ },
+ {
+  "feature": "DynamicCubemaps",
+  "featureName": "Dynamic Cubemaps",
+  "path": "CubemapColor",
+  "label": "Color",
+  "type": "color",
+  "help": "Tint of the reflections that Dynamic Cubemaps captures. White leaves them untinted."
+ },
+ {
+  "feature": "DynamicCubemaps",
+  "featureName": "Dynamic Cubemaps",
   "path": "CubemapColor.w",
   "label": "Roughness",
   "type": "float",
   "min": 0.0,
   "max": 1.0,
   "help": "How blurry reflections from the environment map look. Higher is blurrier."
+ },
+ {
+  "feature": "ExponentialHeightFog",
+  "featureName": "Exponential Height Fog",
+  "path": "enabled",
+  "label": "Enable Exponential Height Fog",
+  "type": "bool",
+  "help": "Turns height fog on or off: fog that is thickest near the ground and thins with height."
+ },
+ {
+  "feature": "ExponentialHeightFog",
+  "featureName": "Exponential Height Fog",
+  "path": "useVanillaFogSettings",
+  "label": "Follow Vanilla Fog",
+  "type": "bool",
+  "help": "Derives fog density, start distance, and colors from the active weather while keeping exponential height falloff. Weather Fog Strength scales density. Replaces vanilla distance fog."
  },
  {
   "feature": "ExponentialHeightFog",
@@ -1086,12 +1136,28 @@
  {
   "feature": "ExponentialHeightFog",
   "featureName": "Exponential Height Fog",
+  "path": "fogInscatteringColor",
+  "label": "Fog Inscattering Color",
+  "type": "color",
+  "help": "Base color of light scattered toward the camera by the fog. Alpha is its intensity."
+ },
+ {
+  "feature": "ExponentialHeightFog",
+  "featureName": "Exponential Height Fog",
   "path": "originalFogColorAmount",
   "label": "Original Fog Color Amount",
   "type": "float",
   "min": 0.0,
   "max": 1.0,
   "help": "How much of the weather's vanilla fog color is added to the fog color, so the fog follows weather and time of day."
+ },
+ {
+  "feature": "ExponentialHeightFog",
+  "featureName": "Exponential Height Fog",
+  "path": "originalFogColorOverride",
+  "label": "Original Fog Color Override",
+  "type": "color",
+  "help": "Replaces the weather's fog colour used by Original Fog Color Amount.\nAlpha blends from the weather colour (0) to this colour (1)."
  },
  {
   "feature": "ExponentialHeightFog",
@@ -1122,6 +1188,30 @@
   "min": 0.0,
   "max": 1.0,
   "help": "How much the fog dims sunlight reaching surfaces inside it. Low-lying objects in dense fog receive less direct light."
+ },
+ {
+  "feature": "ExponentialHeightFog",
+  "featureName": "Exponential Height Fog",
+  "path": "useSkyIBL",
+  "label": "Use Sky IBL for Exterior Inscattering",
+  "type": "bool",
+  "help": "Adds the sky IBL color to the fog inscattering in exteriors. Requires the Image Based Lighting feature."
+ },
+ {
+  "feature": "ExponentialHeightFog",
+  "featureName": "Exponential Height Fog",
+  "path": "useDynamicCubemaps",
+  "label": "Use Dynamic Cubemaps for Interior Inscattering",
+  "type": "bool",
+  "help": "Adds the dynamic environment cubemap color to the fog inscattering in interiors."
+ },
+ {
+  "feature": "ExponentialHeightFog",
+  "featureName": "Exponential Height Fog",
+  "path": "inscatteringTint",
+  "label": "Inscattering Cubemap Tint",
+  "type": "color",
+  "help": "Tint applied to the sky IBL or dynamic cubemap light added to the fog. Alpha is its intensity."
  },
  {
   "feature": "ExponentialHeightFog",
@@ -1166,6 +1256,14 @@
  {
   "feature": "ExponentialHeightFog",
   "featureName": "Exponential Height Fog",
+  "path": "mistsEnabled",
+  "label": "Enable Nearby Mists",
+  "type": "bool",
+  "help": "Enable Exponential Height Fog and Volumetric Fog to render mists."
+ },
+ {
+  "feature": "ExponentialHeightFog",
+  "featureName": "Exponential Height Fog",
   "path": "mistStrength",
   "label": "Mist Strength",
   "type": "float",
@@ -1206,12 +1304,28 @@
  {
   "feature": "ExponentialHeightFog",
   "featureName": "Exponential Height Fog",
+  "path": "mistFollowWind",
+  "label": "Follow Outdoor Wind",
+  "type": "bool",
+  "help": "Uses the current outdoor wind direction and strength, smoothing changes over one second. Calm wind stops drift. Interiors retain manual drift. Wind changes movement, not density."
+ },
+ {
+  "feature": "ExponentialHeightFog",
+  "featureName": "Exponential Height Fog",
   "path": "mistWindMultiplier",
   "label": "Mist Wind Multiplier",
   "type": "float",
   "min": 0.0,
   "max": 10.0,
   "help": "Total distance the mist pattern has drifted this session."
+ },
+ {
+  "feature": "ExponentialHeightFog",
+  "featureName": "Exponential Height Fog",
+  "path": "volumetricFogEnabled",
+  "label": "Enable Volumetric Fog",
+  "type": "bool",
+  "help": "Renders nearby fog in a 3D volume so it is shadowed and lit by the sun, sky and local lights, giving light shafts. Beyond the volume the regular height fog continues."
  },
  {
   "feature": "ExponentialHeightFog",
@@ -1232,6 +1346,22 @@
   "min": 0.0,
   "max": 20000.0,
   "help": "Distance over which volumetric fog fades in from where it begins, so it does not start as a hard wall."
+ },
+ {
+  "feature": "ExponentialHeightFog",
+  "featureName": "Exponential Height Fog",
+  "path": "volumetricFogAlbedo",
+  "label": "Volumetric Albedo",
+  "type": "color",
+  "help": "Color and fraction of light the fog scatters rather than absorbs. Alpha scales it; darker values give a dimmer, smokier fog."
+ },
+ {
+  "feature": "ExponentialHeightFog",
+  "featureName": "Exponential Height Fog",
+  "path": "volumetricFogEmissive",
+  "label": "Volumetric Emissive",
+  "type": "color",
+  "help": "Light the fog emits on its own, independent of any light source. Alpha is its intensity."
  },
  {
   "feature": "ExponentialHeightFog",
@@ -1292,6 +1422,116 @@
   "min": 0.0,
   "max": 1.0,
   "help": "How patchy the volumetric fog is. 0 is even fog, higher leaves more clear gaps."
+ },
+ {
+  "feature": "ExponentialHeightFog",
+  "featureName": "Exponential Height Fog",
+  "path": "volumetricFogNoiseType",
+  "label": "Noise Type",
+  "type": "enum",
+  "options": [
+   "Hash (Default)",
+   "PCG Quintic"
+  ],
+  "help": "Pattern used to break up volumetric fog banding. Hash is the default; PCG Quintic is smoother at a small cost."
+ },
+ {
+  "feature": "ExtendedHorizon",
+  "featureName": "Extended Horizon",
+  "path": "Enabled",
+  "label": "Enabled",
+  "type": "bool",
+  "help": "Only works in worldspaces listed under Extended Horizon > Allowed Worldspaces, even when enabled by a scene."
+ },
+ {
+  "feature": "ExtendedHorizon",
+  "featureName": "Extended Horizon",
+  "path": "OverrideWaterHeight",
+  "label": "Override Water Height",
+  "type": "bool",
+  "help": "Use a custom height for distant water instead of the worldspace's LOD water height."
+ },
+ {
+  "feature": "ExtendedHorizon",
+  "featureName": "Extended Horizon",
+  "path": "WaterSkirtRadius",
+  "label": "Water Skirt Radius",
+  "type": "int",
+  "min": 524288.0,
+  "max": 5000000.0,
+  "help": "How far the water extends in game units. Larger radii require more tiles."
+ },
+ {
+  "feature": "ExtendedHorizon",
+  "featureName": "Extended Horizon",
+  "path": "WaterSkirtRimQuality",
+  "label": "Water Skirt Rim Quality",
+  "type": "int",
+  "min": 0.0,
+  "max": 6.0,
+  "help": "Each step halves the size of tiles along the outer edge for a smoother horizon at the cost of more draw calls."
+ },
+ {
+  "feature": "ExtendedMaterials",
+  "featureName": "Extended Materials",
+  "path": "EnableComplexMaterial",
+  "label": "Enable Complex Material",
+  "type": "bool",
+  "help": "Enables support for the Complex Material specification which makes use of the environment mask. This includes parallax, as well as more realistic metals and specular reflections. May lead to some warped textures on modded content which have an invalid alpha channel in their environment mask. "
+ },
+ {
+  "feature": "ExtendedMaterials",
+  "featureName": "Extended Materials",
+  "path": "EnableParallax",
+  "label": "Enable Parallax",
+  "type": "bool",
+  "help": "Enables parallax on standard meshes made for parallax."
+ },
+ {
+  "feature": "ExtendedMaterials",
+  "featureName": "Extended Materials",
+  "path": "EnableTerrain",
+  "label": "Enable Legacy Terrain",
+  "type": "bool",
+  "help": "Enables terrain parallax using the alpha channel of each landscape texture. Therefore, all landscape textures must support parallax for this effect to work properly. "
+ },
+ {
+  "feature": "ExtendedMaterials",
+  "featureName": "Extended Materials",
+  "path": "EnableHeightBlending",
+  "label": "Enable Terrain Height Blending",
+  "type": "bool",
+  "help": "Enables landscape texture blending based on parallax. "
+ },
+ {
+  "feature": "ExtendedMaterials",
+  "featureName": "Extended Materials",
+  "path": "EnableParallaxWarpingFix",
+  "label": "Enable Parallax Warping Fix",
+  "type": "bool",
+  "help": "Enables a fix reducing parallax scale on curved and smooth normal triangles."
+ },
+ {
+  "feature": "ExtendedMaterials",
+  "featureName": "Extended Materials",
+  "path": "EnableShadows",
+  "label": "Enable Soft Shadows",
+  "type": "bool",
+  "help": "Enables cheap soft shadows when using parallax. This applies to all directional and point lights. "
+ },
+ {
+  "feature": "ExtendedTranslucency",
+  "featureName": "Extended Translucency",
+  "path": "AlphaMode",
+  "label": "Default Material Model",
+  "type": "enum",
+  "options": [
+   "0 - Disabled",
+   "1 - Rim Edge",
+   "2 - Isotropic Fabric, Glass, ...",
+   "3 - Anisotropic Fabric"
+  ],
+  "help": "Anisotropic translucency will adjust the opacity based on your view angle to the translucent surface.\n  - Disabled: No anisotropic translucency, flat alpha.\n  - Rim Edge: Naive rim light effect with no physics model, the edge of the geometry is always opaque even its full transparent.\n  - Isotropic Fabric: Imaginary fabric weaved from threads in one direction, respect normal map, also works well for layer of glass panels.\n  - Anisotropic Fabric: Common fabric weaved from tangent and birnormal direction, ignores normal map.\n"
  },
  {
   "feature": "ExtendedTranslucency",
@@ -1382,6 +1622,46 @@
  {
   "feature": "FoliageLighting",
   "featureName": "Foliage Lighting",
+  "path": "Enable",
+  "label": "Enable Foliage Lighting",
+  "type": "bool",
+  "help": "Enables tree and grass scattering and tree ambient controls. All other settings are ignored when disabled."
+ },
+ {
+  "feature": "FoliageLighting",
+  "featureName": "Foliage Lighting",
+  "path": "EnableFoliageScattering",
+  "label": "Tree Foliage Scattering",
+  "type": "bool",
+  "help": "Adds wrapped, view-dependent transmission to animated tree foliage."
+ },
+ {
+  "feature": "FoliageLighting",
+  "featureName": "Foliage Lighting",
+  "path": "EnableGrassScattering",
+  "label": "Grass Scattering",
+  "type": "bool",
+  "help": "Adds wrapped, view-dependent transmission to non-PBR grass lighting."
+ },
+ {
+  "feature": "FoliageLighting",
+  "featureName": "Foliage Lighting",
+  "path": "EnableFoliageAmbientBoost",
+  "label": "Tree Ambient Boost",
+  "type": "bool",
+  "help": "Adds the additive indirect ambient term to animated PBR foliage only."
+ },
+ {
+  "feature": "FoliageLighting",
+  "featureName": "Foliage Lighting",
+  "path": "EnableFoliageAmbientFlip",
+  "label": "Tree Ambient Backface Flip",
+  "type": "bool",
+  "help": "Mirrors the ambient sampling normal for visible backside tree foliage cards."
+ },
+ {
+  "feature": "FoliageLighting",
+  "featureName": "Foliage Lighting",
   "path": "FoliageAmbientAmount",
   "label": "Tree Ambient Amount",
   "type": "float",
@@ -1420,6 +1700,14 @@
   "label": "Show Overlays On Fur",
   "type": "bool",
   "help": "Carries RaceMenu overlays such as tattoos, body paint and fur patterns up through the fur, so they color it instead of staying hidden under it. Each overlay in use draws the fur once more."
+ },
+ {
+  "feature": "GrassCollision",
+  "featureName": "Grass Collision",
+  "path": "EnableGrassCollision",
+  "label": "Enable Grass Collision",
+  "type": "bool",
+  "help": "Grass bends away from the player, NPCs and creatures as they walk through it."
  },
  {
   "feature": "GrassCollision",
@@ -1482,46 +1770,6 @@
   "help": "The furthest grass can bend over, in degrees."
  },
  {
-  "feature": "GrassCollision",
-  "featureName": "Grass Collision",
-  "path": "MaximumCompression",
-  "label": "Maximum Compression",
-  "type": "float",
-  "min": 0.0,
-  "max": 1.0,
-  "help": "How flat grass can be pressed under feet and bodies. 1 is fully flat."
- },
- {
-  "feature": "GrassCollision",
-  "featureName": "Grass Collision",
-  "path": "CompressionHeight",
-  "label": "Compression Reach",
-  "type": "float",
-  "min": 10.0,
-  "max": 100.0,
-  "help": "How far up the grass blade the pressing reaches, in game units."
- },
- {
-  "feature": "GrassCollision",
-  "featureName": "Grass Collision",
-  "path": "MaximumCompressibleGrassHeight",
-  "label": "Maximum Compressible Grass Height",
-  "type": "float",
-  "min": 16.0,
-  "max": 512.0,
-  "help": "Grass taller than this can still bend around actors but will not be vertically compressed."
- },
- {
-  "feature": "GrassCollision",
-  "featureName": "Grass Collision",
-  "path": "CompressionRecovery",
-  "label": "Compression Recovery",
-  "type": "float",
-  "min": 0.1,
-  "max": 10.0,
-  "help": "Lower values keep grass compressed longer after an actor moves away."
- },
- {
   "feature": "GrassLighting",
   "featureName": "Grass Lighting",
   "path": "Glossiness",
@@ -1550,6 +1798,14 @@
   "min": 0.001,
   "max": 0.1,
   "help": "Threshold for detecting complex grass textures. Lower values are more strict."
+ },
+ {
+  "feature": "GrassLighting",
+  "featureName": "Grass Lighting",
+  "path": "EnableNewLightingModel",
+  "label": "Thin-Surface Grass Lighting",
+  "type": "bool",
+  "help": "Opt in to thin-surface scattering, canopy occlusion and clump shading for grass. Disabled preserves the previous {brand} grass lighting. Rendering optimizations remain available with either model."
  },
  {
   "feature": "GrassLighting",
@@ -1600,6 +1856,22 @@
   "min": 0.0,
   "max": 1.0,
   "help": "Softens lighting on PBR grass by overlapping the lit-side and shine-through lighting where a blade turns edge-on to the light. Zero uses plain Lambert lighting, which can leave normal-mapped streaks nearly black under a high sun. Default 0.5. Each side keeps its total energy."
+ },
+ {
+  "feature": "GrassLighting",
+  "featureName": "Grass Lighting",
+  "path": "EnableWrappedLighting",
+  "label": "Enable Wrapped Lighting",
+  "type": "bool",
+  "help": "Enables a softer-looking wrapped lighting model from CS 1.3. Useful for certain non-complex grass textures that look too dark during midday, when the sun is directly overhead."
+ },
+ {
+  "feature": "GrassLighting",
+  "featureName": "Grass Lighting",
+  "path": "OverrideComplexGrassSettings",
+  "label": "Override Complex Grass Lighting Settings",
+  "type": "bool",
+  "help": "Override the settings set by the grass mesh author. Complex grass authors can define the brightness for their grass meshes. However, some authors may not account for the extra lights available from {brand}. This option will treat their grass settings like non-complex grass. This was the default in Community Shaders < 0.7.0"
  },
  {
   "feature": "GrassLighting",
@@ -1892,6 +2164,26 @@
  {
   "feature": "HairSpecular",
   "featureName": "Hair Specular",
+  "path": "Enabled",
+  "label": "Enabled",
+  "type": "bool",
+  "help": "Turns realistic hair highlights on or off."
+ },
+ {
+  "feature": "HairSpecular",
+  "featureName": "Hair Specular",
+  "path": "HairMode",
+  "label": "Hair Mode",
+  "type": "enum",
+  "options": [
+   "Kajiya-Kay",
+   "Marschner"
+  ],
+  "help": "Select the hair shading model to use.\nKajiya-Kay is an empirical model that simulates hair specular highlights.\nMarschner is a more physically-based model that simulates hair light interaction.\nBoth models are anisotropic and support tangent-based shading.\nWithout self-shadowing, Marschner may look overly bright because of transmission.\n"
+ },
+ {
+  "feature": "HairSpecular",
+  "featureName": "Hair Specular",
   "path": "SpecularMult",
   "label": "Specular Multiplier",
   "type": "float",
@@ -1957,7 +2249,15 @@
   "type": "float",
   "min": 0.0,
   "max": 1.0,
-  "help": "Enables the use of a tangent shift texture to vary specular highlights across hair strands. "
+  "help": "How much light passes through hair from behind. Higher gives a brighter rim when the light is behind the head."
+ },
+ {
+  "feature": "HairSpecular",
+  "featureName": "Hair Specular",
+  "path": "EnableTangentShift",
+  "label": "Enable Tangent Shift",
+  "type": "bool",
+  "help": "Enables the use of a tangent shift texture to vary specular highlights across hair strands.\nResult may vary based on the hair model used.\n"
  },
  {
   "feature": "HairSpecular",
@@ -1977,7 +2277,15 @@
   "type": "float",
   "min": -1.0,
   "max": 1.0,
-  "help": "Enables screen-space self-shadowing for hair. "
+  "help": "Moves the second, colored hair highlight up or down the strands."
+ },
+ {
+  "feature": "HairSpecular",
+  "featureName": "Hair Specular",
+  "path": "EnableSelfShadow",
+  "label": "Enable Screen-Space Self Shadow",
+  "type": "bool",
+  "help": "Enables screen-space self-shadowing for hair.\nMarschner hair model might have overly bright transmission without self-shadowing.\n"
  },
  {
   "feature": "HairSpecular",
@@ -2036,6 +2344,14 @@
   "min": 512.0,
   "max": 6000.0,
   "help": "Fires further than this from the player (in game units) have no haze."
+ },
+ {
+  "feature": "ImageBasedLighting",
+  "featureName": "Image Based Lighting",
+  "path": "EnableIBL",
+  "label": "Enable IBL",
+  "type": "bool",
+  "help": "Toggle IBL. When enabled, ambient lighting is derived from cubemap spherical harmonics instead of the vanilla system."
  },
  {
   "feature": "ImageBasedLighting",
@@ -2117,6 +2433,14 @@
  {
   "feature": "ImageBasedLighting",
   "featureName": "Image Based Lighting",
+  "path": "UseStaticIBL",
+  "label": "Use Static IBL For Out-of-World Objects",
+  "type": "bool",
+  "help": "Uses pre-baked static IBL cubemap textures for objects rendered outside the game world (e.g. inventory items, loading screens)."
+ },
+ {
+  "feature": "ImageBasedLighting",
+  "featureName": "Image Based Lighting",
   "path": "ReflectionFallbackDistance",
   "label": "Reflection Fallback Distance",
   "type": "float",
@@ -2133,6 +2457,14 @@
   "min": 0.0,
   "max": 1.0,
   "help": "Blends the fog color toward the IBL ambient color.\n0 = vanilla fog, 1 = fog fully tinted by IBL."
+ },
+ {
+  "feature": "ImageBasedLighting",
+  "featureName": "Image Based Lighting",
+  "path": "PreserveFogLuminance",
+  "label": "Preserve Fog Luminance",
+  "type": "bool",
+  "help": "When Fog Mix is active, rescales the IBL-tinted fog to keep the original fog brightness.\nPrevents fog from becoming too bright or too dark."
  },
  {
   "feature": "InteriorSun",
@@ -2296,6 +2628,14 @@
   "type": "float",
   "min": 0.1,
   "max": 3.0,
+  "help": "Brightness curve of snow on distant objects so it matches nearby snow. Above 1 darkens it, below 1 brightens it."
+ },
+ {
+  "feature": "LODBlending",
+  "featureName": "LOD Blending",
+  "path": "DisableTerrainVertexColors",
+  "label": "Disable Terrain Vertex Colors",
+  "type": "bool",
   "help": "Disables vertex coloring on nearby terrain. Best combined with terrain LOD generated in xLODGen with Vertex Color Intensity set to 0."
  },
  {
@@ -2837,6 +3177,19 @@
  {
   "feature": "LightLimitFix",
   "featureName": "Light Limit Fix",
+  "path": "FlickerShadowMode",
+  "label": "Flicker Shadow Mode",
+  "type": "enum",
+  "options": [
+   "Live",
+   "Pinned",
+   "Warped"
+  ],
+  "help": "How a cached shadow follows a flickering light: "
+ },
+ {
+  "feature": "LightLimitFix",
+  "featureName": "Light Limit Fix",
   "path": "WarpVisibilityGate",
   "label": "Skip Warp When Not Visible",
   "type": "bool",
@@ -3029,6 +3382,16 @@
  {
   "feature": "LightLimitFix",
   "featureName": "Light Limit Fix",
+  "path": "ContactShadowMaxSteps",
+  "label": "Max Steps",
+  "type": "int",
+  "min": 1.0,
+  "max": 16.0,
+  "help": "Raymarch steps, packed toward the shaded point. A ray spends only as many steps as its length on screen allows, and above four steps rays that never approach an occluder are rejected early."
+ },
+ {
+  "feature": "LightLimitFix",
+  "featureName": "Light Limit Fix",
   "path": "ContactShadowMaxDistance",
   "label": "Max Distance",
   "type": "float",
@@ -3125,6 +3488,14 @@
  {
   "feature": "LinearLighting",
   "featureName": "Linear Lighting",
+  "path": "enableACEScg",
+  "label": "Enable ACEScg Wide Gamut",
+  "type": "bool",
+  "help": "Render in ACEScg color space for wider gamut and more accurate lighting.\nRequires Linear Lighting and Post Processing enabled.\nAll sRGB-gamut textures and colors will be converted to ACEScg during shading."
+ },
+ {
+  "feature": "LinearLighting",
+  "featureName": "Linear Lighting",
   "path": "conversionSaturation",
   "label": "Conversion Saturation",
   "type": "float",
@@ -3153,6 +3524,22 @@
  {
   "feature": "NightEye",
   "featureName": "Night Eye",
+  "path": "TintColor",
+  "label": "Tint Color",
+  "type": "color",
+  "help": "Color of the Night Eye vision grade."
+ },
+ {
+  "feature": "NightEye",
+  "featureName": "Night Eye",
+  "path": "EyeshineColor",
+  "label": "Eyeshine Color",
+  "type": "color",
+  "help": "Color of the glow in creatures' and people's eyes while Night Eye is active."
+ },
+ {
+  "feature": "NightEye",
+  "featureName": "Night Eye",
   "path": "AnaglyphEnabled",
   "label": "Enable Colour Split",
   "type": "bool",
@@ -3161,10 +3548,63 @@
  {
   "feature": "NightEye",
   "featureName": "Night Eye",
+  "path": "AnaglyphLeftColor",
+  "label": "Left Channel Colour",
+  "type": "color",
+  "help": "Color of the left channel in the red and blue 3D vision mode."
+ },
+ {
+  "feature": "NightEye",
+  "featureName": "Night Eye",
+  "path": "AnaglyphRightColor",
+  "label": "Right Channel Colour",
+  "type": "color",
+  "help": "Color of the right channel in the red and blue 3D vision mode."
+ },
+ {
+  "feature": "NightEye",
+  "featureName": "Night Eye",
   "path": "AnaglyphSwap",
   "label": "Swap Channels",
   "type": "bool",
   "help": "Swaps the two colors of the color split."
+ },
+ {
+  "feature": "NightEye",
+  "featureName": "Night Eye",
+  "path": "VisionMode",
+  "label": "Vision Mode",
+  "type": "enum",
+  "options": [
+   "Off",
+   "Infrared Style",
+   "Predator"
+  ],
+  "help": "Look of Night Eye: off (plain night vision grade), infrared style, or a predator-style heat view."
+ },
+ {
+  "feature": "NightEye",
+  "featureName": "Night Eye",
+  "path": "EnemyColor",
+  "label": "Enemy Colour",
+  "type": "color",
+  "help": "Highlight color for hostile actors while Night Eye is active."
+ },
+ {
+  "feature": "NightEye",
+  "featureName": "Night Eye",
+  "path": "AllyColor",
+  "label": "Ally Colour",
+  "type": "color",
+  "help": "Highlight color for followers and allies while Night Eye is active."
+ },
+ {
+  "feature": "NightEye",
+  "featureName": "Night Eye",
+  "path": "NeutralColor",
+  "label": "Neutral Colour",
+  "type": "color",
+  "help": "Highlight color for neutral actors while Night Eye is active."
  },
  {
   "feature": "NightEye",
@@ -3185,12 +3625,110 @@
  {
   "feature": "PhysicalSky",
   "featureName": "Physical Sky",
+  "path": "octaves",
+  "label": "Octaves",
+  "type": "int",
+  "min": 1.0,
+  "max": 6.0,
+  "help": "Number of progressively finer noise layers summed together."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "persistence",
+  "label": "Detail Weight",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Weight of each finer octave relative to the previous one. Higher values keep more small-scale detail."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "exponent",
+  "label": "Response Exponent",
+  "type": "float",
+  "min": 0.1,
+  "max": 6.0,
+  "help": "Power applied to the noise. Above 1 darkens its low values; below 1 brightens them."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "contrast",
+  "label": "Contrast",
+  "type": "float",
+  "min": 0.0,
+  "max": 6.0,
+  "help": "Stretches the noise around its midpoint. Higher values push more of it toward black or white."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "bias",
+  "label": "Bias",
+  "type": "float",
+  "min": -1.0,
+  "max": 1.0,
+  "help": "Value added to the noise, shifting the whole channel brighter or darker."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "perlinMix",
+  "label": "Perlin Blend",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Blends Perlin noise into the Worley billows, filling the gaps between round cells where the Perlin noise is high."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
   "path": "warpCorrelation",
   "label": "Warp Correlation",
   "type": "float",
   "min": -1.0,
   "max": 1.0,
   "help": "Correlation between the X and Y warp noises. 0 warps the axes independently; 1 moves them together and -1 in opposite directions."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "localTexelSize",
+  "label": "Requested texel size (m)",
+  "type": "float",
+  "min": 1.0,
+  "max": 512.0,
+  "help": "World size of one texel in the cached local-cloud atlas. Smaller values keep more detail; large clouds may still be coarser because the atlas is capped at 2048 texels."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "frequency",
+  "label": "Frequency",
+  "type": "float",
+  "min": 0.0,
+  "max": 64.0,
+  "help": "How many times the noise repeats across one weather-map tile. Higher values give smaller features; whole numbers tile without seams."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "bottomTypeExponent",
+  "label": "Exponent",
+  "type": "float",
+  "min": 0.01,
+  "max": 8.0,
+  "help": "Power applied after the remap. Above 1 thins out low values for sparser, more broken features; below 1 fills them in."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "heightFromCoverage",
+  "label": "Height variation from coverage",
+  "type": "bool",
+  "help": "Drives bottom height variation from the final coverage instead of its own noise, so base height follows cloud density rather than an independent pattern."
  },
  {
   "feature": "PhysicalSky",
@@ -3215,8 +3753,48 @@
  {
   "feature": "PhysicalSky",
   "featureName": "Physical Sky",
+  "path": "procedural.parameters.localWindScale",
+  "label": "Local offset multiplier",
+  "type": "float",
+  "min": -4.0,
+  "max": 4.0,
+  "help": "How fast the overlay drifts with the weather offset relative to the generated field. 1 moves with it; 0 keeps the overlay fixed on the map."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "repetitions",
+  "label": "Tile repetitions",
+  "type": "int",
+  "min": 1.0,
+  "max": 8.0,
+  "help": "How many times the generated pattern repeats inside the noise texture. Higher values make the repetition more visible."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "lacunarity",
+  "label": "Lacunarity",
+  "type": "int",
+  "min": 1.0,
+  "max": 4.0,
+  "help": "Frequency multiplier between octaves. 2 doubles the detail with each octave."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "responseExponent",
+  "label": "Response exponent",
+  "type": "float",
+  "min": 0.1,
+  "max": 8.0,
+  "help": "Power applied after contrast. Above 1 darkens the low values for sparser peaks; below 1 brightens them."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
   "path": "enabled",
-  "label": "Enable middle clouds",
+  "label": "Enable Cirrus",
   "type": "bool",
   "help": "Adds a middle cloud layer to Physical Sky."
  },
@@ -3224,21 +3802,61 @@
   "feature": "PhysicalSky",
   "featureName": "Physical Sky",
   "path": "densityScale",
-  "label": "Middle cloud density",
+  "label": "Cirrus Density Scale",
   "type": "float",
   "min": 0.0,
-  "max": 0.1,
-  "help": "How thick the middle clouds are."
+  "max": 4.0,
+  "help": "Set density to zero to hide this layer in a scene. Density blends smoothly between weathers; keep the layer enabled in the global settings."
  },
  {
   "feature": "PhysicalSky",
   "featureName": "Physical Sky",
   "path": "altitude",
-  "label": "Middle cloud base",
+  "label": "Cirrus Altitude",
   "type": "float",
-  "min": 100.0,
-  "max": 16000.0,
-  "help": "Altitude of the bottom of the middle-cloud layer above the worldspace ground level."
+  "min": 1.0,
+  "max": 24000.0,
+  "help": "Height controls the cloud sheet and its atmospheric lighting. It does not extend the low-cloud ray march."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "phaseForwardG",
+  "label": "Cirrus Forward Phase G",
+  "type": "float",
+  "min": 0.0,
+  "max": 0.95,
+  "help": "Forward lobe of the cirrus phase. Higher values concentrate a brighter glow around the sun or moon when looking toward it."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "phaseBackwardG",
+  "label": "Cirrus Backward Phase G",
+  "type": "float",
+  "min": -0.95,
+  "max": 0.0,
+  "help": "Backward lobe of the cirrus phase. More negative values brighten cirrus when looking away from the sun or moon."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "cirrusLightThickness",
+  "label": "Cirrus Lighting Thickness (m)",
+  "type": "float",
+  "min": 1.0,
+  "max": 1000.0,
+  "help": "Effective geometric thickness used to estimate the sunlight path through cirrus and its attenuation, especially at grazing angles."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "uvSize",
+  "label": "Cirrus UV Size",
+  "type": "float",
+  "min": 0.1,
+  "max": 32.0,
+  "help": "Scales the cirrus weather and streak patterns together. Larger values give broader, less repetitive cirrus."
  },
  {
   "feature": "PhysicalSky",
@@ -3249,16 +3867,6 @@
   "min": 100.0,
   "max": 4000.0,
   "help": "Maximum thickness of the layer above its base. Coverage decides how much of this range each cloud fills."
- },
- {
-  "feature": "PhysicalSky",
-  "featureName": "Physical Sky",
-  "path": "uvSize",
-  "label": "Weather Size",
-  "type": "float",
-  "min": 0.1,
-  "max": 8.0,
-  "help": "Scales the middle-cloud weather pattern. At 1x it repeats every 16.384 km; larger values spread cloud masses over more of the sky."
  },
  {
   "feature": "PhysicalSky",
@@ -3393,6 +4001,56 @@
  {
   "feature": "PhysicalSky",
   "featureName": "Physical Sky",
+  "path": "scale",
+  "label": "Uniform scale",
+  "type": "float",
+  "min": 0.001,
+  "max": 100.0,
+  "help": "Scales the whole volume evenly, applied after the bounding box size."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "strength",
+  "label": "Height reveal",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Reveals the cloud from its top down along its local height. 1 shows the whole volume; lower values keep only the upper part; 0 hides it."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "density",
+  "label": "Density multiplier",
+  "type": "float",
+  "min": 0.0,
+  "max": 10.0,
+  "help": "Multiplies the volume's extinction. Higher values make the cloud more opaque and darker inside."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "loading",
+  "label": "Loading",
+  "type": "float",
+  "min": 0.0,
+  "max": 10.0,
+  "help": "Multiplies the selected type's reference dry particle number densities. 1x uses the OPAC reference mixture; 0 removes aerosols. Humidity changes particle size, not this loading. This is not AQI or PM2.5."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "humidity",
+  "label": "Humidity",
+  "type": "float",
+  "min": 0.0,
+  "max": 99.0,
+  "help": "Effective relative humidity throughout the aerosol layer. Uses OPAC hygroscopic growth data from 0 to 99% RH. Higher humidity usually increases scattering; absorption and forward scattering follow the selected mixture. Does not simulate condensation or fog droplets."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
   "path": "enableAllExteriorCells",
   "label": "Enable All Exterior Cells",
   "type": "bool",
@@ -3480,7 +4138,7 @@
   "min": 0.05,
   "max": 30.0,
   "angle": true,
-  "help": "Light color before it passes through the atmosphere (extraterrestrial radiance)."
+  "help": "Size of Masser's disc in the sky, in degrees."
  },
  {
   "feature": "PhysicalSky",
@@ -3519,7 +4177,7 @@
   "path": "halfResApShadow",
   "label": "Half Resolution Cloud Shadow",
   "type": "bool",
-  "help": "The shared atmosphere volume computes shadows per froxel. This option only affects the fallback AP shadow pass."
+  "help": "Draws cloud shadows in the air at half resolution. Faster, slightly softer."
  },
  {
   "feature": "PhysicalSky",
@@ -3535,7 +4193,7 @@
   "feature": "PhysicalSky",
   "featureName": "Physical Sky",
   "path": "aerosolLoading",
-  "label": "Particle Loading",
+  "label": "Aerosol Loading",
   "type": "float",
   "min": 0.0,
   "max": 10.0,
@@ -3545,7 +4203,7 @@
   "feature": "PhysicalSky",
   "featureName": "Physical Sky",
   "path": "aerosolHumidity",
-  "label": "Relative Humidity",
+  "label": "Aerosol Humidity",
   "type": "float",
   "min": 0.0,
   "max": 99.0,
@@ -3574,6 +4232,26 @@
  {
   "feature": "PhysicalSky",
   "featureName": "Physical Sky",
+  "path": "ozoneAltitude",
+  "label": "Mean Altitude",
+  "type": "float",
+  "min": 0.0,
+  "max": 100.0,
+  "help": "Altitude where the ozone layer is densest."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "ozoneThickness",
+  "label": "Layer Thickness",
+  "type": "float",
+  "min": 0.0,
+  "max": 50.0,
+  "help": "Total height of the ozone layer around its mean altitude. Density tapers linearly from the peak to zero at both edges."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
   "path": "enableVolumetricClouds",
   "label": "Enable Volumetric Clouds",
   "type": "bool",
@@ -3587,7 +4265,57 @@
   "type": "float",
   "min": 0.0,
   "max": 4.0,
-  "help": "How bright lightning lights the clouds and world."
+  "help": "Controls lightning, its illumination and thunder using Physical Sky weather settings, independently of vanilla weather. A nonzero value replaces vanilla flashes and thunder; zero restores them."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "lightning.rate",
+  "label": "Discharge Rate",
+  "type": "float",
+  "min": 0.0,
+  "max": 600.0,
+  "help": "Requested average discharge rate from Physical Sky weather settings. Discharges do not overlap, and preparing a new cloud source limits the actual frequency. Zero stops automatic discharges but keeps vanilla lightning suppressed while Lightning Intensity is nonzero."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "lightning.radius",
+  "label": "Luminous Cloud Radius",
+  "type": "float",
+  "min": 10.0,
+  "max": 5000.0,
+  "help": "Equivalent radius of the luminous cloud patch. A larger radius increases both its visible footprint and the area that illuminates the scene."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "lightning.cloudLuminance",
+  "label": "Peak Cloud Luminance",
+  "type": "float",
+  "min": 0.0,
+  "max": 1000000000.0,
+  "help": "Peak luminance of the glowing cloud patch during a stroke. Together with Luminous Cloud Radius it sets how much the flash lights the scene."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "lightning.channelLuminance",
+  "label": "Peak Channel Luminance",
+  "type": "float",
+  "min": 0.0,
+  "max": 1000000000.0,
+  "help": "Peak luminance of the visible lightning bolt. Together with Channel Radius it sets the bolt's brightness and its share of the scene lighting."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "lightning.channelRadius",
+  "label": "Channel Radius",
+  "type": "float",
+  "min": 0.001,
+  "max": 5.0,
+  "help": "Physical radius of the main luminous channel. Its projected area also determines its contribution to scene illumination."
  },
  {
   "feature": "PhysicalSky",
@@ -3597,7 +4325,27 @@
   "type": "int",
   "min": 1.0,
   "max": 1024.0,
-  "help": "How many times one lightning strike flickers."
+  "help": "Repeated flashes along one channel, not new lightning locations. A long discharge delays the next location even at a high discharge rate. Use New Lightning to interrupt the current discharge."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "lightning.strokeDuration",
+  "label": "Stroke Duration",
+  "type": "float",
+  "min": 1.0,
+  "max": 60000.0,
+  "help": "Full optical pulse duration: a fast rise followed by a fading tail. Peak luminance stays fixed; the light received by each frame is integrated over its duration."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "lightning.strokeInterval",
+  "label": "Stroke Interval",
+  "type": "float",
+  "min": 1.0,
+  "max": 60000.0,
+  "help": "Time between stroke starts, at least one stroke duration. Settings apply to the next discharge or replay."
  },
  {
   "feature": "PhysicalSky",
@@ -3607,7 +4355,7 @@
   "type": "float",
   "min": 0.0,
   "max": 1.0,
-  "help": "How much each repeat flicker fades. Lower fades faster."
+  "help": "Brightness retained by each successive stroke. One keeps every stroke at the configured peak."
  },
  {
   "feature": "PhysicalSky",
@@ -3617,7 +4365,7 @@
   "type": "float",
   "min": 0.0,
   "max": 100.0,
-  "help": "Percent of lightning that strikes the ground instead of staying in the clouds."
+  "help": "Attempts a ground strike against loaded terrain. If no surface is found, the discharge stays near the cloud base."
  },
  {
   "feature": "PhysicalSky",
@@ -3627,7 +4375,7 @@
   "type": "float",
   "min": 0.0,
   "max": 100.0,
-  "help": "Percent of lightning that flashes along the bottom of the clouds."
+  "help": "Chance of a discharge from the cloud base. Together with Ground Strike Chance it cannot exceed 100%; the remainder is lightning embedded in the cloud."
  },
  {
   "feature": "PhysicalSky",
@@ -3636,6 +4384,206 @@
   "label": "Use NVDF Noise for NDF Clouds",
   "type": "bool",
   "help": "Uses the detailed 3D noise for cloud shapes. Better looking, costs a little performance."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "ndfAltitudeOffset",
+  "label": "NDF Base Altitude",
+  "type": "float",
+  "min": 0.0,
+  "max": 20000.0,
+  "help": "Altitude of weather-map height 0 above the worldspace ground level. Raises or lowers the whole low-cloud deck."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "ndfAltitudeScale",
+  "label": "NDF Height Span",
+  "type": "float",
+  "min": 1.0,
+  "max": 20000.0,
+  "help": "Altitude = base altitude + NDF height * height span. Applies to both generated and imported maps."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "curvatureRadius",
+  "label": "Cloud Curvature Radius",
+  "type": "float",
+  "min": 25.0,
+  "max": 10000.0,
+  "help": "Controls how far clouds bend below the horizon. Smaller radii curve them more; NDF thickness is unaffected."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "bottomSpreadScale",
+  "label": "Bottom Spread",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Widens cloud bases by boosting thin coverage near the bottom of each cloud. 0 keeps the bases as narrow as the coverage alone gives."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "bottomSpreadHeight",
+  "label": "Bottom Spread Height",
+  "type": "float",
+  "min": 0.001,
+  "max": 1.0,
+  "help": "Fraction of the cloud's height over which Bottom Spread fades out. Small values widen only the very base."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "bottomSoftness",
+  "label": "Bottom Softness",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How gradually density builds up from the cloud base. Higher values give hazier bases; lower values give firmer, flatter ones."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "bottomSoftnessHeight",
+  "label": "Bottom Softness Height",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How far up the cloud the soft base reaches. At 1 the density ramp spans the whole cloud height; small values confine it to the bottom."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "topExpansionScale",
+  "label": "Top Expansion",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Blends cloud tops toward the expanded profile of the vertical adjustment texture, giving fuller, rounder tops. 0 uses the plain cloud-type profile."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "development",
+  "label": "Development Speed",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Controls internal low-cloud evolution. Zero freezes development while wind continues to carry the clouds."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "disturbance",
+  "label": "Disturbance Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Controls local low-cloud deformation. High and low wind differences also produce a gradual cloud lean."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "brightness",
+  "label": "Cloud Brightness",
+  "type": "float",
+  "min": 0.0,
+  "max": 4.0,
+  "help": "Artistic multiplier on all light the clouds scatter: sunlight, multiple scattering and ambient. 1 keeps the physically based result; opacity is unchanged."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "sunExtinction",
+  "label": "Directional Extinction Scale",
+  "type": "float",
+  "min": 0.0,
+  "max": 4.0,
+  "help": "Scales directional-light attenuation for single and multiple scattering, and cloud shadows. A value of one uses the medium extinction. Ambient transport uses the unscaled medium optical depth."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "viewExtinction",
+  "label": "Low Cloud View Extinction Scale",
+  "type": "float",
+  "min": 0.0,
+  "max": 4.0,
+  "help": "Scales low-cloud opacity along the viewing ray and the corresponding scattering integral. A value of one uses the medium extinction. Light-path attenuation and cirrus are independent of this control."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "dropletDiameter",
+  "label": "Mean Water Droplet Diameter",
+  "type": "float",
+  "min": 5.0,
+  "max": 50.0,
+  "help": "Mean water-droplet diameter in micrometers for the normalized HG-Draine Mie approximation. Larger droplets concentrate the forward peak into a narrower angle. The fitted range is 5 to 50 micrometers. The phase determines direct angular scattering and the multiple-scattering transport coefficient."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "msStrength",
+  "label": "Multiple Scattering Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "Scales local multiple scattering. One uses the finite-cloud energy calibration. Zero shows single scattering and ambient illumination."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "msBoundaryWidth",
+  "label": "Multiple Scattering Boundary Width",
+  "type": "float",
+  "min": 1.0,
+  "max": 200.0,
+  "help": "Width of the local cloud boundary profile in meters, limited to one quarter of the cloud thickness. Controls density-dependent energy retention and dark edges. Energy calibration accounts for absorption and escape."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "msAlbedo",
+  "label": "Low Cloud Single Scattering Albedo",
+  "type": "float",
+  "min": 0.0,
+  "max": 0.9999,
+  "help": "Fraction of extinction caused by scattering rather than absorption. Applies to low-cloud single scattering, multiple scattering and ambient illumination. Values near one describe weakly absorbing water droplets."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "ambientStrength",
+  "label": "Ambient Response Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 8.0,
+  "help": "Sky and ground radiance propagate through a directional cloud volume. Scattering follows droplet size and albedo; cloud density controls occlusion. Ground radiance comes from the reflection cubemap bottom face, with atmospheric transport and a directional ambient fallback. Strength 1 uses the medium response. The light field updates progressively. Cirrus uses its thin-layer response."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "scatterDensityThreshold",
+  "label": "Scattering Density Threshold",
+  "type": "float",
+  "min": 0.001,
+  "max": 1.0,
+  "help": "Clouds thinner than this get less sunlight scattering, which softens their wispy edges."
+ },
+ {
+  "feature": "PhysicalSky",
+  "featureName": "Physical Sky",
+  "path": "scatterDensityPower",
+  "label": "Scattering Density Power",
+  "type": "float",
+  "min": 0.01,
+  "max": 4.0,
+  "help": "How strongly thin cloud edges are dimmed below the threshold. Higher dims them more."
  },
  {
   "feature": "PhysicalSky",
@@ -3766,12 +4714,1353 @@
   "help": "Skips cloud shape and detail noise for performance. Clouds look smoother."
  },
  {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Border.settings.BorderColor",
+  "label": "Border Color",
+  "type": "color",
+  "help": "The color of the border."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Border.settings.DepthThreshold",
+  "label": "Depth Threshold",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "The depth threshold for the border effect."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "COD Bloom.settings.Threshold",
+  "label": "Threshold",
+  "type": "float",
+  "min": -7.0,
+  "max": 23.0,
+  "help": "Scene luminance threshold before exposure, using the Physical Sky / Linear Lighting unit scale. EV100 = log2(luminance in cd/m2) + 3 (K = 12.5); 0 EV100 = 0.125 cd/m2."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "COD Bloom.settings.UpsampleRadius",
+  "label": "Upsampling Radius",
+  "type": "float",
+  "min": 1.0,
+  "max": 5.0,
+  "help": "A greater radius makes the bloom slightly blurrier."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "COD Bloom.settings.BlendFactor",
+  "label": "Mix",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How much bloom is blended over the image."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Camera.settings.LensDistortion",
+  "label": "Lens distortion",
+  "type": "float",
+  "min": -0.5,
+  "max": 0.5,
+  "help": "Positive values create barrel distortion; negative values create pincushion distortion. The mapping crops inward to avoid clamped edges."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Camera.settings.AberrationFalloff",
+  "label": "Aberration falloff",
+  "type": "float",
+  "min": 1.0,
+  "max": 8.0,
+  "help": "Higher values keep color fringing out of the center and concentrate it toward the frame edges."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Camera.settings.BlurRadius",
+  "label": "Disk radius",
+  "type": "float",
+  "min": 0.0,
+  "max": 50.0,
+  "help": "Maximum lens-softness radius at 720p. It scales with output height and is independent of depth of field."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Camera.settings.BlurStrength",
+  "label": "Softness strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How soft the camera image is, like a slightly diffused lens. 0 is sharp."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Camera.settings.BlurFalloff",
+  "label": "Softness falloff",
+  "type": "float",
+  "min": 1.0,
+  "max": 16.0,
+  "help": "Higher values preserve a larger sharp center and restrict softness to the periphery."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Camera.settings.GrainIntensity",
+  "label": "Film grain",
+  "type": "float",
+  "min": 0.0,
+  "max": 0.5,
+  "help": "Animated luminance-dependent grain, suppressed in the deepest shadows and brightest highlights."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Camera.settings.GrainSize",
+  "label": "Grain size",
+  "type": "float",
+  "min": 0.5,
+  "max": 4.0,
+  "help": "Size of the film grain specks. Larger is coarser."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Camera.settings.GrainColor",
+  "label": "Color grain",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Blends monochrome film grain with independent color-channel noise."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Color Grading and Tone Mapping.settings.inOutGamma.z",
+  "label": "Input Gamma",
+  "type": "float",
+  "min": 0.0,
+  "max": 3.0,
+  "help": "Gamma applied before color grading. 1 leaves the image unchanged."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Color Grading and Tone Mapping.settings.inOutGamma.w",
+  "label": "Output Gamma",
+  "type": "float",
+  "min": 0.0,
+  "max": 3.0,
+  "help": "Gamma applied after color grading. 1 leaves the image unchanged."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Color Grading and Tone Mapping.settings.exposureTemperatureTint.y",
+  "label": "Temperature",
+  "type": "float",
+  "min": 10.0,
+  "max": 150.0,
+  "help": "White balance temperature. Lower is cooler and bluer, higher is warmer and more orange."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Color Grading and Tone Mapping.settings.exposureTemperatureTint.z",
+  "label": "Z",
+  "type": "float",
+  "min": -1.0,
+  "max": 1.0,
+  "help": "White balance tint between green and magenta. 0 is neutral."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Color Grading and Tone Mapping.settings.oklchSaturation.x",
+  "label": "Saturation",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "Overall color strength. 1 is unchanged, 0 is black and white."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Color Grading and Tone Mapping.settings.oklchSaturation.y",
+  "label": "Vibrance",
+  "type": "float",
+  "min": 0.0,
+  "max": 3.0,
+  "help": "Boosts muted colors more than already strong ones. 1 is unchanged."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Color Grading and Tone Mapping.settings.oklchSaturation.z",
+  "label": "Hue Shift",
+  "type": "float",
+  "min": -1.0,
+  "max": 1.0,
+  "help": "Rotates every hue around the color wheel. 0 is unchanged."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Color Grading and Tone Mapping.settings.enableTonemap",
+  "label": "Enable Tonemapping",
+  "type": "bool",
+  "help": "Maps bright HDR light down to what the screen can show, keeping highlights from clipping to white."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Color Grading and Tone Mapping.settings.useOpenDrt",
+  "label": "Use OpenDRT",
+  "type": "bool",
+  "help": "Uses the OpenDRT tone mapper, which keeps bright colors natural as they approach white."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Color Grading and Tone Mapping.settings.enableAutoHDR",
+  "label": "Enable AutoHDR",
+  "type": "bool",
+  "help": "This tonemapper outputs SDR (0-1). AutoHDR expands highlights toward your HDR peak brightness. Disable if you prefer a strictly SDR look on an HDR display."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Color Grading and Tone Mapping.settings.gameFadeBlend",
+  "label": "Fade Blend",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How much of the game's own screen fades (to black or white) are kept. 1 keeps them fully."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Color Grading and Tone Mapping.settings.gameTintBlend",
+  "label": "Tint Blend",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How much of the game's own screen tints (from weather and effects) are kept. 1 keeps them fully."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Color Grading and Tone Mapping.settings.skipLDR",
+  "label": "Skip LDR Color Grading",
+  "type": "bool",
+  "help": "Skip color grading after tonemapping. This includes Lift Gamma Gain. Will be automatically skipped with HDR on."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Color Grading and Tone Mapping.settings.skipLUT",
+  "label": "Skip LUT (Direct Color Grading)",
+  "type": "bool",
+  "help": "Skip baking color grading into a LUT and apply it directly per-pixel. More accurate but slower."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Color Grading and Tone Mapping.settings.useLog",
+  "label": "Convert Linear to Log Before HDR Color Grading",
+  "type": "bool",
+  "help": "Converts the image to a film log curve before HDR grading, as cinema color grading does."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Color Grading and Tone Mapping.settings.logType",
+  "label": "Log Type",
+  "type": "enum",
+  "options": [
+   "ACEScct",
+   "ARRILogC4",
+   "SonySLog3"
+  ],
+  "help": "Which camera log curve to grade in."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Color Grading and Tone Mapping.settings.processColorSpace",
+  "label": "Working Color Space",
+  "type": "enum",
+  "options": [
+   "sRGB",
+   "ACEScg",
+   "BT2020"
+  ],
+  "help": "Output switches automatically: SDR -> sRGB, HDR -> BT2020."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Depth of Field.settings.AutoFocus",
+  "label": "Auto Focus",
+  "type": "bool",
+  "help": "Focus on whatever is under the focus point. When off, Manual Focus sets the distance."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Depth of Field.settings.targetFocus",
+  "label": "Target Focus",
+  "type": "bool",
+  "help": "Focus on the dialogue speaker or True Directional Movement lock-on target, using its own focal length."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Depth of Field.settings.targetFocusFocalLength",
+  "label": "Target Focus Focal Length",
+  "type": "float",
+  "min": 1.0,
+  "max": 300.0,
+  "help": "Lens focal length for depth of field, in millimetres. Longer lenses blur the background more."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Depth of Field.settings.consoleSelection",
+  "label": "Console Selection",
+  "type": "bool",
+  "help": "With Target Focus, also focus on the reference selected in the console."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Depth of Field.settings.FarPlaneMaxBlur",
+  "label": "Far Plane Max Blur",
+  "type": "float",
+  "min": 0.0,
+  "max": 8.0,
+  "help": "Most blur allowed behind the focus point."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Depth of Field.settings.NearPlaneMaxBlur",
+  "label": "Near Plane Max Blur",
+  "type": "float",
+  "min": 0.0,
+  "max": 4.0,
+  "help": "Most blur allowed in front of the focus point."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Depth of Field.settings.MaxFarCoCRadius",
+  "label": "Max Far Blur Radius",
+  "type": "float",
+  "min": 0.001,
+  "max": 0.1,
+  "help": "Upper bound of the far field blur disc radius, as a fraction of the screen width. Caps how expensive/undersampled the gather can get."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Depth of Field.settings.MaxNearCoCRadius",
+  "label": "Max Near Blur Radius",
+  "type": "float",
+  "min": 0.001,
+  "max": 0.1,
+  "help": "Upper bound of the near field blur disc radius, as a fraction of the screen width."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Depth of Field.settings.NearFarDistanceCompensation",
+  "label": "Near-Far Plane Distance Compensation",
+  "type": "float",
+  "min": 1.0,
+  "max": 5.0,
+  "help": "Balances near and far blur so close objects don't blur too much compared with distant ones."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Depth of Field.settings.PostBlurSmoothing",
+  "label": "Post Blur Smoothing",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "Smooths the blurred areas to hide noise. Higher is smoother."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Depth of Field.settings.HighlightBoost",
+  "label": "Highlight Boost",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Makes bright spots in the blur bloom into round bokeh discs."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Depth of Field.settings.BokehBusyFactor",
+  "label": "Bokeh Busy Factor",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How busy and textured the bokeh discs look. 0 is clean, 1 is busy like older lenses."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Depth of Field.settings.PetzvalStrength",
+  "label": "Petzval Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "Stretches out-of-focus highlights toward the frame edges, like the swirly bokeh of vintage lenses."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Depth of Field.settings.BlurQuality",
+  "label": "Compatibility Blur Quality",
+  "type": "float",
+  "min": 2.0,
+  "max": 30.0,
+  "help": "Samples used by the compatibility blur. Higher is smoother and costs more."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Histogram Auto Exposure.settings.ExposureCompensation",
+  "label": "Exposure Compensation",
+  "type": "float",
+  "min": -5.0,
+  "max": 5.0,
+  "help": "Applying additional exposure adjustment to the image."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Histogram Auto Exposure.settings.AdaptSpeed",
+  "label": "Adaptation Speed",
+  "type": "float",
+  "min": 0.1,
+  "max": 5.0,
+  "help": "Specifies the proportion of the area [width, height] that auto exposure will adapt to."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Histogram Auto Exposure.settings.PurkinjeStrength",
+  "label": "Max Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 5.0,
+  "help": "In the dark the eye sees blues more than reds. This sets the strongest blue shift at night."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Histogram Auto Exposure.settings.PurkinjeStartEV",
+  "label": "Fade In EV100",
+  "type": "float",
+  "min": -10.0,
+  "max": 3.0,
+  "help": "The Purkinje effect will start to take place when the average scene luminance falls lower than this."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Histogram Auto Exposure.settings.PurkinjeMaxEV",
+  "label": "Max Effect EV100",
+  "type": "float",
+  "min": -7.0,
+  "max": 3.0,
+  "help": "From this point onward, the Purkinje effect remains the greatest."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Lens Flare.settings.Intensity",
+  "label": "Intensity",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Master intensity for the entire lens flare effect"
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Lens Flare.settings.Tint",
+  "label": "Tint",
+  "type": "color",
+  "help": "Radial color gradient applied to the flare effect"
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Lens Flare.settings.ThresholdEV",
+  "label": "Threshold EV",
+  "type": "float",
+  "min": -7.0,
+  "max": 23.0,
+  "help": "Only light brighter than this makes lens flares. Lower makes more things flare."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Lens Flare.settings.ThresholdRange",
+  "label": "Threshold Range",
+  "type": "float",
+  "min": 0.01,
+  "max": 5.0,
+  "help": "Fade range for the threshold cutoff"
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Lens Flare.settings.KernelScale",
+  "label": "Kernel Scale",
+  "type": "float",
+  "min": 0.01,
+  "max": 0.5,
+  "help": "Base size of the bokeh kernel relative to FFT resolution. "
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Lens Flare.settings.GhostStrength",
+  "label": "Ghost Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Brightness of the ghost reflections strung across the screen from a bright light."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Lens Flare.settings.GhostChromaShift",
+  "label": "Ghost Chroma Shift",
+  "type": "float",
+  "min": 0.0,
+  "max": 0.1,
+  "help": "Color fringing on the ghost reflections."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Lens Flare.settings.GLocalMask",
+  "label": "Non-intrusive Ghosts",
+  "type": "bool",
+  "help": "Only apply ghost flaring when looking directly at light sources"
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Lens Flare.settings.HaloStrength",
+  "label": "Halo Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Brightness of the ring around bright lights."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Lens Flare.settings.HaloRadius",
+  "label": "Halo Radius",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Size of the ring around bright lights."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Lens Flare.settings.HaloWidth",
+  "label": "Halo Width",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Thickness of the ring around bright lights."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Lens Flare.settings.HaloChromaShift",
+  "label": "Halo Chroma Shift",
+  "type": "float",
+  "min": 0.0,
+  "max": 0.1,
+  "help": "Stage Overrides"
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Local Exposure.settings.Exposure",
+  "label": "Exposure",
+  "type": "float",
+  "min": 0.0,
+  "max": 4.0,
+  "help": "Manual brightness normalization used when Histogram Auto Exposure is disabled. Higher values make the scene behave brighter."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Local Exposure.settings.Strength",
+  "label": "Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Blends the local adjustment with the globally exposed image."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Local Exposure.settings.HighlightContrast",
+  "label": "Highlight Contrast",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Controls base-layer contrast above middle grey. Lower values recover more highlight range."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Local Exposure.settings.ShadowContrast",
+  "label": "Shadow Contrast",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Controls base-layer contrast below middle grey. Lower values lift shadows more strongly."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Local Exposure.settings.DetailStrength",
+  "label": "Detail Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "Preserves or boosts fine luminance detail separated from the base layer. 1.0 keeps the original detail contrast."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Local Exposure.settings.BaseBlend",
+  "label": "Soft Base Blend",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Blends the edge-aware base with a broad smooth base. Higher values reduce halos and keep large highlights natural."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Local Exposure.settings.BlurredLuminanceKernelSize",
+  "label": "Blurred Luminance Kernel Size",
+  "type": "float",
+  "min": 0.0,
+  "max": 100.0,
+  "help": "Sets the broad luminance blur diameter as a percentage of screen width."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Local Exposure.settings.MiddleGreyBias",
+  "label": "Middle Grey Bias",
+  "type": "float",
+  "min": -4.0,
+  "max": 4.0,
+  "help": "Moves the tonal pivot used to separate highlight and shadow adjustments."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Local Exposure.settings.HighlightThreshold",
+  "label": "Highlight Threshold",
+  "type": "float",
+  "min": 0.0,
+  "max": 4.0,
+  "help": "Protects tones near middle grey before highlight compression begins."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Local Exposure.settings.HighlightThresholdStrength",
+  "label": "Highlight Threshold Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Protects tones near middle grey before highlight compression begins."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Local Exposure.settings.ShadowThreshold",
+  "label": "Shadow Threshold",
+  "type": "float",
+  "min": 0.0,
+  "max": 4.0,
+  "help": "Protects tones near middle grey before shadow lifting begins."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Local Exposure.settings.ShadowThresholdStrength",
+  "label": "Shadow Threshold Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Protects tones near middle grey before shadow lifting begins."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Motion Blur.settings.ScalePreset",
+  "label": "Motion Length",
+  "type": "enum",
+  "options": [
+   "Very Short",
+   "Short",
+   "Medium",
+   "Long",
+   "Very Long"
+  ],
+  "help": "How long the motion blur streaks are."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Motion Blur.settings.SampleCount",
+  "label": "Samples",
+  "type": "int",
+  "min": 8.0,
+  "max": 16.0,
+  "help": "Sample count is doubled internally for smoother results. More samples = better quality but slower performance"
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.ThresholdEV",
+  "label": "Threshold EV",
+  "type": "float",
+  "min": -7.0,
+  "max": 23.0,
+  "help": "Threshold applied separately to each RGB channel before exposure. EV100 denotes equivalent neutral luminance on the Physical Sky / Linear Lighting scale: 0 EV100 = RGB 0.125 = 0.125 cd/m2 for neutral gray (K = 12.5). Colored pixels are not thresholded by luminance."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.Intensity",
+  "label": "Intensity",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "Overall glare intensity."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.AdaptSpeed",
+  "label": "Adapt Speed",
+  "type": "float",
+  "min": 0.5,
+  "max": 10.0,
+  "help": "How fast the glare adapts to brightness changes."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.ApertureMode",
+  "label": "Aperture Mode",
+  "type": "enum",
+  "options": [
+   "Lens (N-polygon)",
+   "Pupil (Circle)"
+  ],
+  "help": "Lens: camera lens polygon starburst. Pupil: circular human eye aperture."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.SphericalAberration",
+  "label": "Spherical Aberration",
+  "type": "float",
+  "min": 0.0,
+  "max": 100.0,
+  "help": "Seidel spherical aberration (r^4 wavefront error). "
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.DustCount",
+  "label": "Dust Count",
+  "type": "int",
+  "min": 0.0,
+  "max": 500.0,
+  "help": "Dust particles on lens element surfaces. Produces scattered haze via Babinet's principle."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.DustSize",
+  "label": "Dust Size",
+  "type": "float",
+  "min": 0.5,
+  "max": 5.0,
+  "help": "Radius of each dust particle in pixels."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.BladeRoughnessAmp",
+  "label": "Blade Roughness",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "Micro-serrations on aperture blade edges (manufacturing imperfections). Makes star spikes slightly fuzzy/irregular. 0 = perfect edges."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.BladeRoughnessFreq",
+  "label": "Roughness Frequency",
+  "type": "int",
+  "min": 5.0,
+  "max": 100.0,
+  "help": "Number of bumps per blade edge. Higher = finer serrations."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.ScratchCount",
+  "label": "Scratch Count",
+  "type": "int",
+  "min": 0.0,
+  "max": 20.0,
+  "help": "Linear scratches on lens element surfaces. Each scratch produces a perpendicular streak in the glare."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.ScratchOpacity",
+  "label": "Scratch Opacity",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How opaque each scratch is. Higher = more visible streaks."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.ScratchLength",
+  "label": "Scratch Length",
+  "type": "float",
+  "min": 0.2,
+  "max": 1.5,
+  "help": "Length of scratches relative to aperture size."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.ScratchWidth",
+  "label": "Scratch Width",
+  "type": "float",
+  "min": 0.5,
+  "max": 4.0,
+  "help": "Pixel width of each scratch."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.ScatterStrength",
+  "label": "Scatter Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Opacity of scatter particles in pupil mode (paper section 2.4). 0 = transparent (no scatter), 1 = fully opaque."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.ParticleCount",
+  "label": "Particle Count",
+  "type": "int",
+  "min": 0.0,
+  "max": 1000.0,
+  "help": "Number of scatter particles in lens/vitreous (Ritschel: 750). Produces ciliary corona needle pattern via Babinet's principle."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.ParticleSize",
+  "label": "Particle Size",
+  "type": "float",
+  "min": 0.5,
+  "max": 5.0,
+  "help": "Radius of each particle in pixels."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.GratingCount",
+  "label": "Grating Count",
+  "type": "int",
+  "min": 0.0,
+  "max": 400.0,
+  "help": "Number of radial lens gratings (paper section 2.4: Ritschel uses 200). Produces lenticular halo via edge diffraction."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.GratingStrength",
+  "label": "Grating Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Opacity of lens gratings. Higher = stronger lenticular halo."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.TearFilmStrength",
+  "label": "Tear Film Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Simulates tear film irregularities on the cornea surface. Produces flickering, sharp, irregular star spikes. 0 = disabled (static PSF)."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.TearFilmSpeed",
+  "label": "Tear Film Speed",
+  "type": "float",
+  "min": 0.1,
+  "max": 8.0,
+  "help": "How fast the tear film fluctuates (blink refresh rate ~0.3Hz, breakup ~2-5Hz)."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.TearFilmComplexity",
+  "label": "Tear Film Complexity",
+  "type": "int",
+  "min": 3.0,
+  "max": 16.0,
+  "help": "Number of angular harmonics. More = more spikes, finer detail."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.SutureBranches",
+  "label": "Suture Branches",
+  "type": "int",
+  "min": 0.0,
+  "max": 8.0,
+  "help": "Lens suture lines: Y-shaped junctions where lens fiber cells meet. "
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.SutureStrength",
+  "label": "Suture Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Opacity of suture lines. Higher = stronger star spikes."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.SutureWidth",
+  "label": "Suture Width",
+  "type": "float",
+  "min": 0.5,
+  "max": 5.0,
+  "help": "Pixel width of each suture line. Thinner = sharper spikes."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.StarburstCount",
+  "label": "Starburst Spikes",
+  "type": "int",
+  "min": 0.0,
+  "max": 128.0,
+  "help": "Lens fiber radial phase grating. Creates many thin, sharp radial star spikes. "
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.StarburstStrength",
+  "label": "Starburst Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "Phase shift strength per fiber. Higher = brighter spikes."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.StarburstIrregularity",
+  "label": "Starburst Irregularity",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Random variation in fiber spacing and strength. "
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.EnableEyelashes",
+  "label": "Enable Eyelashes",
+  "type": "bool",
+  "help": "Simulate eyelash occlusion for streak effects (paper section 3.1)."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.EyelashCount",
+  "label": "Eyelash Count",
+  "type": "int",
+  "min": 5.0,
+  "max": 80.0,
+  "help": "Total number of eyelash hairs (upper + lower)."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.EyelashLength",
+  "label": "Eyelash Length",
+  "type": "float",
+  "min": 0.1,
+  "max": 0.8,
+  "help": "Length of eyelashes relative to aperture radius."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.EyelashCurvature",
+  "label": "Eyelash Curvature",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Streak curvature via UV bending (paper fig 3.7: sin(x) vertical offset)."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.FresnelExponent",
+  "label": "Fresnel Exponent",
+  "type": "float",
+  "min": 0.0,
+  "max": 80.0,
+  "help": "Fresnel phase at aperture edge (radians). Paper eq 2.12: e^(i*pi/(lambda*z) * r^2). Higher = more Fresnel rings. 0 = pure Fraunhofer (no rings)."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.ChromaticSpread",
+  "label": "Chromatic Spread",
+  "type": "float",
+  "min": 0.0,
+  "max": 3.0,
+  "help": "Multiplier on wavelength-dependent UV scaling (paper section 2.3: lambda/575nm). 1.0 = physically correct. Higher = more rainbow spread. 0 = monochrome."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.KernelScale",
+  "label": "Kernel Scale",
+  "type": "float",
+  "min": 0.01,
+  "max": 1.0,
+  "help": "Scale of the glare kernel size on screen. "
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.PaddingRatio",
+  "label": "Padding Ratio",
+  "type": "float",
+  "min": 0.0,
+  "max": 0.25,
+  "help": "Zero-padding per side to prevent FFT wrap-around. "
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.PSFSharpness",
+  "label": "PSF Sharpness",
+  "type": "float",
+  "min": 0.2,
+  "max": 1.0,
+  "help": "Dynamic range compression exponent (paper Table 3.9: 0.45). "
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Glare.settings.PSFNoiseFloor",
+  "label": "PSF Noise Floor",
+  "type": "float",
+  "min": 0.0,
+  "max": 0.01,
+  "help": "Threshold to remove low-level FFT noise from the PSF. "
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Lens.settings.LensPreset",
+  "label": "Lens Preset",
+  "type": "enum",
+  "options": [
+   "ARRI / Zeiss Master Prime 50 mm T1.3",
+   "Sigma 50 mm F1.4 DG HSM Art",
+   "Canon RF 85 mm F1.2 L USM",
+   "Leica Summilux-M 35 mm F1.4 Aspherical",
+   "Sony / Zeiss Planar T* FE 50 mm F1.4 ZA",
+   "Canon RF 24-70 mm F2.8"
+  ],
+  "help": "Real lens design to simulate: its flares, bokeh shape and edge falloff."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Lens.settings.ImageEffects",
+  "label": "Lens Distortion, Vignetting and Color",
+  "type": "bool",
+  "help": "Adds lens distortion, darkened corners and color fringing. Scene framing stays fixed; depth of field is unchanged."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Lens.settings.Diffraction",
+  "label": "Diffraction Starburst",
+  "type": "bool",
+  "help": "Adds starbursts around bright lights. Aperture shape controls the rays; higher F-Numbers make the pattern larger and fainter."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Lens.settings.StarburstSize",
+  "label": "Starburst Size",
+  "type": "float",
+  "min": 0.1,
+  "max": 32.0,
+  "help": "Controls how far the starburst extends. Larger values spread the same light over a wider area."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Lens.settings.StarburstIntensity",
+  "label": "Starburst Intensity",
+  "type": "float",
+  "min": 0.0,
+  "max": 64.0,
+  "help": "Controls starburst brightness independently of ghosts. Set to zero to remove the starburst."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Lens.settings.DirtOpacity",
+  "label": "Dirt Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Makes dust and scratch diffraction more visible. Zero produces a clean starburst."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Lens.settings.DirtDensity",
+  "label": "Dirt Density",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "Higher values add more dust and scratches, creating denser fine rays and colored speckles."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Lens.settings.DirtSize",
+  "label": "Dirt Size",
+  "type": "float",
+  "min": 0.25,
+  "max": 3.0,
+  "help": "Changes dust particle size and scratch thickness, altering the spread and texture of the scattered light."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Lens.settings.ScratchLength",
+  "label": "Scratch Length",
+  "type": "float",
+  "min": 0.25,
+  "max": 2.0,
+  "help": "Longer scratches produce narrower streaks; shorter scratches spread their light more broadly."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Lens.settings.ScratchSpread",
+  "label": "Scratch Orientation Spread",
+  "type": "float",
+  "min": 0.0,
+  "max": 180.0,
+  "help": "Low values group scratch streaks around a shared direction. 180 degrees spreads them in all directions. Aperture Rotation turns the shared direction."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Lens.settings.SurfaceScatter",
+  "label": "Ghost Texture Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Adds irregular fine detail inside ghosts. Higher values make the texture more visible."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Lens.settings.GhostDiffraction",
+  "label": "Ghost Edge Diffraction",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Adds colored fringes and fine ripples to ghost edges. Larger light sources produce smoother patterns. Zero gives clean geometric edges."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Lens.settings.AlignmentVariation",
+  "label": "Ghost Asymmetry",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Offsets individual ghosts for a less symmetrical arrangement. Zero restores a centered arrangement."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Lens.settings.ZoomPosition",
+  "label": "Zoom Position (Wide to Tele)",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Changes the lens flare appearance from wide-angle to telephoto. Scene framing stays fixed."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Lens.settings.Intensity",
+  "label": "Ghost Intensity",
+  "type": "float",
+  "min": 0.0,
+  "max": 64.0,
+  "help": "Controls ghost brightness independently of the starburst."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Lens.settings.ThresholdEV",
+  "label": "Threshold (EV above middle gray)",
+  "type": "float",
+  "min": -7.0,
+  "max": 23.0,
+  "help": "Minimum highlight brightness relative to scene exposure. Raise it to restrict the effect to brighter lights; lower it to include more highlights."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Lens.settings.ApertureRotation",
+  "label": "Aperture Rotation",
+  "type": "float",
+  "min": -180.0,
+  "max": 180.0,
+  "help": "Rotates the aperture blades, which turns the shape of bokeh and starbursts."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Physical Lens.settings.Coating",
+  "label": "Coating Coverage",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Adjusts how strongly lens coatings affect ghost brightness and color."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Vignette.settings.Anamorphism",
+  "label": "Anamorphic Squeeze",
+  "type": "float",
+  "min": 0.1,
+  "max": 1.0,
+  "help": "How flat the vignette looks, simulating anamorphic lens."
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "Vignette.settings.Power",
+  "label": "Power",
+  "type": "float",
+  "min": 0.0,
+  "max": 4.0,
+  "help": "The natural vignetting of a camera follows the fourth law, where the vignette is proportional to the fourth power of the incident angle. "
+ },
+ {
+  "feature": "PostProcessing",
+  "featureName": "Post Processing",
+  "path": "settings.Enabled",
+  "label": "",
+  "type": "bool",
+  "help": "Edit settings for this feature."
+ },
+ {
   "feature": "ProceduralAurora",
   "featureName": "Procedural Aurora",
   "path": "Enabled",
   "label": "Enabled",
   "type": "bool",
   "help": "Draws moving northern lights on clear northern nights."
+ },
+ {
+  "feature": "ProceduralAurora",
+  "featureName": "Procedural Aurora",
+  "path": "CrownColor",
+  "label": "Top",
+  "type": "color",
+  "help": "Color of the top of the aurora curtain."
+ },
+ {
+  "feature": "ProceduralAurora",
+  "featureName": "Procedural Aurora",
+  "path": "BodyColor",
+  "label": "Middle",
+  "type": "color",
+  "help": "Color of the middle of the aurora curtain."
+ },
+ {
+  "feature": "ProceduralAurora",
+  "featureName": "Procedural Aurora",
+  "path": "FringeColor",
+  "label": "Lower Edge",
+  "type": "color",
+  "help": "Changing a color switches to a custom preset."
  },
  {
   "feature": "ProceduralAurora",
@@ -4000,6 +6289,14 @@
  {
   "feature": "ProceduralLightning",
   "featureName": "Procedural Lightning",
+  "path": "Color",
+  "label": "Bolt Color",
+  "type": "color",
+  "help": "Color of the lightning bolts."
+ },
+ {
+  "feature": "ProceduralLightning",
+  "featureName": "Procedural Lightning",
   "path": "MinDistance",
   "label": "Min Distance",
   "type": "float",
@@ -4068,6 +6365,34 @@
   "help": "Higher values make forks rarer and shorter further down the bolt."
  },
  {
+  "feature": "ProceduralLightning",
+  "featureName": "Procedural Lightning",
+  "path": "MaxDepth",
+  "label": "Detail",
+  "type": "int",
+  "min": 4.0,
+  "max": 12.0,
+  "help": "How many times each bolt branches and splits. Higher looks more detailed and costs more."
+ },
+ {
+  "feature": "ProceduralLightning",
+  "featureName": "Procedural Lightning",
+  "path": "MaxBranchDepth",
+  "label": "Fork Levels",
+  "type": "int",
+  "min": 0.0,
+  "max": 5.0,
+  "help": "Fires a bolt now, in any weather. Outdoors only."
+ },
+ {
+  "feature": "ProceduralSun",
+  "featureName": "Procedural Sun",
+  "path": "enabled",
+  "label": "Enabled",
+  "type": "bool",
+  "help": "Turns the procedural sun disc on or off."
+ },
+ {
   "feature": "ProceduralSun",
   "featureName": "Procedural Sun",
   "path": "sunDiskAngularRadius",
@@ -4107,6 +6432,14 @@
   "min": 0.0,
   "max": 4.0,
   "help": "Additional fading of the disc and halo behind clouds. 0 preserves normal cloud blending; higher values hide the sun more strongly. Clear sky is unchanged."
+ },
+ {
+  "feature": "ProceduralSun",
+  "featureName": "Procedural Sun",
+  "path": "haloEnabled",
+  "label": "Enable Halo",
+  "type": "bool",
+  "help": "Adds a soft glow around the sun."
  },
  {
   "feature": "ProceduralSun",
@@ -4344,6 +6677,26 @@
  {
   "feature": "ScreenSpaceGI",
   "featureName": "Screen Space GI",
+  "path": "NumSlices",
+  "label": "Slices",
+  "type": "int",
+  "min": 1.0,
+  "max": 10.0,
+  "help": "How many directions do the samples take.\nControls noise."
+ },
+ {
+  "feature": "ScreenSpaceGI",
+  "featureName": "Screen Space GI",
+  "path": "NumSteps",
+  "label": "Steps Per Slice",
+  "type": "int",
+  "min": 1.0,
+  "max": 20.0,
+  "help": "How many samples does it take in one direction.\nControls accuracy of lighting, and noise when effect radius is large."
+ },
+ {
+  "feature": "ScreenSpaceGI",
+  "featureName": "Screen Space GI",
   "path": "EnableAdaptiveSampling",
   "label": "Adaptive Sampling",
   "type": "bool",
@@ -4448,6 +6801,16 @@
  {
   "feature": "ScreenSpaceGI",
   "featureName": "Screen Space GI",
+  "path": "MaxAccumFrames",
+  "label": "Max Frame Accumulation",
+  "type": "int",
+  "min": 1.0,
+  "max": 64.0,
+  "help": "How many past frames to accumulate results with. Higher values are less noisy but potentially cause ghosting."
+ },
+ {
+  "feature": "ScreenSpaceGI",
+  "featureName": "Screen Space GI",
   "path": "DepthDisocclusion",
   "label": "Movement Disocclusion",
   "type": "float",
@@ -4476,12 +6839,32 @@
   "help": "Higher value makes the blur more sensitive to differences in geometry."
  },
  {
-  "feature": "ScreenSpaceGI",
-  "featureName": "Screen Space GI",
-  "path": "DebugUseUnjitteredCameraReconstruction",
-  "label": "Use Unjittered VR Camera",
+  "feature": "ScreenSpacePhysicalParticles",
+  "featureName": "Screen Space Physical Particles",
+  "path": "settings.enabled",
+  "label": "Enable wind field",
   "type": "bool",
-  "help": "May reduce jitter-induced depth swim during head movement. Compare against the default before enabling."
+  "help": "Simulates airflow from weather and gameplay forces."
+ },
+ {
+  "feature": "ScreenSpacePhysicalParticles",
+  "featureName": "Screen Space Physical Particles",
+  "path": "settings.multiplier",
+  "label": "Vanilla particle wind multiplier",
+  "type": "float",
+  "min": 0.0,
+  "max": 20.0,
+  "help": "Scales wind speed sampled by native particles. Zero disables response."
+ },
+ {
+  "feature": "ScreenSpacePhysicalParticles",
+  "featureName": "Screen Space Physical Particles",
+  "path": "settings.directionOffset",
+  "label": "Vanilla particle wind direction offset",
+  "type": "float",
+  "min": -180.0,
+  "max": 180.0,
+  "help": "Rotates sampled horizontal wind counterclockwise. Zero follows the wind field."
  },
  {
   "feature": "PhysicalAsh",
@@ -4706,12 +7089,30 @@
   "help": "How high above the player flakes start."
  },
  {
+  "feature": "PhysicalAsh",
+  "featureName": "Physical Ash",
+  "path": "maximumParticles",
+  "label": "Maximum flakes",
+  "type": "int",
+  "min": 1024.0,
+  "max": 262144.0,
+  "help": "Most ash flakes alive at once, airborne and landed."
+ },
+ {
   "feature": "PhysicalBlood",
   "featureName": "Physical Blood",
   "path": "Enabled",
   "label": "Enable physical blood",
   "type": "bool",
   "help": "Blood sprays, drips, pools and coats bodies and weapons as real particles instead of flat decals."
+ },
+ {
+  "feature": "PhysicalBlood",
+  "featureName": "Physical Blood",
+  "path": "DoNotSpawnOriginalMesh",
+  "label": "Do not spawn original mesh",
+  "type": "bool",
+  "help": "Hides the game's own blood spray meshes so only Physical Blood shows."
  },
  {
   "feature": "PhysicalBlood",
@@ -4748,26 +7149,10 @@
  {
   "feature": "PhysicalLeaves",
   "featureName": "Physical Leaves",
-  "path": "continuousFall",
-  "label": "Continuous fall (debug)",
-  "type": "bool",
-  "help": "Debug: trees shed leaves constantly. Off by default; leaves normally fall only from disturbances."
- },
- {
-  "feature": "PhysicalLeaves",
-  "featureName": "Physical Leaves",
   "path": "eventShedding",
   "label": "Event shedding",
   "type": "bool",
   "help": "Trees shed a burst of leaves when wind disturbances pass nearby or the player brushes through them."
- },
- {
-  "feature": "PhysicalLeaves",
-  "featureName": "Physical Leaves",
-  "path": "DebugWhiteQuads",
-  "label": "Render white debug quads",
-  "type": "bool",
-  "help": "Displays solid white squares for checking leaf placement."
  },
  {
   "feature": "PhysicalSnow",
@@ -4912,6 +7297,16 @@
  {
   "feature": "ScreenSpacePhysicalParticles",
   "featureName": "Screen Space Physical Particles",
+  "path": "ActorCoatingRadius",
+  "label": "Maximum radius",
+  "type": "float",
+  "min": 128.0,
+  "max": 8192.0,
+  "help": "Largest character size that snow, blood and ash coatings can cover. Raise it for very large creatures."
+ },
+ {
+  "feature": "ScreenSpacePhysicalParticles",
+  "featureName": "Screen Space Physical Particles",
   "path": "MaximumEmitterDistanceMeters",
   "label": "Maximum Emitter Distance",
   "type": "float",
@@ -4930,12 +7325,116 @@
  {
   "feature": "ScreenSpacePhysicalParticles",
   "featureName": "Screen Space Physical Particles",
+  "path": "RadialDepthResolution",
+  "label": "Radial Depth Resolution",
+  "type": "int",
+  "min": 128.0,
+  "max": 512.0,
+  "help": "Pixels per cubemap face."
+ },
+ {
+  "feature": "ScreenSpacePhysicalParticles",
+  "featureName": "Screen Space Physical Particles",
+  "path": "RadialDepthRefreshFrames",
+  "label": "Radial Depth Refresh Frames",
+  "type": "int",
+  "min": 1.0,
+  "max": 300.0,
+  "help": "Frames between radial captures."
+ },
+ {
+  "feature": "ScreenSpacePhysicalParticles",
+  "featureName": "Screen Space Physical Particles",
+  "path": "OrthographicResolution",
+  "label": "Orthographic Resolution",
+  "type": "int",
+  "min": 256.0,
+  "max": 1024.0,
+  "help": "Four world units per texel. Higher resolution increases coverage."
+ },
+ {
+  "feature": "ScreenSpacePhysicalParticles",
+  "featureName": "Screen Space Physical Particles",
+  "path": "RadialDepthRange",
+  "label": "Radial capture radius",
+  "type": "float",
+  "min": 512.0,
+  "max": 8192.0,
+  "help": "Capture radius in world units."
+ },
+ {
+  "feature": "ScreenSpacePhysicalParticles",
+  "featureName": "Screen Space Physical Particles",
   "path": "CapturePauseSpeed",
   "label": "Pause captures above speed",
   "type": "float",
   "min": 0.0,
   "max": 10000.0,
   "help": "Zero disables the speed limit. Captures resume after 0.25 seconds below it."
+ },
+ {
+  "feature": "ScreenSpaceShadows",
+  "featureName": "Screen Space Shadows",
+  "path": "EnableFoveated",
+  "label": "FOV Screen Space Shadows",
+  "type": "bool",
+  "help": "Uses the active Upscaling FOV mask for Screen Space Shadows.\nWhen enabled, full-quality SSS is computed inside the FOV mask and fades to no SSS outside it.\nThe mask center follows the active DLSS/upscaler foveation subrect.\nThe mask area, horizontal scale, and per-eye offsets are taken from Upscaling; SSS has no separate FOV size."
+ },
+ {
+  "feature": "ScreenSpaceShadows",
+  "featureName": "Screen Space Shadows",
+  "path": "Enable",
+  "label": "Enable",
+  "type": "bool",
+  "help": "Enable screen-space contact shadows from the sun/moon direction."
+ },
+ {
+  "feature": "ScreenSpaceShadows",
+  "featureName": "Screen Space Shadows",
+  "path": "SampleCount",
+  "label": "Sample Count Multiplier",
+  "type": "int",
+  "min": 1.0,
+  "max": 4.0,
+  "help": "Multiplier for shadow ray sample count. Higher values increase shadow reach at the cost of performance. Adapts to render resolution."
+ },
+ {
+  "feature": "ScreenSpaceShadows",
+  "featureName": "Screen Space Shadows",
+  "path": "SurfaceThickness",
+  "label": "Surface Thickness",
+  "type": "float",
+  "min": 0.005,
+  "max": 0.05,
+  "help": "Assumed thickness of surfaces for shadow detection. Lower values produce thinner, more precise shadows."
+ },
+ {
+  "feature": "ScreenSpaceShadows",
+  "featureName": "Screen Space Shadows",
+  "path": "BilinearThreshold",
+  "label": "Bilinear Threshold",
+  "type": "float",
+  "min": 0.02,
+  "max": 1.0,
+  "help": "Depth threshold for edge detection during bilinear interpolation. Higher values smooth more aggressively across edges."
+ },
+ {
+  "feature": "ScreenSpaceShadows",
+  "featureName": "Screen Space Shadows",
+  "path": "ShadowContrast",
+  "label": "Shadow Contrast",
+  "type": "float",
+  "min": 0.0,
+  "max": 4.0,
+  "help": "Contrast boost for the shadow transition. Higher values produce harder shadow edges."
+ },
+ {
+  "feature": "Skin",
+  "featureName": "Advanced Skin",
+  "path": "recordFingerprint",
+  "label": "Record texture version",
+  "type": "bool",
+  "help": "Record which version of this texture the material was made for"
  },
  {
   "feature": "Skin",
@@ -5212,6 +7711,19 @@
  {
   "feature": "Skylighting",
   "featureName": "Skylighting",
+  "path": "ProbeGridQuality",
+  "label": "Probe Grid",
+  "type": "enum",
+  "options": [
+   "128 x 128 x 64",
+   "192 x 192 x 96",
+   "256 x 256 x 128"
+  ],
+  "help": "Smaller grids reduce update work and memory use but lower spatial detail. Changing the grid rebuilds probe history."
+ },
+ {
+  "feature": "Skylighting",
+  "featureName": "Skylighting",
   "path": "MaxZenith",
   "label": "Max Zenith Angle",
   "type": "float",
@@ -5219,6 +7731,336 @@
   "max": 90.0,
   "angle": true,
   "help": "Smaller angles focus shadows more directly overhead. Use Rebuild Skylighting after changing this value."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "Enable",
+  "label": "Enable Snow Cover",
+  "type": "bool",
+  "help": "Enables seasonal snow, foliage tint, fire melting and Survival Mode cold. All other settings are ignored when disabled."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "EnableExpensiveFoliage",
+  "label": "Detailed foliage snow",
+  "type": "bool",
+  "help": "Uses one extra texture sample to place snow along grass and tree billboard edges."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "AffectHavok",
+  "label": "Snow on movable objects",
+  "type": "bool",
+  "help": "Includes movable clutter. World-space snow slides across tumbling objects. Actors are excluded."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "AffectFloraTint",
+  "label": "Tint harvestable plants",
+  "type": "bool",
+  "help": "Applies seasonal foliage color to flowers and other harvestable plants. Snow still applies when this is off."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "SnowHeightOffset",
+  "label": "Snow altitude offset",
+  "type": "float",
+  "min": -20000.0,
+  "max": 20000.0,
+  "help": "Raises or lowers the altitude where snow starts, in game units (70 units is 1 metre). Negative brings snow lower."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "RooftopSnow",
+  "label": "Rooftop snow",
+  "type": "float",
+  "min": 0.0,
+  "max": 20000.0,
+  "help": "Lowers the snow line on exposed roofs of buildings. Set to zero to disable."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "RooftopHeight",
+  "label": "Rooftop height",
+  "type": "float",
+  "min": 32.0,
+  "max": 1024.0,
+  "help": "How high a surface must be above the ground to count as a roof for snow."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "RooftopExposure",
+  "label": "Rooftop sky exposure",
+  "type": "float",
+  "min": 0.0,
+  "max": 0.95,
+  "help": "How open to the sky a roof must be to collect snow."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "Enabled",
+  "label": "Melt snow near fires",
+  "type": "bool",
+  "help": "Clears snow around up to eight nearby placed fires. Spells, projectiles and impacts are excluded."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "RadiusScale",
+  "label": "Fire melt radius scale",
+  "type": "float",
+  "min": 1.0,
+  "max": 16.0,
+  "help": "How far around fires snow melts away."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "Strength",
+  "label": "Fire melt strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How much snow fires melt. 1 melts it fully near the flame."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "EnableSnowCover",
+  "label": "Enable snow cover in this worldspace",
+  "type": "bool",
+  "help": "Turns snow cover on or off in the worldspace you are in."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "AffectGrassTint",
+  "label": "Seasonal grass tint",
+  "type": "bool",
+  "help": "Grass color changes with snow and season."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "AffectTreeTint",
+  "label": "Seasonal tree tint",
+  "type": "bool",
+  "help": "Tree color changes with snow and season."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "FoliageHeightOffset",
+  "label": "Foliage color altitude offset",
+  "type": "float",
+  "min": -20000.0,
+  "max": 20000.0,
+  "help": "Raises or lowers the altitude where foliage starts to change color, in game units."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "BlendSmoothness",
+  "label": "Snow transition width",
+  "type": "float",
+  "min": 1.0,
+  "max": 10000.0,
+  "help": "How gradually snow fades in between snow-free and snowy altitudes. Larger is a wider, softer transition."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "WeatherFadeStart",
+  "label": "Weather snow fade start",
+  "type": "float",
+  "min": 0.0,
+  "max": 200000.0,
+  "help": "Distance where snow from the weather starts to fade out, in game units."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "WeatherFadeEnd",
+  "label": "Weather snow fade end",
+  "type": "float",
+  "min": 1.0,
+  "max": 300000.0,
+  "help": "Distance where snow from the weather is fully faded out, in game units."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "ObjectFadeStart",
+  "label": "Object snow fade start",
+  "type": "float",
+  "min": 0.0,
+  "max": 40000.0,
+  "help": "Distance where snow on objects starts to fade, in game units."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "ObjectFadeEnd",
+  "label": "Object snow fade end",
+  "type": "float",
+  "min": 1.0,
+  "max": 40001.0,
+  "help": "Distance where snow on objects has finished fading, in game units."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "ObjectFadeAmount",
+  "label": "Object snow fade amount",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How much snow on distant objects fades. 1 fades it completely."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "mapZscale",
+  "label": "Map altitude scale",
+  "type": "float",
+  "min": 0.1,
+  "max": 1000000.0,
+  "help": "Scales altitude for the snow map. Leave it unless snow altitudes look wrong in a modded worldspace."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "MainTint",
+  "label": "Main tint",
+  "type": "color",
+  "help": "Color of the main snow material."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "AltTint",
+  "label": "Alternative tint",
+  "type": "color",
+  "help": "Color of the alternative snow material, used on steeper or different surfaces."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "MainSpec",
+  "label": "Main specular",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Shine of the main snow material."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "AltSpec",
+  "label": "Alternative specular",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Shine of the alternative snow material."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "MinAngle",
+  "label": "Minimum slope",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Slopes steeper than this get no snow. Higher lets snow stick to steeper slopes."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "MaxAngle",
+  "label": "Full coverage slope",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Slopes flatter than this are fully covered."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "PeakMainAngle",
+  "label": "Main material peak slope",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Slope where the main snow material is strongest."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "PeakAltAngle",
+  "label": "Alternative material peak slope",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Slope where the alternative snow material is strongest."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "UVScale",
+  "label": "Texture scale",
+  "type": "float",
+  "min": 0.01,
+  "max": 10.0,
+  "help": "Size of the snow texture on surfaces. Larger tiles it bigger."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "ScreenSpaceScale",
+  "label": "Glint screen-space scale",
+  "type": "float",
+  "min": 1.0,
+  "max": 3.0,
+  "help": "Size of the snow sparkles on screen."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "LogMicrofacetDensity",
+  "label": "Glint log microfacet density",
+  "type": "float",
+  "min": 0.0,
+  "max": 40.0,
+  "help": "How many sparkles the snow has. Higher is more, finer glints."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "MicrofacetRoughness",
+  "label": "Glint microfacet roughness",
+  "type": "float",
+  "min": 0.001,
+  "max": 1.0,
+  "help": "How sharp each sparkle is. Lower is crisper."
+ },
+ {
+  "feature": "SnowCover",
+  "featureName": "Snow Cover",
+  "path": "DensityRandomization",
+  "label": "Glint density variation",
+  "type": "float",
+  "min": 0.001,
+  "max": 5.0,
+  "help": "How much the sparkle density varies across the snow."
  },
  {
   "feature": "SnowDeformation",
@@ -5379,8 +8221,16 @@
  {
   "feature": "SubsurfaceScattering",
   "featureName": "Subsurface Scattering",
+  "path": "EnableCharacterLighting",
+  "label": "Enable Character Lighting",
+  "type": "bool",
+  "help": "Vanilla feature."
+ },
+ {
+  "feature": "SubsurfaceScattering",
+  "featureName": "Subsurface Scattering",
   "path": "CharacterLightingStrength",
-  "label": "Strength",
+  "label": "Character Lighting Strength",
   "type": "float",
   "min": 0.0,
   "max": 5.0,
@@ -5409,6 +8259,22 @@
  {
   "feature": "SubsurfaceScattering",
   "featureName": "Subsurface Scattering",
+  "path": "BaseProfile.Strength",
+  "label": "Strength",
+  "type": "color",
+  "help": "How much light spreads under the surface of skin-like materials, per color. Red usually spreads furthest."
+ },
+ {
+  "feature": "SubsurfaceScattering",
+  "featureName": "Subsurface Scattering",
+  "path": "BaseProfile.Falloff",
+  "label": "Falloff",
+  "type": "color",
+  "help": "How far each color spreads under the surface before it fades."
+ },
+ {
+  "feature": "SubsurfaceScattering",
+  "featureName": "Subsurface Scattering",
   "path": "HumanProfile.BlurRadius",
   "label": "Blur Radius",
   "type": "float",
@@ -5429,12 +8295,54 @@
  {
   "feature": "SubsurfaceScattering",
   "featureName": "Subsurface Scattering",
+  "path": "HumanProfile.Strength",
+  "label": "Strength",
+  "type": "color",
+  "help": "How much light spreads under human and elf skin, per color. Red usually spreads furthest."
+ },
+ {
+  "feature": "SubsurfaceScattering",
+  "featureName": "Subsurface Scattering",
+  "path": "HumanProfile.Falloff",
+  "label": "Falloff",
+  "type": "color",
+  "help": "How far each color spreads under human skin before it fades."
+ },
+ {
+  "feature": "SubsurfaceScattering",
+  "featureName": "Subsurface Scattering",
+  "path": "BurleySamples",
+  "label": "Burley Samples",
+  "type": "int",
+  "min": 1.0,
+  "max": 64.0,
+  "help": "Samples used for skin light spread. Higher is smoother and costs more."
+ },
+ {
+  "feature": "SubsurfaceScattering",
+  "featureName": "Subsurface Scattering",
+  "path": "MeanFreePathBase",
+  "label": "Mean Free Path Base",
+  "type": "color",
+  "help": "Controls how far light goes into the subsurface in the red, green, and blue channel. It is scaled by the Mean Free Path Distance."
+ },
+ {
+  "feature": "SubsurfaceScattering",
+  "featureName": "Subsurface Scattering",
   "path": "MeanFreePathBase.w",
   "label": "W",
   "type": "float",
   "min": 0.01,
   "max": 10.0,
   "help": "Controls the distance that Mean Free Path Color goes into subsurface."
+ },
+ {
+  "feature": "SubsurfaceScattering",
+  "featureName": "Subsurface Scattering",
+  "path": "MeanFreePathHuman",
+  "label": "Mean Free Path Human",
+  "type": "color",
+  "help": "Controls how far light goes into the subsurface in the red, green, and blue channel. It is scaled by the Mean Free Path Distance."
  },
  {
   "feature": "SubsurfaceScattering",
@@ -5447,12 +8355,36 @@
   "help": "Controls the distance that Mean Free Path Color goes into subsurface."
  },
  {
+  "feature": "TerrainBlending",
+  "featureName": "Terrain Blending",
+  "path": "Enabled",
+  "label": "Enable Terrain Blending",
+  "type": "bool",
+  "help": "Enable seamless blending between terrain and objects."
+ },
+ {
   "feature": "TerrainShadows",
   "featureName": "Terrain Shadows",
   "path": "EnableTerrainShadow",
   "label": "Enable Terrain Shadow",
   "type": "bool",
   "help": "Mountains and hills cast shadows across the land."
+ },
+ {
+  "feature": "TerrainVariation",
+  "featureName": "Terrain Variation",
+  "path": "enableLODTerrainTilingFix",
+  "label": "Apply to LOD Terrain",
+  "type": "bool",
+  "help": "Applies the tiling fix to LOD terrain objects.\nThis helps reduce the visible tiling effect on distant terrain."
+ },
+ {
+  "feature": "TerrainVariation",
+  "featureName": "Terrain Variation",
+  "path": "enableMeshSupport",
+  "label": "Enable Mesh Support",
+  "type": "bool",
+  "help": "Applies terrain variation to meshes whose diffuse texture is referenced by a landscape texture record.\nCopies in landscape folders also qualify when their filenames match a referenced texture.\nOther textures, alpha-tested meshes, decals and materials without texture wrapping are excluded."
  },
  {
   "feature": "TreeWind",
@@ -5473,12 +8405,45 @@
  {
   "feature": "Upscaling",
   "featureName": "Upscaling",
+  "path": "gazeSource",
+  "label": "Gaze Source",
+  "type": "enum",
+  "options": [
+   "SteamVR, then OSC",
+   "SteamVR only",
+   "OSC only"
+  ],
+  "help": "VR foveated rendering: where to read your eye direction from."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
   "path": "gazeRecentreThreshold",
   "label": "Recentre Threshold",
   "type": "float",
   "min": 0.02,
   "max": 0.5,
   "help": "How far the gaze must move, as a fraction of the crop size, before the subrect jumps to follow it. Higher is steadier; lower follows faster."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "dlssMode",
+  "label": "DLSS Mode",
+  "type": "int",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "VR foveated rendering: which DLSS mode the sharp center uses."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "stretchMode",
+  "label": "Stretch",
+  "type": "int",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "VR foveated rendering: how the lower-resolution edges are stretched to fill the view."
  },
  {
   "feature": "Upscaling",
@@ -5493,12 +8458,32 @@
  {
   "feature": "Upscaling",
   "featureName": "Upscaling",
+  "path": "peripheryAAMode",
+  "label": "Periphery AA",
+  "type": "int",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "VR foveated rendering: anti-aliasing used on the lower-resolution edges."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
   "path": "peripheryTemporalAlpha",
   "label": "Smoothing",
   "type": "float",
   "min": 0.05,
   "max": 0.5,
   "help": "Lower = more temporal history (smoother but may ghost). Higher = more responsive."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "subrectBlendMode",
+  "label": "Edge Blend",
+  "type": "int",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "VR foveated rendering: how the sharp center blends into the edges."
  },
  {
   "feature": "Upscaling",
@@ -5533,10 +8518,188 @@
  {
   "feature": "Upscaling",
   "featureName": "Upscaling",
+  "path": "subrectMaskMode",
+  "label": "Edge Shape",
+  "type": "int",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "Oval rounds the blended edge, so the subrect corners keep the stretched periphery instead of the upscaled image. The upscaler still processes the full rectangle either way."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "skipFrameGapMode",
+  "label": "Gap Handling",
+  "type": "enum",
+  "options": [
+   "Notify the model",
+   "Reset the eye's history"
+  ],
+  "help": "An eye the model skipped runs again after the per-eye interval. Notify the model scales the motion and the frame time it is given to cover the skipped frames; Reset the eye's history drops what it accumulated instead."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "crossEyeGain",
+  "label": "Fill Gaps From The Other Eye",
+  "type": "bool",
+  "help": "Where a reused eye could not take its own earlier gain (a surface that just came into view), it takes the gain the other eye's model frame computed this frame for the same surface. Costs one extra sample per such pixel and no extra model time."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "modelGuidedUpsample",
+  "label": "Improve low-resolution NR",
+  "type": "bool",
+  "help": "Helps preserve edges when NR resolution is reduced or compression is used. On by default. Off can look softer."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "showMaterialMap",
+  "label": "Show Material Map",
+  "type": "bool",
+  "help": "Tints each pixel by the material the deferred pass labelled it, so a character the classification mislabels is visible. The filter picks which materials show; the mode picks the category's colour or a colour ramp of the strength the by-material selection gives that pixel, read at the pixel without Edge Softness. Needs the deferred pass; unlabelled pixels follow Everything Else."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "dialogue.scope",
+  "label": "In dialogue, apply Neural Rendering to",
+  "type": "enum",
+  "options": [
+   "Same as normal",
+   "Everything",
+   "Skin, hair and eyes",
+   "Skin, hair, eyes and foliage"
+  ],
+  "help": "What Neural Rendering applies to while a dialogue is open. Choosing a scope keeps the by-material lane bound the whole time, at a cost of about 0.04 ms, so entering and leaving dialogue never rebuilds Neural Rendering."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "dialogue.region",
+  "label": "In dialogue, crop",
+  "type": "enum",
+  "options": [
+   "Same as normal",
+   "Full frame"
+  ],
+  "help": "Full frame evaluates the whole view during dialogue instead of the character's crop. It needs Limit to Tracked Actor on; Same as normal follows that setting."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "allowUnverifiedRuntime",
+  "label": "Use This Build Anyway",
+  "type": "bool",
+  "help": "Loads a 310.8.x or 310.9.x runtime that is not one of the builds checked in game. Its colour channels may be wrong; turn this off if the picture looks tinted."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "modelPreset",
+  "label": "Network",
+  "type": "enum",
+  "options": [
+   "Original",
+   "Newest (faster)"
+  ],
+  "help": "This runtime ships two networks. Original is the network of the 310.8 runtime. Newest costs less GPU time but changes the picture, so compare faces and hair before keeping it. The change recreates the model."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "pauseInCombat",
+  "label": "Pause NR During Combat",
+  "type": "bool",
+  "help": "Pauses Neural Rendering for both eyes during player combat. Ordinary upscaling continues. Resumes with fresh history after three continuous seconds of peaceful, unpaused gameplay; the runtime stays initialized."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "regionFollowFoveation",
+  "label": "Follow Foveation",
+  "type": "bool",
+  "help": "With Foveation on, evaluates only the foveated region, narrowed to the tracked character's crop when that is set, so the periphery keeps its pre-Neural-Rendering content. The upscaler already replaces that periphery with the cheap stretched view."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "regionOfInterest",
+  "label": "Limit to Tracked Actor",
+  "type": "bool",
+  "help": "Restricts Neural Rendering to a crop around the most prominent visible character, the one covering the most of the view with the centre favoured, and leaves the rest of the frame at pre-NR quality. Costs less GPU time when a character is on screen."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "regionGroup",
+  "label": "Include Nearby Characters",
+  "type": "bool",
+  "help": "Grows the crop to also cover the next most prominent characters while it stays under half the view, so a group is evaluated together. Off tracks one character."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "regionOverlay",
+  "label": "Show Region Overlay",
+  "type": "bool",
+  "help": "Draws the evaluated crop: a green outline in the game frame and the same rectangle over the preview below. Only meaningful with Limit to Tracked Actor on, and it draws nothing while no character is tracked, since the whole frame is evaluated then."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "useAutoMask",
+  "label": "Use NGX Automatic Mask",
+  "type": "bool",
+  "help": "NVIDIA's built-in automatic mask. On is the normal setting; turning it off with no mask supplied is an untested configuration."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "regionFit",
+  "label": "Crop Fit",
+  "type": "enum",
+  "options": [
+   "Padded",
+   "Tight"
+  ],
+  "help": "How much margin the crop keeps around the tracked character. Padded keeps the normal margin; Tight evaluates the character's own outline with no margin, for checking what the crop covers."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "modelVerify",
+  "label": "Compare Against Full Size",
+  "type": "bool",
+  "help": "With Side by side or a Model Scale below 1, also evaluates each eye alone at full size every frame so a verify capture can compare the two. Roughly doubles the model's GPU time."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "mirrorEyes",
+  "label": "Mirror Left Eye To Both Eyes",
+  "type": "bool",
+  "help": "Feeds the left eye's inputs to both eyes, to check that the two eyes get the same result. The right eye's picture is wrong while this is on."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
   "path": "renderAtUpscaleRes",
   "label": "Render engine at upscaled resolution",
   "type": "bool",
   "help": "On by default. The engine pipeline allocates render targets at the upscaled-render\nresolution instead of the HMD display resolution; the upscaler (DLSS or FSR) writes\nits output to a private DisplayRes texture. Substantial VRAM and bandwidth savings,\nespecially at high HMD resolutions.\n\nLocked to the Upscale Preset selected at launch: changing the preset (or this\ntoggle) takes effect after a game restart. At Native AA (1.0x) there is no\nrender-res reduction, so the lock stays off and preset changes apply live.\n\nRequires DLSS or FSR. Sharpness / model preset / Reflex remain live."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "qualityMode",
+  "label": "Upscale Preset",
+  "type": "int",
+  "min": 0.0,
+  "max": 4.0,
+  "help": "How far below your screen resolution the game renders before upscaling. Lower presets are faster and softer. Takes effect after a restart."
  },
  {
   "feature": "Upscaling",
@@ -5572,7 +8735,30 @@
   "type": "float",
   "min": 0.0,
   "max": 1.0,
-  "help": "Choose which DLSS AI model preset to use. "
+  "help": "Sharpening applied after DLSS. 0 is none."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "presetDLSS",
+  "label": "DLSS Model Preset",
+  "type": "enum",
+  "options": [
+   "Default",
+   "Preset J",
+   "Preset K",
+   "Preset L",
+   "Preset M"
+  ],
+  "help": "Choose which DLSS AI model preset to use.\nDefault lets the NVIDIA runtime choose for each upscale mode.\nCurrent defaults are K for DLAA, Quality, and Balanced; M for Performance; and L for Ultra Performance.\nAn explicit preset overrides every upscale mode."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "frameGenerationMode",
+  "label": "Frame Generation",
+  "type": "bool",
+  "help": "Enable frame generation for smoother motion. Uses AMD FSR unless NVIDIA DLSS-G is selected and available.\nRequires windowed mode."
  },
  {
   "feature": "Upscaling",
@@ -5581,6 +8767,14 @@
   "label": "Use NVIDIA DLSS-G",
   "type": "bool",
   "help": "Selects NVIDIA DLSS-G instead of AMD FSR on supported hardware.\nLeave off to use AMD FSR."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "frameGenerationForceEnable",
+  "label": "Allow frame generation below 120 Hz",
+  "type": "bool",
+  "help": "Bypass the high-refresh-rate monitor check so Frame Generation can run on lower-Hz\ndisplays. Useful for laptops and older monitors at the cost of less headroom for the\ngenerated frames."
  },
  {
   "feature": "Upscaling",
@@ -5599,6 +8793,14 @@
   "min": 0.0,
   "max": 360.0,
   "help": "The output frame rate Dynamic Multi-Frame Generation aims for. 0 uses the display refresh rate."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "frameLimitMode",
+  "label": "Limit FPS to display refresh rate",
+  "type": "bool",
+  "help": "Caps FSR's total FPS to the display refresh rate. "
  },
  {
   "feature": "Upscaling",
@@ -5649,6 +8851,19 @@
   "min": 20.0,
   "max": 240.0,
   "help": "Set your frame cap target."
+ },
+ {
+  "feature": "Upscaling",
+  "featureName": "Upscaling",
+  "path": "streamlineLogLevel",
+  "label": "Streamline Logging",
+  "type": "enum",
+  "options": [
+   "Off",
+   "Default",
+   "Verbose"
+  ],
+  "help": "Verbosity of the NVIDIA Streamline backend logs. Useful for debugging issues with DLSS / DLSS-G."
  },
  {
   "feature": "VR",
@@ -5787,6 +9002,46 @@
  {
   "feature": "VanillaFresnel",
   "featureName": "Vanilla Fresnel",
+  "path": "Enable",
+  "label": "Enable Vanilla Fresnel",
+  "type": "bool",
+  "help": "Makes vanilla shiny surfaces reflect more at grazing angles, as real surfaces do."
+ },
+ {
+  "feature": "VanillaFresnel",
+  "featureName": "Vanilla Fresnel",
+  "path": "EnableGGX",
+  "label": "Enable Phong to GGX",
+  "type": "bool",
+  "help": "Converts vanilla highlights to a more realistic shape (GGX)."
+ },
+ {
+  "feature": "VanillaFresnel",
+  "featureName": "Vanilla Fresnel",
+  "path": "EnableGGXOnGrass",
+  "label": "Enable Phong to GGX on Grass",
+  "type": "bool",
+  "help": "Uses the realistic highlight shape on grass too."
+ },
+ {
+  "feature": "VanillaFresnel",
+  "featureName": "Vanilla Fresnel",
+  "path": "EnableDynamicCubemapsConversion",
+  "label": "Enable Auto Cubemaps Conversion",
+  "type": "bool",
+  "help": "Lets vanilla surfaces use Dynamic Cubemaps reflections."
+ },
+ {
+  "feature": "VanillaFresnel",
+  "featureName": "Vanilla Fresnel",
+  "path": "EnableEyeSpecialHandling",
+  "label": "Enable Eye Special Handling",
+  "type": "bool",
+  "help": "Keeps eye reflections looking right under the realistic highlight model."
+ },
+ {
+  "feature": "VanillaFresnel",
+  "featureName": "Vanilla Fresnel",
   "path": "RoughnessMultiplier",
   "label": "Roughness Multiplier",
   "type": "float",
@@ -5847,6 +9102,54 @@
  {
   "feature": "ViewAtmosphere",
   "featureName": "Atmosphere and Fog",
+  "path": "enabled",
+  "label": "Use Shared Atmosphere and Fog Volume",
+  "type": "bool",
+  "help": "Sky, fog and distant haze share one atmosphere, so distant objects fade into the same air you see in the sky."
+ },
+ {
+  "feature": "ViewAtmosphere",
+  "featureName": "Atmosphere and Fog",
+  "path": "nearPixelSize",
+  "label": "Near Grid Pixel Size",
+  "type": "int",
+  "min": 4.0,
+  "max": 64.0,
+  "help": "Screen size of each cell in the near fog grid. Smaller is sharper and costs more."
+ },
+ {
+  "feature": "ViewAtmosphere",
+  "featureName": "Atmosphere and Fog",
+  "path": "nearSlices",
+  "label": "Near Grid Depth Slices",
+  "type": "int",
+  "min": 16.0,
+  "max": 160.0,
+  "help": "Depth layers in the near fog grid. More is smoother and costs more."
+ },
+ {
+  "feature": "ViewAtmosphere",
+  "featureName": "Atmosphere and Fog",
+  "path": "middleSlices",
+  "label": "Middle Grid Depth Slices",
+  "type": "int",
+  "min": 16.0,
+  "max": 160.0,
+  "help": "Depth layers in the middle-distance fog grid. More is smoother and costs more."
+ },
+ {
+  "feature": "ViewAtmosphere",
+  "featureName": "Atmosphere and Fog",
+  "path": "distantSlices",
+  "label": "Distant Atmosphere Depth Slices",
+  "type": "int",
+  "min": 16.0,
+  "max": 160.0,
+  "help": "Depth layers for distant haze. More is smoother and costs more."
+ },
+ {
+  "feature": "ViewAtmosphere",
+  "featureName": "Atmosphere and Fog",
   "path": "historyWeight",
   "label": "Temporal History Weight",
   "type": "float",
@@ -5887,6 +9190,16 @@
  {
   "feature": "ViewAtmosphere",
   "featureName": "Atmosphere and Fog",
+  "path": "historyMissSamples",
+  "label": "History Miss Samples",
+  "type": "int",
+  "min": 1.0,
+  "max": 16.0,
+  "help": "Extra samples where the previous frame can't be reused, such as after fast turns. Higher hides flicker and costs more."
+ },
+ {
+  "feature": "ViewAtmosphere",
+  "featureName": "Atmosphere and Fog",
   "path": "lookupJitter",
   "label": "Lookup Jitter",
   "type": "float",
@@ -5909,6 +9222,14 @@
   "label": "Enable Volumetric Lighting in Interiors",
   "type": "bool",
   "help": "Volumetric god-rays / fog scattering in interior cells."
+ },
+ {
+  "feature": "WetnessEffects",
+  "featureName": "Wetness Effects",
+  "path": "EnableWetnessEffects",
+  "label": "Enable Wetness",
+  "type": "bool",
+  "help": "Enables a wetness effect near water and when it is raining."
  },
  {
   "feature": "WetnessEffects",
@@ -5948,7 +9269,31 @@
   "type": "float",
   "min": 0.0,
   "max": 1.0,
+  "help": "How wet surfaces get along shorelines."
+ },
+ {
+  "feature": "WetnessEffects",
+  "featureName": "Wetness Effects",
+  "path": "EnableRaindropFx",
+  "label": "Enable Raindrop Effects",
+  "type": "bool",
+  "help": "Raindrops splash and ripple on wet surfaces."
+ },
+ {
+  "feature": "WetnessEffects",
+  "featureName": "Wetness Effects",
+  "path": "EnableSplashes",
+  "label": "Enable Splashes",
+  "type": "bool",
   "help": "Enables small splashes of wetness on dry surfaces."
+ },
+ {
+  "feature": "WetnessEffects",
+  "featureName": "Wetness Effects",
+  "path": "EnableRipples",
+  "label": "Enable Ripples",
+  "type": "bool",
+  "help": "Enables circular ripples on puddles, and to a less extent other wet surfaces"
  },
  {
   "feature": "WetnessEffects",
@@ -6063,6 +9408,14 @@
  {
   "feature": "WetnessEffects",
   "featureName": "Wetness Effects",
+  "path": "EnableWallRain",
+  "label": "Enable Surface Rain Flow",
+  "type": "bool",
+  "help": "Raised water beads and narrow streams on exposed surfaces outside puddles. Beads rest on level surfaces and flow more on steeper slopes. Uses Enable Raindrop Effects and Effect Range; excludes grass."
+ },
+ {
+  "feature": "WetnessEffects",
+  "featureName": "Wetness Effects",
   "path": "WallRainDensity",
   "label": "Density",
   "type": "float",
@@ -6163,6 +9516,16 @@
  {
   "feature": "WetnessEffects",
   "featureName": "Wetness Effects",
+  "path": "ShoreRange",
+  "label": "Shore Range",
+  "type": "int",
+  "min": 1.0,
+  "max": 64.0,
+  "help": "The maximum distance from a body of water that Shore Wetness affects"
+ },
+ {
+  "feature": "WetnessEffects",
+  "featureName": "Wetness Effects",
   "path": "PuddleRadius",
   "label": "Puddle Radius",
   "type": "float",
@@ -6189,6 +9552,14 @@
   "min": 0.0,
   "max": 1.0,
   "help": "The wetness value at which puddles start to form."
+ },
+ {
+  "feature": "WetnessEffects",
+  "featureName": "Wetness Effects",
+  "path": "EnableCharacterRainSpots",
+  "label": "Enable Character Wet Drops",
+  "type": "bool",
+  "help": "Three reflective water layers on compatible opaque skin, clothing and armor: tiny settled beads, fresh arriving drops, and long flowing rivulets. Activity follows Wetness rather than rain-particle visibility. Equipped weapons use stationary beads and a wet sheen instead of trails. All patterns remain attached to their model and require Enable Wetness."
  },
  {
   "feature": "WetnessEffects",
@@ -6288,6 +9659,586 @@
   "type": "float",
   "min": 0.0,
   "max": 1.0,
+  "help": "How raised and bumpy water droplets on characters look."
+ },
+ {
+  "feature": "WetnessEffects",
+  "featureName": "Wetness Effects",
+  "path": "EnableWeaponRainDrops",
+  "label": "Stationary Water Beads",
+  "type": "bool",
   "help": "Adds model-attached droplets and a thin wet sheen to equipped weapons. Weapon droplets never slide or form vertical trails, so bows, staves and drawn weapons remain stable at any orientation."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "enableWindFieldGustDistortion",
+  "label": "Evolve Gust Shape",
+  "type": "bool",
+  "help": "Animates internal gust shapes while the field travels instead of translating a fixed pattern."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "enabled",
+  "label": "Enable Storm Wind Shifts",
+  "type": "bool",
+  "help": "In rain and windy snow the wind wanders, gusts sometimes turn it, and it briefly drops now and then. Grass, trees, snow and rain follow. Clear weather is unchanged."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "enableTrunkBend",
+  "label": "Enable Trunk Bend",
+  "type": "bool",
+  "help": "Tree trunks bend in strong wind, not just their branches."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "processMidRangeTransients",
+  "label": "Process Mid Transients",
+  "type": "bool",
+  "help": "Processes transient sources in the Mid tree and grass spring tiers. Ambient wind and gusts are unaffected."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "processFarRangeTransients",
+  "label": "Process Far Transients",
+  "type": "bool",
+  "help": "Processes transient sources in the Far tree and grass spring tiers. Ambient wind and gusts are unaffected."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "enableAmbientGrassWind",
+  "label": "Enable Ambient Grass Wind",
+  "type": "bool",
+  "help": "Grass sways with the weather's wind."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "enableGrassWindSpring",
+  "label": "Enable Physical Spring",
+  "type": "bool",
+  "help": "Adds spring inertia and rebound to the grass wind response. Disable for an immediate response while keeping bend and flutter active."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "enableGrassWindSpringBend",
+  "label": "Enable Wind Bend",
+  "type": "bool",
+  "help": "Disable broad wind bending while keeping the custom gust-driven flutter active, so flutter can be tested by itself."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "overrideTrunkWindIntensity",
+  "label": "Override Vanilla Wind Intensity",
+  "type": "bool",
+  "help": "Uses LTBL's wind strength for trees instead of the game's."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.dragon.enabled",
+  "label": "Enable Dragon Wind",
+  "type": "bool",
+  "help": "Makes nearby dragon wingbeats, landings, crashes, and shouts disturb shared visual wind consumers."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.dragon.strength",
+  "label": "Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 5.0,
+  "help": "Overall strength of wind from dragons: wingbeats, landings, crashes and shouts."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.dragon.trackingDistance",
+  "label": "Tracking Distance",
+  "type": "float",
+  "min": 100.0,
+  "max": 30000.0,
+  "help": "How far away a dragon can be and still push wind, in game units."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.dragon.wingbeatsEnabled",
+  "label": "Enable Wingbeat Pulses",
+  "type": "bool",
+  "help": "Each wingbeat sends a pulse of wind through grass and trees."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.dragon.wingbeatStrength",
+  "label": "Wingbeat Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 5.0,
+  "help": "Strength of the wind from each wingbeat."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.dragon.wingbeatDistance",
+  "label": "Wingbeat Distance",
+  "type": "float",
+  "min": 100.0,
+  "max": 30000.0,
+  "help": "How far a wingbeat pulse travels, in game units."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.dragon.wingbeatWaveHalfWidth",
+  "label": "Wingbeat Wave Half Width",
+  "type": "float",
+  "min": 100.0,
+  "max": 30000.0,
+  "help": "How wide each wingbeat pulse is, in game units."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.dragon.wingbeatPropagationSpeed",
+  "label": "Wingbeat Propagation Speed",
+  "type": "float",
+  "min": 0.0,
+  "max": 10000.0,
+  "help": "How fast a wingbeat pulse spreads outward, in game units per second."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.dragon.landingsEnabled",
+  "label": "Enable Landing Shockwaves",
+  "type": "bool",
+  "help": "A dragon landing sends a shockwave of wind outward."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.dragon.crashesEnabled",
+  "label": "Enable Crash Shockwaves",
+  "type": "bool",
+  "help": "A dragon crashing down sends a shockwave of wind outward."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.dragon.distance",
+  "label": "Distance",
+  "type": "float",
+  "min": 100.0,
+  "max": 30000.0,
+  "help": "How far landing and crash shockwaves travel, in game units."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.dragon.waveHalfWidth",
+  "label": "Wave Half Width",
+  "type": "float",
+  "min": 100.0,
+  "max": 30000.0,
+  "help": "How wide each landing or crash shockwave is, in game units."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.dragon.propagationSpeed",
+  "label": "Propagation Speed",
+  "type": "float",
+  "min": 0.0,
+  "max": 10000.0,
+  "help": "How fast landing and crash shockwaves spread, in game units per second."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.dragon.shoutsEnabled",
+  "label": "Enable Shout and Breath Forces",
+  "type": "bool",
+  "help": "Dragon shouts and breath push wind along their path."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.explosions.enabled",
+  "label": "Enable Explosion Wind",
+  "type": "bool",
+  "help": "Adds radial pressure waves for record-backed magic explosions that hit a reference."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.explosions.intensity",
+  "label": "Intensity",
+  "type": "float",
+  "min": 0.0,
+  "max": 5.0,
+  "help": "Strength of the wind blast from explosions."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.explosions.radiusMultiplier",
+  "label": "Radius Multiplier",
+  "type": "float",
+  "min": 0.25,
+  "max": 3.0,
+  "help": "How far explosion wind reaches compared with the explosion's size."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.fusRoDah.enabled",
+  "label": "Enable Wind Impulse",
+  "type": "bool",
+  "help": "Adds Unrelenting Force as a directional wave traveling through the shared wind field."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.fusRoDah.intensity",
+  "label": "Intensity",
+  "type": "float",
+  "min": 0.0,
+  "max": 5.0,
+  "help": "Scales the rank-specific wind velocity added at the moving pressure wave."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.fusRoDah.distanceMultiplier",
+  "label": "Propagation Distance",
+  "type": "float",
+  "min": 0.25,
+  "max": 3.0,
+  "help": "Scales the rank-specific distance the pressure wave can travel."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.fusRoDah.widthMultiplier",
+  "label": "Wave Width",
+  "type": "float",
+  "min": 0.25,
+  "max": 3.0,
+  "help": "Scales the moving pressure-front thickness and the soft falloff surrounding its oval core."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.fusRoDah.speedMultiplier",
+  "label": "Speed Multiplier",
+  "type": "float",
+  "min": 0.25,
+  "max": 3.0,
+  "help": "Scales how quickly the wavefront travels through the shared wind field."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.heavyImpacts.enabled",
+  "label": "Enable Heavy Impacts",
+  "type": "bool",
+  "help": "Adds pressure waves for power attacks, giant, dragon, troll, mammoth, Centurion, transformation, and Shield Charge events."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.heavyImpacts.powerAttacks",
+  "label": "Power Attack Impacts",
+  "type": "bool",
+  "help": "Power attacks push a burst of wind."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.heavyImpacts.powerAttack.strength",
+  "label": "Power Attack Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 10.0,
+  "help": "Strength of the wind from power attacks."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.heavyImpacts.weaponSwings",
+  "label": "Weapon Swing Impacts",
+  "type": "bool",
+  "help": "Weapon swings push a little wind."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.heavyImpacts.weaponSwing.strength",
+  "label": "Weapon Swing Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 10.0,
+  "help": "Strength of the wind from weapon swings."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.heavyImpacts.strength",
+  "label": "Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 10.0,
+  "help": "Overall strength of wind from heavy impacts."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.heavyImpacts.trackingDistance",
+  "label": "Tracking Distance",
+  "type": "float",
+  "min": 50.0,
+  "max": 30000.0,
+  "help": "How far away an impact can be and still push wind, in game units."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.projectileMagic.enabled",
+  "label": "Enable Projectile Wind",
+  "type": "bool",
+  "help": "Automatically adds launch and impact wind to loaded projectile spells, including mod-added magic."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.projectileMagic.physicalProjectiles",
+  "label": "Physical Projectiles",
+  "type": "bool",
+  "help": "Adds weak impact and flight wind to arrows, bolts, and other projectiles without a spell or magic effect."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.projectileMagic.flightWakes",
+  "label": "Flight Wakes",
+  "type": "bool",
+  "help": "Adds air disturbance around projectiles while they fly."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.projectileMagic.flightWakeStrength",
+  "label": "Flight Wake Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 5.0,
+  "help": "Wind trailing behind spells and projectiles in flight."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.projectileMagic.launchStrength",
+  "label": "Launch Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 5.0,
+  "help": "Wind burst when a spell or projectile is launched."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.projectileMagic.impactStrength",
+  "label": "Impact Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 5.0,
+  "help": "Wind burst when a spell or projectile hits."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.projectileMagic.dragonStrength",
+  "label": "Dragon Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 5.0,
+  "help": "Wind from dragons' breath projectiles."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.projectileMagic.radiusMultiplier",
+  "label": "Impact Radius",
+  "type": "float",
+  "min": 0.25,
+  "max": 3.0,
+  "help": "How far projectile impact wind reaches."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.spellShout.enabled",
+  "label": "Enable Spell and Shout Wind",
+  "type": "bool",
+  "help": "Adds focused transient wind to major shouts and master Destruction spell activations."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.spellShout.strength",
+  "label": "Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 5.0,
+  "help": "Overall strength of wind from spells and shouts."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.spellShout.whirlwindSprint",
+  "label": "Whirlwind Sprint",
+  "type": "bool",
+  "help": "Whirlwind Sprint pushes wind along your path."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.spellShout.cyclone",
+  "label": "Cyclone",
+  "type": "bool",
+  "help": "The Cyclone shout makes a swirling wind."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.spellShout.elementalBreath",
+  "label": "Fire and Frost Breath",
+  "type": "bool",
+  "help": "Fire Breath and Frost Breath push wind along their cone."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.spellShout.masterDestruction",
+  "label": "Master Destruction Activations",
+  "type": "bool",
+  "help": "Master-level Destruction spells push wind when cast."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.stormCall.enabled",
+  "label": "Enable Storm Call Wind",
+  "type": "bool",
+  "help": "Adds a radial pressure wave at each exact Storm Call lightning impact."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.stormCall.strength",
+  "label": "Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 5.0,
+  "help": "Strength of the wind from Storm Call."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.stormCall.radius",
+  "label": "Radius",
+  "type": "float",
+  "min": 256.0,
+  "max": 2400.0,
+  "help": "How far Storm Call's wind reaches, in game units."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.weaponThrowVR.enabled",
+  "label": "Enable Thrown Weapon Wind",
+  "type": "bool",
+  "help": "VR: thrown weapons push wind as they fly."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.weaponThrowVR.strength",
+  "label": "Strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 5.0,
+  "help": "VR: strength of thrown-weapon wind."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.weaponThrowVR.minimumSpeed",
+  "label": "Minimum Speed",
+  "type": "float",
+  "min": 0.0,
+  "max": 6000.0,
+  "help": "VR: slowest throw that still pushes wind."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.weaponThrowVR.radius",
+  "label": "Crosswind Radius",
+  "type": "float",
+  "min": 32.0,
+  "max": 3000.0,
+  "help": "VR: width of the wind beside a thrown weapon's path."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.weaponThrowVR.bowLength",
+  "label": "Bow Length",
+  "type": "float",
+  "min": 32.0,
+  "max": 3000.0,
+  "help": "VR: how far ahead of a thrown weapon the wind reaches."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.weaponThrowVR.wakeLength",
+  "label": "Wake Length",
+  "type": "float",
+  "min": 32.0,
+  "max": 3000.0,
+  "help": "VR: how far behind a thrown weapon the wind trails."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.weaponThrowVR.launchStrength",
+  "label": "Launch Pulse",
+  "type": "float",
+  "min": 0.0,
+  "max": 5.0,
+  "help": "VR: wind pulse when a weapon is thrown."
+ },
+ {
+  "feature": "Wind",
+  "featureName": "Wind",
+  "path": "windEffects.weaponThrowVR.impactStrength",
+  "label": "Impact Pulse",
+  "type": "float",
+  "min": 0.0,
+  "max": 5.0,
+  "help": "VR: wind pulse when a thrown weapon hits."
  }
 ]

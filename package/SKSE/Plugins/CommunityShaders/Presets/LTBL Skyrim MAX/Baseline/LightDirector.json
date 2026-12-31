@@ -10,5 +10,6 @@
  "nature": true,
  "creatures": true,
  "glowCards": true,
- "skipAlreadyLit": true
+ "skipAlreadyLit": true,
+ "shadows": true
 }

@@ -2,6 +2,7 @@
 
 #include "I18n/I18n.h"
 #include "State.h"
+#include "Features/LightDirector.h"
 
 #define I18N_KEY_PREFIX "feature.ltbl_world_light."
 
@@ -112,6 +113,8 @@ void LTBLWorldLight::DrawSettings()
 	}
 	if (ImGui::TreeNodeEx(T(TKEY("living"), "Living light"), ImGuiTreeNodeFlags_DefaultOpen)) {
 		ImGui::Checkbox(T(TKEY("living_enabled"), "Glowing plants, crystals and torchbugs cast light"), &settings.LivingLightEnabled);
+		if (globals::features::lightDirector.LightsLivingThings())
+			ImGui::TextDisabled("%s", T(TKEY("living_by_director"), "Light Director lights these now."));
 		ImGui::SliderFloat(T(TKEY("living_scale"), "Brightness"), &settings.LivingLightScale, 0.0f, 3.0f, "%.2f");
 		ImGui::Text("%s %zu", T(TKEY("living_count"), "Lights nearby:"), livingLights.size());
 		ImGui::TreePop();
@@ -369,6 +372,11 @@ void LTBLWorldLight::RestoreMaterials()
 
 // ------------------------------------------------------------------ living light
 
+bool LTBLWorldLight::LivingLightOn() const
+{
+	return settings.LivingLightEnabled && !globals::features::lightDirector.LightsLivingThings();
+}
+
 void LTBLWorldLight::RemoveLivingLight(LivingLight& ll)
 {
 	auto* ssn = globals::game::smState ? globals::game::smState->shadowSceneNode[0] : nullptr;
@@ -442,7 +450,7 @@ void LTBLWorldLight::Scan()
 			});
 		}
 
-		if (settings.LivingLightEnabled && ssn) {
+		if (LivingLightOn() && ssn) {
 			auto* base = ref->GetBaseObject();
 			auto* model = base ? base->As<RE::TESModel>() : nullptr;
 			const char* path = model ? model->GetModel() : nullptr;
@@ -506,7 +514,7 @@ void LTBLWorldLight::Scan()
 
 	// Lights whose plant, crystal or bug is gone or out of range.
 	for (auto it = livingLights.begin(); it != livingLights.end();) {
-		if (!settings.LivingLightEnabled || !glowSeen.contains(it->first)) {
+		if (!LivingLightOn() || !glowSeen.contains(it->first)) {
 			RemoveLivingLight(it->second);
 			it = livingLights.erase(it);
 		} else {

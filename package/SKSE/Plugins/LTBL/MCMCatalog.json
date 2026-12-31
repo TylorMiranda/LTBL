@@ -3193,6 +3193,14 @@
  {
   "feature": "LightDirector",
   "featureName": "Light Director",
+  "path": "shadows",
+  "label": "Cast shadows",
+  "type": "bool",
+  "help": "Fires, magic and other strong sources cast shadows through LTBL's shadow atlas. Lava and coal beds share one shadow per patch. Small glows like nirnroot stay shadowless. Applies to lights placed after the change."
+ },
+ {
+  "feature": "LightDirector",
+  "featureName": "Light Director",
   "path": "placedLightDistance",
   "label": "Placed light distance",
   "type": "float",

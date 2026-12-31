@@ -685,6 +685,9 @@ namespace ShadowCasterManager
 	/// Includes implicit suppression from solo mode (every key except the soloed one).
 	bool IsSuppressed(uintptr_t lightKey);
 
+	/** @brief Has the next ShadowSceneNode::AddLight of this normal point light promote it to a shadow caster, as PromoteNormalToShadow does for every light. */
+	void RequestShadowCaster(RE::NiLight* a_light);
+
 	/// Returns true if any lights are currently suppressed (explicit or via solo).
 	bool HasSuppressedLights();
 

@@ -6,12 +6,14 @@
 #include "Utils/DebugSection.h"
 #include "Utils/StringUtils.h"
 #include "Utils/UI.h"
+#include "Features/LightLimitFix/ShadowCasterManager.h"
 
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <numbers>
+#include <unordered_set>
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
 	LightDirector::Settings,
@@ -23,6 +25,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
 	creatures,
 	glowCards,
 	skipAlreadyLit,
+	shadows,
 	intensity,
 	radiusScale,
 	flicker,
@@ -39,7 +42,8 @@ namespace
 	constexpr std::string_view kRulesPath = "Data\\SKSE\\Plugins\\LTBL\\LightDirector.json";
 	constexpr std::array<std::string_view, static_cast<size_t>(Category::Count)> kCategoryNames{ "fire", "magic", "dwemer", "nature", "creature", "glowcard" };
 	constexpr float kUnitsPerMeter = 70.0f;
-	constexpr auto kScanInterval = std::chrono::milliseconds(500);
+	constexpr const char* kLightName = "LTBL_LightDirector";
+	constexpr auto kScanInterval = std::chrono::milliseconds(1000);
 	constexpr size_t kMaxRules = 256;
 	constexpr size_t kMaxPatterns = 16;
 
@@ -66,28 +70,49 @@ namespace
 		return rule;
 	}
 
+	Rule&& Area(Rule&& a_rule, float a_spacing, std::uint32_t a_max)
+	{
+		a_rule.area = a_spacing;
+		a_rule.maxLights = a_max;
+		return std::move(a_rule);
+	}
+
+	Rule&& Flames(Rule&& a_rule, std::uint32_t a_max, float a_forward = 0.0f)
+	{
+		a_rule.flames = true;
+		a_rule.maxLights = a_max;
+		a_rule.forward = a_forward;
+		return std::move(a_rule);
+	}
+
+	Rule&& NoShadow(Rule&& a_rule)
+	{
+		a_rule.shadows = false;
+		return std::move(a_rule);
+	}
+
 	/** @brief The light source spec's table; earlier rules win, so specific names come before general ones. */
 	std::vector<Rule> BuiltInRules()
 	{
 		const std::vector<std::string> unlit{ "off.nif", "unlit", "extinguished", "_off" };
 		std::vector<Rule> r;
-		r.push_back(MakeRule("Chandelier", Category::Fire, { "chandelier" }, unlit, 0xFF8A12, 4.0f, 450.0f, 6.0f, 0.10f, 0.2f));
+		r.push_back(Flames(MakeRule("Chandelier", Category::Fire, { "chandelier" }, unlit, 0xFF8A12, 4.0f, 450.0f, 6.0f, 0.10f, 0.2f), 8));
 		r.push_back(MakeRule("Candle", Category::Fire, { "candle" }, unlit, 0xFF8A12, 1.0f, 250.0f, 7.0f, 0.12f, 0.6f));
 		r.push_back(MakeRule("Dwemer lamp", Category::Dwemer, { "dwelamp", "dwelantern", "dwemerlamp", "dwelight", "dweglobe" }, unlit, 0xFFC060, 5.0f, 700.0f, 0.0f, 0.0f));
 		r.push_back(MakeRule("Dwemer furnace", Category::Dwemer, { "dwefurnace", "dweboiler", "dwemerfurnace" }, {}, 0xFF7A20, 15.0f, 900.0f, 0.4f, 0.15f));
 		r.push_back(MakeRule("Dwemer lens", Category::Dwemer, { "dwelens", "focusingcrystal", "dwecrystal" }, {}, 0xCFF4FF, 6.0f, 700.0f, 0.0f, 0.0f));
 		r.push_back(MakeRule("Oil lantern", Category::Fire, { "lantern", "oillamp" }, unlit, 0xFFA14E, 3.0f, 400.0f, 1.5f, 0.05f));
-		r.push_back(MakeRule("Bonfire", Category::Fire, { "bonfire", "pyre" }, unlit, 0xFF7A0A, 40.0f, 1500.0f, 1.2f, 0.18f, 0.3f));
-		r.push_back(MakeRule("Campfire", Category::Fire, { "campfire", "fxfirewithembers", "firewithembers" }, unlit, 0xFF8212, 15.0f, 900.0f, 2.5f, 0.16f, 0.3f));
-		r.push_back(MakeRule("Hearth", Category::Fire, { "hearth", "fireplace" }, unlit, 0xFF8212, 20.0f, 1000.0f, 2.5f, 0.14f));
-		r.push_back(MakeRule("Cooking fire", Category::Fire, { "cookingspit", "cookpot", "cookingfire" }, unlit, 0xFF8212, 12.0f, 800.0f, 2.5f, 0.14f));
-		r.push_back(MakeRule("Forge", Category::Fire, { "blacksmithforge", "forge" }, { "atronachforge" }, 0xFF6D00, 25.0f, 1100.0f, 0.3f, 0.12f));
+		r.push_back(Flames(MakeRule("Bonfire", Category::Fire, { "bonfire", "pyre" }, unlit, 0xFF7A0A, 40.0f, 1500.0f, 1.2f, 0.18f, 0.3f), 6));
+		r.push_back(Flames(MakeRule("Campfire", Category::Fire, { "campfire", "fxfirewithembers", "firewithembers" }, unlit, 0xFF8212, 15.0f, 900.0f, 2.5f, 0.16f, 0.3f), 3));
+		r.push_back(Flames(MakeRule("Hearth", Category::Fire, { "hearth", "fireplace" }, unlit, 0xFF8212, 20.0f, 1000.0f, 2.5f, 0.14f), 3, 0.35f));
+		r.push_back(Flames(MakeRule("Cooking fire", Category::Fire, { "cookingspit", "cookpot", "cookingfire" }, unlit, 0xFF8212, 12.0f, 800.0f, 2.5f, 0.14f), 3));
+		r.push_back(Flames(MakeRule("Forge", Category::Fire, { "blacksmithforge", "forge" }, { "atronachforge" }, 0xFF6D00, 25.0f, 1100.0f, 0.3f, 0.12f), 3));
 		r.push_back(MakeRule("Smelter", Category::Fire, { "smelter", "kiln" }, {}, 0xFF6D00, 20.0f, 900.0f, 0.3f, 0.12f));
-		r.push_back(MakeRule("Brazier", Category::Fire, { "brazier" }, unlit, 0xFF8912, 8.0f, 700.0f, 3.0f, 0.15f, 0.3f));
+		r.push_back(Flames(MakeRule("Brazier", Category::Fire, { "brazier" }, unlit, 0xFF8912, 8.0f, 700.0f, 3.0f, 0.15f, 0.3f), 2));
 		r.push_back(MakeRule("Torch", Category::Fire, { "torch" }, { "torchbug", "off.nif", "unlit" }, 0xFF8912, 6.0f, 600.0f, 3.5f, 0.15f, 0.4f));
-		r.push_back(MakeRule("Embers", Category::Fire, { "embers", "coals" }, {}, 0xFF4A00, 3.0f, 400.0f, 0.4f, 0.2f));
-		r.push_back(MakeRule("Fire", Category::Fire, { "fxfire", "firesmall", "firemedium", "firelarge" }, { "fireball", "firestorm" }, 0xFF8912, 8.0f, 700.0f, 3.0f, 0.15f, 0.3f));
-		r.push_back(MakeRule("Lava", Category::Fire, { "lava" }, {}, 0xFF5A00, 6.0f, 500.0f, 0.3f, 0.2f));
+		r.push_back(Area(MakeRule("Embers", Category::Fire, { "embers", "coals" }, {}, 0xFF4A00, 3.0f, 400.0f, 0.4f, 0.2f), 96.0f, 8));
+		r.push_back(Flames(MakeRule("Fire", Category::Fire, { "fxfire", "firesmall", "firemedium", "firelarge" }, { "fireball", "firestorm" }, 0xFF8912, 8.0f, 700.0f, 3.0f, 0.15f, 0.3f), 3));
+		r.push_back(Area(MakeRule("Lava", Category::Fire, { "lava" }, {}, 0xFF5A00, 6.0f, 500.0f, 0.3f, 0.2f), 256.0f, 16));
 		r.push_back(MakeRule("Word wall", Category::Magic, { "wordwall" }, {}, 0xBFD8FF, 6.0f, 900.0f, 0.0f, 0.0f, 0.3f));
 		r.push_back(MakeRule("Standing stone", Category::Magic, { "standingstone", "doomstone" }, {}, 0x8FB8FF, 8.0f, 1000.0f, 0.2f, 0.1f, 0.3f));
 		r.push_back(MakeRule("Atronach Forge", Category::Magic, { "atronachforge" }, {}, 0xC060FF, 12.0f, 1000.0f, 0.3f, 0.15f));
@@ -95,16 +120,16 @@ namespace
 		r.push_back(MakeRule("Enchanting table", Category::Magic, { "enchantingworkstation", "enchantingtable" }, {}, 0xB48CFF, 2.0f, 300.0f, 0.5f, 0.1f));
 		r.push_back(MakeRule("Aetherium", Category::Magic, { "aetherium" }, {}, 0x8FF0FF, 4.0f, 500.0f, 0.0f, 0.0f));
 		r.push_back(MakeRule("Shrine", Category::Magic, { "shrine" }, {}, 0xFFE9C8, 3.0f, 500.0f, 0.0f, 0.0f, 0.3f));
-		r.push_back(MakeRule("Crimson nirnroot", Category::Nature, { "nirnrootred", "crimsonnirnroot", "nirnroot01red" }, {}, 0xFF3838, 0.6f, 110.0f, 0.0f, 0.0f));
-		r.push_back(MakeRule("Nirnroot", Category::Nature, { "nirnroot" }, {}, 0x73A6FF, 0.6f, 110.0f, 0.0f, 0.0f));
-		r.push_back(MakeRule("Glowing mushrooms", Category::Nature, { "glowingmushroom", "mushroomglow", "glowshroom", "bluemushroom" }, {}, 0x59D9FF, 0.8f, 140.0f, 0.0f, 0.0f));
+		r.push_back(NoShadow(MakeRule("Crimson nirnroot", Category::Nature, { "nirnrootred", "crimsonnirnroot", "nirnroot01red" }, {}, 0xFF3838, 0.6f, 110.0f, 0.0f, 0.0f)));
+		r.push_back(NoShadow(MakeRule("Nirnroot", Category::Nature, { "nirnroot" }, {}, 0x73A6FF, 0.6f, 110.0f, 0.0f, 0.0f)));
+		r.push_back(NoShadow(MakeRule("Glowing mushrooms", Category::Nature, { "glowingmushroom", "mushroomglow", "glowshroom", "bluemushroom" }, {}, 0x59D9FF, 0.8f, 140.0f, 0.0f, 0.0f)));
 		r.push_back(MakeRule("Blackreach crystal", Category::Nature, { "glowcrystal", "crystalglow", "blackreachcrystal" }, {}, 0x8CBFFF, 2.0f, 220.0f, 0.0f, 0.0f));
-		r.push_back(MakeRule("Luna moth", Category::Nature, { "lunamoth" }, {}, 0xCFE8FF, 0.2f, 50.0f, 0.0f, 0.0f));
-		r.push_back(MakeRule("Torchbug", Category::Creature, { "torchbug", "firefly" }, {}, 0xF2EB73, 0.4f, 70.0f, 0.8f, 0.6f));
+		r.push_back(NoShadow(MakeRule("Luna moth", Category::Nature, { "lunamoth" }, {}, 0xCFE8FF, 0.2f, 50.0f, 0.0f, 0.0f)));
+		r.push_back(NoShadow(MakeRule("Torchbug", Category::Creature, { "torchbug", "firefly" }, {}, 0xF2EB73, 0.4f, 70.0f, 0.8f, 0.6f)));
 		r.push_back(MakeRule("Wisp", Category::Creature, { "wisp" }, {}, 0xCFE0FF, 2.0f, 300.0f, 0.3f, 0.1f, 0.4f, Match::Race));
 		r.push_back(MakeRule("Spriggan", Category::Creature, { "spriggan" }, {}, 0x8FFF9F, 1.5f, 250.0f, 0.3f, 0.1f, 0.3f, Match::Race));
 		r.push_back(MakeRule("Centurion core", Category::Creature, { "dwarvencenturion" }, {}, 0xFF9A40, 3.0f, 300.0f, 0.3f, 0.1f, 0.0f, Match::Race));
-		r.push_back(MakeRule("Glow card", Category::GlowCard, { "fxglow" }, {}, 0xFFFFFF, 1.5f, 300.0f, 0.0f, 0.0f));
+		r.push_back(NoShadow(MakeRule("Glow card", Category::GlowCard, { "fxglow" }, {}, 0xFFFFFF, 1.5f, 300.0f, 0.0f, 0.0f)));
 		return r;
 	}
 
@@ -149,6 +174,11 @@ namespace
 		rule.flickerSpeed = finite(a_entry.value("flickerSpeed", 0.0f), 0.0f, 20.0f, 0.0f);
 		rule.flickerAmount = finite(a_entry.value("flickerAmount", 0.0f), 0.0f, 1.0f, 0.0f);
 		rule.height = finite(a_entry.value("height", 0.0f), -1.0f, 2.0f, 0.0f);
+		rule.forward = finite(a_entry.value("forward", 0.0f), -2.0f, 2.0f, 0.0f);
+		rule.area = finite(a_entry.value("area", 0.0f), 0.0f, 4096.0f, 0.0f);
+		rule.maxLights = std::clamp<std::uint32_t>(a_entry.value("maxLights", 1u), 1u, 32u);
+		rule.flames = a_entry.value("flames", false);
+		rule.shadows = a_entry.value("shadows", true);
 		return rule;
 	}
 
@@ -180,7 +210,10 @@ namespace
 	bool CarriesLight(RE::NiAVObject* a_root)
 	{
 		bool found = false;
-		RE::BSVisit::TraverseScenegraphLights(a_root, [&](RE::NiPointLight*) {
+		RE::BSVisit::TraverseScenegraphLights(a_root, [&](RE::NiPointLight* a_light) {
+			const std::string_view name = a_light->name.c_str() ? a_light->name.c_str() : "";
+			if (name == kLightName || name == "LTBL_LivingLight")
+				return RE::BSVisit::BSVisitControl::kContinue;
 			found = true;
 			return RE::BSVisit::BSVisitControl::kStop;
 		});
@@ -215,6 +248,7 @@ void LightDirector::DataLoaded()
 
 void LightDirector::LoadRules()
 {
+	RemoveAll();
 	rules = BuiltInRules();
 	rulesSource = "built-in";
 	std::ifstream file{ std::filesystem::path(kRulesPath) };
@@ -287,6 +321,136 @@ const LightDirector::Rule* LightDirector::FindRule(RE::TESObjectREFR* a_ref, std
 	return nullptr;
 }
 
+namespace
+{
+	RE::ShadowSceneNode* SceneNode()
+	{
+		auto* state = globals::game::smState;
+		return state ? state->shadowSceneNode[0] : nullptr;
+	}
+
+	/** @brief World positions of the fire's flame emitters, at most a_max, when its mesh has any. */
+	std::vector<RE::NiPoint3> FlamePoints(RE::NiAVObject* a_root, std::uint32_t a_max)
+	{
+		std::vector<RE::NiPoint3> points;
+		RE::BSVisit::TraverseScenegraphObjects(a_root, [&](RE::NiAVObject* a_object) {
+			if (points.size() >= a_max)
+				return RE::BSVisit::BSVisitControl::kStop;
+			if (!netimmerse_cast<RE::NiParticleSystem*>(a_object))
+				return RE::BSVisit::BSVisitControl::kContinue;
+			const auto name = Util::ToLowerAscii(a_object->name.c_str() ? a_object->name.c_str() : "");
+			if (name.find("smoke") != std::string::npos || name.find("spark") != std::string::npos || name.find("steam") != std::string::npos)
+				return RE::BSVisit::BSVisitControl::kContinue;
+			const auto& p = a_object->world.translate;
+			const bool distinct = std::ranges::none_of(points, [&](const RE::NiPoint3& a_other) { return a_other.GetSquaredDistance(p) < 24.0f * 24.0f; });
+			if (distinct)
+				points.push_back(p);
+			return RE::BSVisit::BSVisitControl::kContinue;
+		});
+		return points;
+	}
+
+	/** @brief A grid across the object's footprint, a_spacing apart, nearest the centre first. */
+	std::vector<RE::NiPoint3> GridPoints(const RE::NiBound& a_bound, float a_spacing, std::uint32_t a_max)
+	{
+		std::vector<RE::NiPoint3> points;
+		const int steps = std::clamp(static_cast<int>(a_bound.radius / std::max(a_spacing, 16.0f)), 0, 8);
+		for (int y = -steps; y <= steps; ++y) {
+			for (int x = -steps; x <= steps; ++x) {
+				const float dx = x * a_spacing;
+				const float dy = y * a_spacing;
+				if (dx * dx + dy * dy <= a_bound.radius * a_bound.radius)
+					points.push_back({ a_bound.center.x + dx, a_bound.center.y + dy, a_bound.center.z });
+			}
+		}
+		std::ranges::sort(points, {}, [&](const RE::NiPoint3& a_point) { return a_point.GetSquaredDistance(a_bound.center); });
+		if (points.size() > a_max)
+			points.resize(a_max);
+		return points;
+	}
+}
+
+void LightDirector::Attach(Source& a_source, RE::TESObjectREFR* a_ref, RE::NiNode* a_root, const Rule& a_rule, const std::array<float, 3>& a_color)
+{
+	auto* scene = SceneNode();
+	if (!scene)
+		return;
+	const auto& bound = a_root->worldBound;
+	const bool hasBound = bound.radius > 0.0f;
+	std::vector<RE::NiPoint3> points;
+	if (a_rule.flames)
+		points = FlamePoints(a_root, a_rule.maxLights);
+	else if (a_rule.area > 0.0f && hasBound)
+		points = GridPoints(bound, a_rule.area, a_rule.maxLights);
+	if (points.empty())
+		points.push_back(hasBound ? bound.center : a_ref->GetPosition());
+
+	const RE::NiPoint3 up{ 0.0f, 0.0f, a_rule.height * bound.radius };
+	const auto& rootWorld = a_root->world;
+	const RE::NiPoint3 facing = rootWorld.rotate * RE::NiPoint3{ 0.0f, 1.0f, 0.0f };
+	const auto inverse = rootWorld.rotate.Transpose();
+	const float invScale = rootWorld.scale > 0.0f ? 1.0f / rootWorld.scale : 1.0f;
+	// Several lights share the source's brightness so a fire is not brighter for having more flames.
+	const float share = 1.0f / std::sqrt(static_cast<float>(points.size()));
+
+	for (size_t i = 0; i < points.size(); ++i) {
+		const auto world = points[i] + up + facing * (a_rule.forward * bound.radius);
+		RE::NiPointer<RE::NiPointLight> light(RE::NiPointLight::Create());
+		if (!light)
+			continue;
+		light->name = kLightName;
+		auto& data = light->GetLightRuntimeData();
+		data.ambient = { 0.0f, 0.0f, 0.0f };
+		data.diffuse = { a_color[0], a_color[1], a_color[2] };
+		const float radius = a_rule.radius * std::clamp(settings.radiusScale, 0.1f, 5.0f) * (points.size() > 1 && !a_rule.flames ? 0.75f : 1.0f);
+		data.radius = { radius, radius, radius };
+		const float fade = 0.8f * std::sqrt(a_rule.brightness) * share;
+		data.fade = fade * std::clamp(settings.intensity, 0.0f, 10.0f);
+		light->SetLightAttenuation(radius);
+		light->local.translate = (inverse * (world - rootWorld.translate)) * invScale;
+		a_root->AttachChild(light.get(), true);
+		RE::NiUpdateData update{};
+		light->UpdateWorldData(&update);
+
+		// Grid lights share the centre light's shadow so a lava field does not render one per point.
+		if (settings.shadows && a_rule.shadows && (i == 0 || a_rule.flames))
+			ShadowCasterManager::RequestShadowCaster(light.get());
+		RE::ShadowSceneNode::LIGHT_CREATE_PARAMS params{};
+		params.dynamic = true;
+		params.affectLand = true;
+		params.affectWater = true;
+		params.falloff = 1.0f;
+		params.nearDistance = 5.0f;
+		scene->AddLight(light.get(), params);
+		a_source.lights.push_back({ light, fade, Hash01(a_ref->GetFormID() * 31u + static_cast<std::uint32_t>(i)) * 1000.0f });
+	}
+	a_source.root.reset(a_root);
+	a_source.rule = &a_rule;
+}
+
+void LightDirector::Remove(Source& a_source)
+{
+	auto* scene = SceneNode();
+	for (auto& placed : a_source.lights) {
+		if (!placed.light)
+			continue;
+		if (scene)
+			scene->RemoveLight(placed.light.get());
+		if (placed.light->parent)
+			placed.light->parent->DetachChild(placed.light.get());
+	}
+	a_source.lights.clear();
+	a_source.root.reset();
+}
+
+void LightDirector::RemoveAll()
+{
+	for (auto& [id, source] : sources)
+		Remove(source);
+	sources.clear();
+	lastLightCount.store(0, std::memory_order_relaxed);
+}
+
 void LightDirector::Scan()
 {
 	struct ScanGuard
@@ -298,8 +462,10 @@ void LightDirector::Scan()
 	try {
 		auto* player = globals::game::player;
 		auto* tes = RE::TES::GetSingleton();
-		if (!player || !tes || !player->Get3D())
+		if (!settings.enabled || !player || !tes || !player->Get3D() || !SceneNode()) {
+			RemoveAll();
 			return;
+		}
 		const auto origin = player->GetPosition();
 		const float range = std::clamp(settings.rangeMeters, 10.0f, 300.0f) * kUnitsPerMeter;
 		const float placedDistanceSq = settings.placedLightDistance * settings.placedLightDistance;
@@ -319,52 +485,65 @@ void LightDirector::Scan()
 				candidates.emplace_back(a_ref, rule);
 			return RE::BSContainer::ForEachResult::kContinue;
 		});
+		std::ranges::sort(candidates, {}, [&](const auto& a_pair) { return a_pair.first->GetPosition().GetSquaredDistance(origin); });
 
-		std::vector<Source> found;
-		found.reserve(candidates.size());
+		std::unordered_set<RE::FormID> seen;
 		std::uint32_t skipped = 0;
+		std::uint32_t lightCount = 0;
 		std::array<std::uint32_t, static_cast<size_t>(Category::Count)> counts{};
+		const std::uint32_t cap = std::clamp<std::uint32_t>(settings.maximumLights, 16, 1024);
 		for (const auto& [ref, rule] : candidates) {
-			auto* root = ref->Get3D();
-			const bool isActor = ref->Is(RE::FormType::ActorCharacter);
-			if (settings.skipAlreadyLit && !isActor) {
-				const auto position = ref->GetPosition();
-				const bool nearPlaced = std::ranges::any_of(placedLights, [&](const RE::NiPoint3& a_light) { return a_light.GetSquaredDistance(position) < placedDistanceSq; });
-				if (nearPlaced || CarriesLight(root)) {
-					++skipped;
+			auto* root = ref->Get3D() ? ref->Get3D()->AsNode() : nullptr;
+			if (!root)
+				continue;
+			const auto id = ref->GetFormID();
+			auto existing = sources.find(id);
+			if (existing != sources.end() && (existing->second.root.get() != root || existing->second.rule != rule)) {
+				Remove(existing->second);
+				sources.erase(existing);
+				existing = sources.end();
+			}
+			if (existing == sources.end()) {
+				if (lightCount >= cap)
 					continue;
+				const bool isActor = ref->Is(RE::FormType::ActorCharacter);
+				if (settings.skipAlreadyLit && !isActor) {
+					const auto position = ref->GetPosition();
+					const bool nearPlaced = std::ranges::any_of(placedLights, [&](const RE::NiPoint3& a_light) { return a_light.GetSquaredDistance(position) < placedDistanceSq; });
+					if (nearPlaced || CarriesLight(root)) {
+						++skipped;
+						continue;
+					}
 				}
-			}
-			Source source{};
-			source.color = rule->color;
-			if (rule->category == Category::GlowCard) {
-				const auto cardColor = GlowCardColor(root);
-				if (!cardColor)
+				std::array<float, 3> color = rule->color;
+				if (rule->category == Category::GlowCard) {
+					const auto cardColor = GlowCardColor(root);
+					if (!cardColor)
+						continue;
+					color = *cardColor;
+				}
+				Source source;
+				Attach(source, ref, root, *rule, color);
+				if (source.lights.empty())
 					continue;
-				source.color = *cardColor;
+				existing = sources.emplace(id, std::move(source)).first;
 			}
-			const auto& bound = root->worldBound;
-			source.lift = rule->height * bound.radius;
-			source.position = bound.radius > 0.0f ? bound.center : ref->GetPosition();
-			source.position.z += source.lift;
-			if (isActor)
-				source.actor = ref->GetHandle();
-			source.brightness = rule->brightness;
-			source.radius = rule->category == Category::GlowCard ? std::clamp(bound.radius * 4.0f, 64.0f, rule->radius * 3.0f) : rule->radius;
-			source.flickerSpeed = rule->flickerSpeed;
-			source.flickerAmount = rule->flickerAmount;
-			source.phase = Hash01(ref->GetFormID()) * 1000.0f;
-			source.distanceSq = source.position.GetSquaredDistance(origin);
+			seen.insert(id);
+			lightCount += static_cast<std::uint32_t>(existing->second.lights.size());
 			++counts[static_cast<size_t>(rule->category)];
-			found.push_back(source);
 		}
-		std::ranges::sort(found, {}, &Source::distanceSq);
 
-		{
-			std::scoped_lock lock(sourcesLock);
-			sources = std::move(found);
+		for (auto it = sources.begin(); it != sources.end();) {
+			if (!seen.contains(it->first)) {
+				Remove(it->second);
+				it = sources.erase(it);
+			} else {
+				++it;
+			}
 		}
+
 		lastSourceCount.store(static_cast<std::uint32_t>(sources.size()), std::memory_order_relaxed);
+		lastLightCount.store(lightCount, std::memory_order_relaxed);
 		lastSkippedLit.store(skipped, std::memory_order_relaxed);
 		for (size_t i = 0; i < counts.size(); ++i)
 			categoryCounts[i].store(counts[i], std::memory_order_relaxed);
@@ -373,81 +552,50 @@ void LightDirector::Scan()
 	}
 }
 
-void LightDirector::RefreshActors()
+void LightDirector::Animate()
 {
 	struct Guard
 	{
 		std::atomic<bool>& flag;
 		~Guard() { flag.store(false, std::memory_order_release); }
-	} guard{ actorsPending };
+	} guard{ animatePending };
 
-	std::scoped_lock lock(sourcesLock);
-	for (auto& source : sources) {
-		if (!source.actor)
+	const float time = std::chrono::duration<float>(std::chrono::steady_clock::now() - start).count();
+	const float intensity = std::clamp(settings.intensity, 0.0f, 10.0f);
+	const float flicker = std::clamp(settings.flicker, 0.0f, 2.0f);
+	for (auto& [id, source] : sources) {
+		const Rule* rule = source.rule;
+		if (!rule)
 			continue;
-		auto ref = source.actor.get();
-		auto* root = ref ? ref->Get3D() : nullptr;
-		if (!root)
-			continue;
-		source.position = root->worldBound.radius > 0.0f ? root->worldBound.center : ref->GetPosition();
-		source.position.z += source.lift;
+		for (auto& placed : source.lights) {
+			float wave = 1.0f;
+			if (rule->flickerSpeed > 0.0f && rule->flickerAmount > 0.0f) {
+				const float t = time * rule->flickerSpeed * 2.0f * std::numbers::pi_v<float> + placed.phase;
+				const float noise = 0.5f * std::sin(t) + 0.3f * std::sin(t * 2.31f + 1.7f) + 0.2f * std::sin(t * 5.17f + 4.1f);
+				wave = std::max(0.0f, 1.0f + noise * rule->flickerAmount * flicker);
+			}
+			placed.light->GetLightRuntimeData().fade = placed.baseFade * intensity * wave;
+		}
 	}
 }
 
 void LightDirector::EarlyPrepass()
 {
-	if (!settings.enabled || globals::state->isMapMenuOpen)
-		return;
 	auto* tasks = SKSE::GetTaskInterface();
-	if (!tasks)
+	if (!tasks || globals::state->isMapMenuOpen)
 		return;
 	const auto now = std::chrono::steady_clock::now();
 	if (now - lastScan >= kScanInterval && !scanPending.exchange(true)) {
 		lastScan = now;
 		tasks->AddTask([this] { Scan(); });
-	} else if (settings.creatures && !actorsPending.exchange(true)) {
-		tasks->AddTask([this] { RefreshActors(); });
 	}
+	if (settings.enabled && !animatePending.exchange(true))
+		tasks->AddTask([this] { Animate(); });
 }
 
-void LightDirector::CollectLights(std::vector<OutputLight>& a_out)
+bool LightDirector::LightsLivingThings() const
 {
-	if (!settings.enabled) {
-		lastEmitted.store(0, std::memory_order_relaxed);
-		return;
-	}
-	const float time = std::chrono::duration<float>(std::chrono::steady_clock::now() - start).count();
-	const bool linear = globals::features::linearLighting.loaded && globals::features::linearLighting.IsLinearLightingActive();
-	const float intensity = std::clamp(settings.intensity, 0.0f, 10.0f);
-	const float radiusScale = std::clamp(settings.radiusScale, 0.1f, 5.0f);
-	const float flicker = std::clamp(settings.flicker, 0.0f, 2.0f);
-	const size_t cap = std::min<size_t>(settings.maximumLights, 1024);
-
-	std::scoped_lock lock(sourcesLock);
-	const size_t before = a_out.size();
-	for (const auto& source : sources) {
-		if (a_out.size() - before >= cap)
-			break;
-		float wave = 1.0f;
-		if (source.flickerSpeed > 0.0f && source.flickerAmount > 0.0f) {
-			const float t = time * source.flickerSpeed * 2.0f * std::numbers::pi_v<float> + source.phase;
-			const float noise = 0.5f * std::sin(t) + 0.3f * std::sin(t * 2.31f + 1.7f) + 0.2f * std::sin(t * 5.17f + 4.1f);
-			wave = std::max(0.0f, 1.0f + noise * source.flickerAmount * flicker);
-		}
-		OutputLight light{};
-		light.position = source.position;
-		light.color = source.color;
-		if (linear) {
-			const auto decoded = LinearLighting::DecodeAuthoredColor({ source.color[0], source.color[1], source.color[2] });
-			light.color = { decoded.red, decoded.green, decoded.blue };
-		}
-		light.fade = 0.8f * std::sqrt(source.brightness) * intensity * wave;
-		light.radius = source.radius * radiusScale;
-		light.linear = linear;
-		if (light.fade > 0.0f)
-			a_out.push_back(light);
-	}
-	lastEmitted.store(static_cast<std::uint32_t>(a_out.size() - before), std::memory_order_relaxed);
+	return loaded && settings.enabled && (settings.nature || settings.creatures);
 }
 
 #define I18N_KEY_PREFIX "feature.light_director."
@@ -501,6 +649,9 @@ void LightDirector::DrawSettings()
 	ImGui::Checkbox(T(TKEY("skip_already_lit"), "Leave lit objects alone"), &settings.skipAlreadyLit);
 	if (auto _tt = Util::HoverTooltipWrapper())
 		ImGui::Text("%s", T(TKEY("skip_already_lit_tooltip"), "Skips objects that carry their own light or sit next to a placed light, so nothing is lit twice."));
+	ImGui::Checkbox(T(TKEY("shadows"), "Cast shadows"), &settings.shadows);
+	if (auto _tt = Util::HoverTooltipWrapper())
+		ImGui::Text("%s", T(TKEY("shadows_tooltip"), "Fires, magic and other strong sources cast shadows through LTBL's shadow atlas. Lava and coal beds share one shadow per patch. Small glows like nirnroot stay shadowless. Applies to lights placed after the change."));
 	ImGui::SliderFloat(T(TKEY("placed_light_distance"), "Placed light distance"), &settings.placedLightDistance, 0.0F, 600.0F, "%.0f units", ImGuiSliderFlags_AlwaysClamp);
 	if (auto _tt = Util::HoverTooltipWrapper())
 		ImGui::Text("%s", T(TKEY("placed_light_distance_tooltip"), "An object this close to a placed light counts as already lit."));
@@ -514,7 +665,7 @@ void LightDirector::DrawDebugSection()
 	if (!section)
 		return;
 	ImGui::Text("Rules: %zu from %s", rules.size(), rulesSource.c_str());
-	ImGui::Text("Sources: %u, lit this frame: %u, skipped as already lit: %u", lastSourceCount.load(), lastEmitted.load(), lastSkippedLit.load());
+	ImGui::Text("Sources: %u, lights: %u, skipped as already lit: %u", lastSourceCount.load(), lastLightCount.load(), lastSkippedLit.load());
 	for (size_t i = 0; i < categoryCounts.size(); ++i)
 		ImGui::BulletText("%s: %u", kCategoryNames[i].data(), categoryCounts[i].load());
 	if (ImGui::Button("Reload rules")) {
@@ -528,7 +679,7 @@ json LightDirector::GetDiagnostics()
 	json counts = json::object();
 	for (size_t i = 0; i < categoryCounts.size(); ++i)
 		counts[std::string(kCategoryNames[i])] = categoryCounts[i].load();
-	return { { "rules", rules.size() }, { "rulesSource", rulesSource }, { "sources", lastSourceCount.load() }, { "emitted", lastEmitted.load() },
+	return { { "rules", rules.size() }, { "rulesSource", rulesSource }, { "sources", lastSourceCount.load() }, { "lights", lastLightCount.load() },
 		{ "skippedAlreadyLit", lastSkippedLit.load() }, { "categories", counts } };
 }
 

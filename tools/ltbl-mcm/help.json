@@ -375,5 +375,6 @@
  "ViewAtmosphere.distantSlices": "Depth layers for distant haze. More is smoother and costs more.",
  "ViewAtmosphere.historyMissSamples": "Extra samples where the previous frame can't be reused, such as after fast turns. Higher hides flicker and costs more.",
  "RadianceReflections.Strength": "How strongly traced reflections replace the cubemap. 1 uses them fully where they found a hit.",
- "LightDirector.maximumLights": "The most lights added at once; the nearest sources win."
+ "LightDirector.maximumLights": "The most lights added at once; the nearest sources win.",
+ "LightDirector.shadows": "Fires, magic and other strong sources cast shadows through LTBL's shadow atlas. Small glows stay shadowless."
 }

@@ -1,5 +1,4 @@
 #include "LightLimitFix.h"
-#include "Features/LightDirector.h"
 #include "CSEditor/EditorWindow.h"
 #include "Features/LightLimitFix/Common.h"
 #include "Features/LightLimitFix/LightAttach.h"
@@ -1409,26 +1408,6 @@ void LightLimitFix::UpdateLights()
 		const auto particleBufferStart = lightsData.size();
 		particleLighting.Collect(lightsData, eyePositionCached, eyeCount);
 		bufferedParticleLightCount.store(static_cast<uint32_t>(lightsData.size() - particleBufferStart), std::memory_order_relaxed);
-	}
-
-	if (globals::features::lightDirector.loaded) {
-		CS_PROFILE_CPU_SCOPE(globals::profiler, "LightLimitFix::LightDirectorCPU");
-		static std::vector<LightDirector::OutputLight> directed;
-		directed.clear();
-		globals::features::lightDirector.CollectLights(directed);
-		for (const auto& source : directed) {
-			if (lightsData.size() >= MAX_LIGHTS)
-				break;
-			LightData light{};
-			light.color = float3{ source.color[0], source.color[1], source.color[2] };
-			light.fade = source.fade;
-			light.radius = source.radius;
-			light.invRadius = 1.f / light.radius;
-			if (source.linear)
-				light.lightFlags.set(LightFlags::Linear);
-			SetLightPosition(light, source.position);
-			lightsData.push_back(light);
-		}
 	}
 
 	const auto& flash = globals::features::physicalSky.cbData;

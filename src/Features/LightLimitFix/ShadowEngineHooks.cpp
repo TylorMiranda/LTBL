@@ -515,6 +515,23 @@ namespace ShadowCasterManager
 		return descs.empty() ? nullptr : descs.front().cullingProcess;
 	}
 
+	static std::mutex s_shadowRequestMutex;
+	static std::unordered_set<RE::NiLight*> s_shadowRequests;
+
+	void RequestShadowCaster(RE::NiLight* a_light)
+	{
+		if (!a_light)
+			return;
+		std::scoped_lock lk(s_shadowRequestMutex);
+		s_shadowRequests.insert(a_light);
+	}
+
+	static bool TakeShadowRequest(RE::NiLight* a_light)
+	{
+		std::scoped_lock lk(s_shadowRequestMutex);
+		return s_shadowRequests.erase(a_light) != 0;
+	}
+
 	// True if this NiLight was promoted normal->shadow (PromoteNormalToShadow). Takes the
 	// tracking lock; safe to call from the render thread while hooks mutate the set.
 	bool IsPromotedLight(RE::NiLight* ni)
@@ -1001,7 +1018,7 @@ namespace ShadowCasterManager
 			return;
 
 		bool justPromoted = false;
-		if (s_settings.PromoteNormalToShadow && !p->shadowLight) {
+		if (!p->shadowLight && (TakeShadowRequest(light) || s_settings.PromoteNormalToShadow)) {
 			p->shadowLight = true;
 			p->fov = 6.2831855f;
 			p->dynamic = true;

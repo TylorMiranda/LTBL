@@ -34,7 +34,7 @@ P = {
  "ScreenSpaceGI": {"Enabled": on, "EnableGI": on, "EnableExperimentalSpecularGI": off},
  "RadianceCascades": {"Enabled": on, "LightScene": on, "ReplaceAmbient": on, "BentNormals": on, "FarLayer": on, "InteriorLayer": on},
  "RadianceReflections": {"Enabled": on, "WorldProbes": on},
- "LightDirector": {"enabled": on, "fire": on, "magic": on, "dwemer": on, "nature": on, "creatures": on, "glowCards": on, "skipAlreadyLit": on},
+ "LightDirector": {"enabled": on, "fire": on, "magic": on, "dwemer": on, "nature": on, "creatures": on, "glowCards": on, "skipAlreadyLit": on, "shadows": on},
  "ScreenSpaceShadows": {"Enable": on},
  "Skin": {"EnableSkin": on},
  "Skylighting": {"EnableSkylighting": on},

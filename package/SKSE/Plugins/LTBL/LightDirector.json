@@ -1,5 +1,5 @@
 {
- "_about": "Light Director rules. Earlier rules win. Patterns match the lowercase model path (or race editor ID when match is race). Brightness: one candle = 1. Radius in game units.",
+ "_about": "Light Director rules. Earlier rules win. Patterns match the lowercase model path (or race editor ID when match is race). Brightness: one candle = 1. Radius and area spacing in game units. flames: one light per flame emitter (up to maxLights). area: grid across the object (up to maxLights). shadows: false keeps a source shadowless.",
  "rules": [
   {
    "name": "Chandelier",
@@ -19,7 +19,9 @@
    "radius": 450.0,
    "flickerSpeed": 6.0,
    "flickerAmount": 0.1,
-   "height": 0.2
+   "height": 0.2,
+   "flames": true,
+   "maxLights": 8
   },
   {
    "name": "Candle",
@@ -139,7 +141,9 @@
    "radius": 1500.0,
    "flickerSpeed": 1.2,
    "flickerAmount": 0.18,
-   "height": 0.3
+   "height": 0.3,
+   "flames": true,
+   "maxLights": 6
   },
   {
    "name": "Campfire",
@@ -161,7 +165,9 @@
    "radius": 900.0,
    "flickerSpeed": 2.5,
    "flickerAmount": 0.16,
-   "height": 0.3
+   "height": 0.3,
+   "flames": true,
+   "maxLights": 3
   },
   {
    "name": "Hearth",
@@ -182,7 +188,10 @@
    "radius": 1000.0,
    "flickerSpeed": 2.5,
    "flickerAmount": 0.14,
-   "height": 0.0
+   "height": 0.0,
+   "flames": true,
+   "maxLights": 3,
+   "forward": 0.35
   },
   {
    "name": "Cooking fire",
@@ -204,7 +213,9 @@
    "radius": 800.0,
    "flickerSpeed": 2.5,
    "flickerAmount": 0.14,
-   "height": 0.0
+   "height": 0.0,
+   "flames": true,
+   "maxLights": 3
   },
   {
    "name": "Forge",
@@ -222,7 +233,9 @@
    "radius": 1100.0,
    "flickerSpeed": 0.3,
    "flickerAmount": 0.12,
-   "height": 0.0
+   "height": 0.0,
+   "flames": true,
+   "maxLights": 3
   },
   {
    "name": "Smelter",
@@ -258,7 +271,9 @@
    "radius": 700.0,
    "flickerSpeed": 3.0,
    "flickerAmount": 0.15,
-   "height": 0.3
+   "height": 0.3,
+   "flames": true,
+   "maxLights": 2
   },
   {
    "name": "Torch",
@@ -293,7 +308,9 @@
    "radius": 400.0,
    "flickerSpeed": 0.4,
    "flickerAmount": 0.2,
-   "height": 0.0
+   "height": 0.0,
+   "area": 96.0,
+   "maxLights": 8
   },
   {
    "name": "Fire",
@@ -314,7 +331,9 @@
    "radius": 700.0,
    "flickerSpeed": 3.0,
    "flickerAmount": 0.15,
-   "height": 0.3
+   "height": 0.3,
+   "flames": true,
+   "maxLights": 3
   },
   {
    "name": "Lava",
@@ -329,7 +348,9 @@
    "radius": 500.0,
    "flickerSpeed": 0.3,
    "flickerAmount": 0.2,
-   "height": 0.0
+   "height": 0.0,
+   "area": 256.0,
+   "maxLights": 16
   },
   {
    "name": "Word wall",
@@ -454,7 +475,8 @@
    "radius": 110.0,
    "flickerSpeed": 0.0,
    "flickerAmount": 0.0,
-   "height": 0.0
+   "height": 0.0,
+   "shadows": false
   },
   {
    "name": "Nirnroot",
@@ -469,7 +491,8 @@
    "radius": 110.0,
    "flickerSpeed": 0.0,
    "flickerAmount": 0.0,
-   "height": 0.0
+   "height": 0.0,
+   "shadows": false
   },
   {
    "name": "Glowing mushrooms",
@@ -487,7 +510,8 @@
    "radius": 140.0,
    "flickerSpeed": 0.0,
    "flickerAmount": 0.0,
-   "height": 0.0
+   "height": 0.0,
+   "shadows": false
   },
   {
    "name": "Blackreach crystal",
@@ -519,7 +543,8 @@
    "radius": 50.0,
    "flickerSpeed": 0.0,
    "flickerAmount": 0.0,
-   "height": 0.0
+   "height": 0.0,
+   "shadows": false
   },
   {
    "name": "Torchbug",
@@ -535,7 +560,8 @@
    "radius": 70.0,
    "flickerSpeed": 0.8,
    "flickerAmount": 0.6,
-   "height": 0.0
+   "height": 0.0,
+   "shadows": false
   },
   {
    "name": "Wisp",
@@ -595,7 +621,8 @@
    "radius": 300.0,
    "flickerSpeed": 0.0,
    "flickerAmount": 0.0,
-   "height": 0.0
+   "height": 0.0,
+   "shadows": false
   }
  ]
 }

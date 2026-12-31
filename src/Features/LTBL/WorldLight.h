@@ -129,6 +129,8 @@ private:
 	std::unordered_map<RE::FormID, LivingLight> livingLights;
 	void RemoveLivingLight(LivingLight& ll);
 	void RemoveAllLivingLights();
+	/** @brief Living Light runs unless Light Director already lights glowing plants and torchbugs. */
+	[[nodiscard]] bool LivingLightOn() const;
 
 	// Main-thread work
 	void Scan();

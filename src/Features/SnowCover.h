@@ -285,6 +285,9 @@ public:
 	/** @brief Returns the largest altitude-map value in a UV rectangle, or nothing when the map is not loaded or the rectangle leaves it. */
 	std::optional<float> GetSnowMapMaximum(float u0, float v0, float u1, float v1) const { return snowMap.Maximum(u0, v0, u1, v1); }
 
+	/** @brief The altitude map the snow line reads, for other features that need to know where snow lies; null until the textures load. */
+	ID3D11ShaderResourceView* GetSnowMapSRV() const { return texturesLoaded ? views.back().get() : nullptr; }
+
 private:
 	std::atomic<bool> active{ false };
 	bool resourcesReady = false;

@@ -7633,6 +7633,14 @@
   "help": "Block new vanilla blood decals on ground, walls, and objects."
  },
  {
+  "feature": "PhysicalBlood",
+  "featureName": "Physical Blood",
+  "path": "BloodOnSurfaces",
+  "label": "",
+  "type": "bool",
+  "help": "Blood behaves like the surface it lands on. Snow soaks it up into a red core with a paler pink bleed around it, cloth and dry stone or wood drink it in and darken, and metal, glass and wet stone let it bead glossy on top. Rain and wading wash it off characters."
+ },
+ {
   "feature": "PhysicalLeaves",
   "featureName": "Physical Leaves",
   "path": "aspenEnabled",

@@ -143,6 +143,20 @@ namespace Util::Rain
 		return 1.0f - TransitionWeight(0.0f, NormalizeWeatherFade(fadeOut), progress);
 	}
 
+	/// Rain falling now from 0 to 1 across a weather transition; unlike IncomingRainWeight an unset fade-in starts at the first drops.
+	inline float FallingRainWeight(float progress, bool incomingRainy, std::uint8_t fadeIn, bool outgoingRainy, std::uint8_t fadeOut)
+	{
+		if (!std::isfinite(progress))
+			return 0.0f;
+		progress = std::clamp(progress, 0.0f, 1.0f);
+		float weight = 0.0f;
+		if (incomingRainy)
+			weight += TransitionWeight(NormalizeWeatherFade(fadeIn), 1.0f, progress);
+		if (outgoingRainy)
+			weight += OutgoingRainWeight(fadeOut, progress);
+		return std::clamp(weight, 0.0f, 1.0f);
+	}
+
 	struct SurfaceWetness
 	{
 		float wetness = 0.0f;

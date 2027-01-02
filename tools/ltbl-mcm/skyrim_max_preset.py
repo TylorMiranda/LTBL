@@ -46,6 +46,7 @@ P = {
  "VanillaFresnel": {"Enable": on, "EnableGGX": on, "EnableAutoPBR": on},
  "VolumetricLighting": {"ExteriorEnabled": on, "InteriorEnabled": on},
  "WetnessEffects": {"EnableWetnessEffects": on, "EnableRaindropFx": on, "EnableSplashes": on, "EnableRipples": on, "EnableWallRain": on, "EnableCharacterRainSpots": on, "EnableWeaponRainDrops": on},
+ "PhysicalBlood": {"BloodOnSurfaces": on},
  "Upscaling": {"enableDLSSFrameGen": off},
  "PostProcessing": {"Vignette": {"enabled": off}, "Lens Flare": {"enabled": off}, "Motion Blur": {"enabled": off},
    "Depth of Field": {"enabled": off}, "Camera": {"enabled": off}, "Physical Lens": {"enabled": off},

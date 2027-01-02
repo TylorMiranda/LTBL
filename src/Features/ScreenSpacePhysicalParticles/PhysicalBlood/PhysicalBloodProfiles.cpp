@@ -261,6 +261,7 @@ void PhysicalBlood::LoadSettings(json& a_json)
 	settings.actorCoatingLifetime = ClampToRange(a_json.value("ActorCoatingLifetime", settings.actorCoatingLifetime), Limits::kActorCoatingLifetime);
 	settings.splatLifetime = ClampToRange(a_json.value("SplatLifetime", settings.splatLifetime), Limits::kSplatLifetime);
 	settings.rainWashMultiplier = ClampToRange(ReadNumber(a_json, "RainWashMultiplier", settings.rainWashMultiplier), Limits::kRainWashMultiplier);
+	settings.bloodOnSurfaces = a_json.value("BloodOnSurfaces", settings.bloodOnSurfaces);
 	settings.opacity = ClampToRange(a_json.value("Opacity", settings.opacity), Limits::kOpacity);
 	settings.maximumSplats = std::clamp(
 		a_json.value("MaximumSplats", settings.maximumSplats),
@@ -401,6 +402,7 @@ void PhysicalBlood::SaveSettings(json& a_json)
 		{ "SplatLifetime", settings.splatLifetime },
 		{ "ActorCoatingLifetime", settings.actorCoatingLifetime },
 		{ "RainWashMultiplier", settings.rainWashMultiplier },
+		{ "BloodOnSurfaces", settings.bloodOnSurfaces },
 		{ "Opacity", settings.opacity },
 		{ "MaximumSplats", settings.maximumSplats },
 		{ "MaximumParticles", settings.maximumParticles },

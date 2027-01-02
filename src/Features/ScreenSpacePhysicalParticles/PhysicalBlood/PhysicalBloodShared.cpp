@@ -13,6 +13,7 @@
 #include "Features/PhysicalSky.h"
 #include "Features/ScreenSpacePhysicalParticles/OrthographicHeightField.h"
 #include "Features/Skylighting.h"
+#include "Features/SnowCover.h"
 #include "Features/TerrainBlending.h"
 #include "Features/TerrainShadows.h"
 #include "Features/VolumetricShadows.h"
@@ -25,6 +26,8 @@
 
 namespace
 {
+	/// Matches SnowMap : register(t44) in SnowCover/SnowLine.hlsli.
+	constexpr UINT SnowMapSlot = 44;
 	using namespace ScreenSpacePhysicalParticles::Core;
 	constexpr std::uint64_t kInvalidSharedBurstRouting =
 		(static_cast<std::uint64_t>(kInvalidRoute) << 32U) | kInvalidRoute;
@@ -285,22 +288,9 @@ void PhysicalBlood::UpdateSplatWeather(float a_deltaTime)
 		(globals::game::ui && globals::game::ui->GameIsPaused()))
 		return;
 	auto* sky = globals::game::sky;
-	if (!sky->IsRaining() || !std::isfinite(sky->currentWeatherPct))
+	if (!sky->IsRaining())
 		return;
-	const float transition = std::clamp(sky->currentWeatherPct, 0.0F, 1.0F);
-	// Not Util::Rain's weight helpers: they start an unset fade-in at 0.1, which would delay washing when rain begins.
-	float intensity = 0.0F;
-	if (auto* weather = sky->currentWeather;
-		weather && weather->data.flags.any(RE::TESWeather::WeatherDataFlag::kRainy)) {
-		const float start = weather->data.precipitationBeginFadeIn / 255.0F;
-		intensity += std::clamp((transition - start) / std::max(1.0F - start, Util::kCoarsestDivisionEpsilon), 0.0F, 1.0F);
-	}
-	if (auto* weather = sky->lastWeather;
-		weather && weather->data.flags.any(RE::TESWeather::WeatherDataFlag::kRainy)) {
-		const float end = weather->data.precipitationEndFadeOut / 255.0F;
-		intensity += 1.0F - std::clamp(transition / std::max(end, Util::kCoarsestDivisionEpsilon), 0.0F, 1.0F);
-	}
-	splatRainAge += static_cast<double>(a_deltaTime) * std::clamp(intensity, 0.0F, 1.0F) *
+	splatRainAge += static_cast<double>(a_deltaTime) * Util::GetCurrentRainWeight(sky) *
 	                std::max(settings.rainWashMultiplier - 1.0F, 0.0F);
 }
 
@@ -571,6 +561,8 @@ void PhysicalBlood::EnsureSharedShaders()
 		lightingDefines.emplace_back("EXP_HEIGHT_FOG", "");
 	if (globals::features::physicalSky.loaded)
 		lightingDefines.emplace_back("PHYSICAL_SKY", "");
+	if (globals::features::snowCover.loaded)
+		lightingDefines.emplace_back("SNOW_COVER", "");
 	if (globals::features::volumetricShadows.loaded)
 		lightingDefines.emplace_back("VOLUMETRIC_SHADOWS", "");
 	if (globals::features::terrainShadows.loaded)
@@ -817,9 +809,13 @@ void PhysicalBlood::DrawSharedRenderer(
 			!EnsureSceneTextureCopy(
 				device, Util::AsReal(targets[NORMALROUGHNESS].texture), splatNormalRoughnessCopy, "PhysicalBlood::SplatNormalRoughnessCopy", false))
 			return;
+		splatSurfaceReactions = settings.bloodOnSurfaces && targets[ALBEDO].texture &&
+		                        EnsureSceneTextureCopy(device, Util::AsReal(targets[ALBEDO].texture), splatAlbedoCopy, "PhysicalBlood::SplatAlbedoCopy", false);
 		context->OMSetRenderTargets(0, nullptr, nullptr);
 		context->CopySubresourceRegion(splatDepthCopy.texture.get(), 0, 0, 0, 0, Util::AsReal(depth.texture), 0, nullptr);
 		context->CopySubresourceRegion(splatNormalRoughnessCopy.texture.get(), 0, 0, 0, 0, Util::AsReal(targets[NORMALROUGHNESS].texture), 0, nullptr);
+		if (splatSurfaceReactions)
+			context->CopySubresourceRegion(splatAlbedoCopy.texture.get(), 0, 0, 0, 0, Util::AsReal(targets[ALBEDO].texture), 0, nullptr);
 		context->OMSetRenderTargets(static_cast<UINT>(std::size(rtvs)), rtvs, nullptr);
 	} else {
 		context->OMSetRenderTargets(static_cast<UINT>(std::size(rtvs)), rtvs, Util::AsReal(depth.views[0]));
@@ -853,6 +849,11 @@ void PhysicalBlood::DrawSharedRenderer(
 	                                                          std::clamp(*globals::game::deltaTime, 0.0F, kMaximumSimulationStepSeconds);
 	constants.velocityStretch = settings.velocityStretch;
 	constants.sceneGammaTarget = a_context.sceneGammaTarget ? 1U : 0U;
+	// 2 tells the splat shader the snow map is bound, so snow is judged from where snow really lies.
+	ID3D11ShaderResourceView* snowMapSRV = a_splat && splatSurfaceReactions && globals::features::snowCover.loaded ?
+	                                           globals::features::snowCover.GetSnowMapSRV() :
+	                                           nullptr;
+	constants.bloodOnSurfaces = a_splat && splatSurfaceReactions ? (snowMapSRV ? 2U : 1U) : 0U;
 	sharedRenderCB->Update(constants);
 	ID3D11Buffer* renderCB = sharedRenderCB->CB();
 	context->VSSetConstantBuffers(1, 1, &renderCB);
@@ -897,8 +898,11 @@ void PhysicalBlood::DrawSharedRenderer(
 			0, static_cast<UINT>(std::size(splatResources)), splatResources);
 		ID3D11ShaderResourceView* sceneDepthSRV = splatDepthCopy.srv.get();
 		ID3D11ShaderResourceView* sceneNormalSRV = splatNormalRoughnessCopy.srv.get();
+		ID3D11ShaderResourceView* sceneAlbedoSRV = splatSurfaceReactions ? splatAlbedoCopy.srv.get() : nullptr;
 		context->PSSetShaderResources(3, 1, &sceneDepthSRV);
 		context->PSSetShaderResources(5, 1, &sceneNormalSRV);
+		context->PSSetShaderResources(6, 1, &sceneAlbedoSRV);
+		context->PSSetShaderResources(SnowMapSlot, 1, &snowMapSRV);
 		context->VSSetShader(sharedSplatVS.get(), nullptr, 0);
 		context->PSSetShader(sharedSplatPS.get(), nullptr, 0);
 		context->DrawInstancedIndirect(ownedSplatDrawArguments->resource.get(), 0);
@@ -934,7 +938,8 @@ void PhysicalBlood::DrawSharedRenderer(
 		context->VSSetShaderResources(0, 2, nullSRVs);
 		ID3D11ShaderResourceView* nullSceneSRV{};
 		context->PSSetShaderResources(3, 1, &nullSceneSRV);
-		context->PSSetShaderResources(5, 1, &nullSceneSRV);
+		context->PSSetShaderResources(5, 2, nullSRVs);
+		context->PSSetShaderResources(SnowMapSlot, 1, &nullSceneSRV);
 	}
 	ID3D11ShaderResourceView* nullBloodTextures[std::size(bloodTextures)]{};
 	context->PSSetShaderResources(

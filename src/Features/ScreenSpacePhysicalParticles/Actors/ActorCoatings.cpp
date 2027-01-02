@@ -1,11 +1,13 @@
 #include "ActorCoatings.h"
 #include "CoatingCapacity.h"
 #include "Features/ScreenSpacePhysicalParticles/Collision/ActorCollisionProvider.h"
+#include "Features/ScreenSpacePhysicalParticles/OrthographicHeightField.h"
 #include "Features/ScreenSpacePhysicalParticles/ScreenSpacePhysicalParticles.h"
 #include "Globals.h"
 #include "GpuPass.h"
 #include "Profiler.h"
 #include "Utils/D3D.h"
+#include "Utils/Game.h"
 #include "Utils/MathUtils.h"
 #include <algorithm>
 #include <cmath>
@@ -569,6 +571,14 @@ namespace ScreenSpacePhysicalParticles
 		coatingParameters.blood = blood;
 		coatingParameters.snow = snow;
 		coatingParameters.route = eventRoute.index;
+		{
+			auto* player = globals::game::player;
+			auto* cell = player ? player->GetParentCell() : nullptr;
+			auto* sky = globals::game::sky;
+			const bool outdoorRain = cell && !cell->IsInteriorCell() && sky && sky->IsRaining();
+			const float rain = outdoorRain ? Util::GetCurrentRainWeight(sky) : 0.0F;
+			coatingParameters.rain = float4{ bloodState.rainWash * rain, snowState.rainWash * rain, 0, 0 };
+		}
 		UploadSurfaces();
 		coatingCB->Update(coatingParameters);
 		if (!blood && !snow && !frameRequired && !requested.load())
@@ -596,6 +606,8 @@ namespace ScreenSpacePhysicalParticles
 		if (deltaTime <= 0 && !captureRequired && coatingParameters.blood && coatingParameters.snow)
 			return;
 		CS_GPU_PASS("SSPP::CoatingAgeAndResolve");
+		// Actor volumes at t6, the overhead rain capture at t7 (ActorCoatings.hlsl).
+		constexpr UINT kAgeVolumeSlot = 6;
 		coatingParameters.delta = deltaTime;
 		auto* context = globals::d3d::context;
 		ID3D11ShaderResourceView* nullMaterial[kMaterialViewCount]{};
@@ -605,6 +617,16 @@ namespace ScreenSpacePhysicalParticles
 			for (auto* provider : channelProviders)
 				if (provider && provider->BindCoatingWashWater(coatingParameters.waterField))
 					break;
+		ID3D11ShaderResourceView* rainOcclusion = nullptr;
+		coatingParameters.rainCapture = float4{};
+		if (coatingParameters.rain.x > 0 || coatingParameters.rain.y > 0) {
+			const auto& heightField = OrthographicHeightField::GetSingleton();
+			rainOcclusion = heightField.Ready() ? heightField.OcclusionSRV() : nullptr;
+			if (rainOcclusion) {
+				const auto center = heightField.Center();
+				coatingParameters.rainCapture = float4{ center.x, center.y, heightField.HalfExtent(), heightField.TexelSize() };
+			}
+		}
 		coatingCB->Update(coatingParameters);
 		auto* cb = coatingCB->CB();
 		context->CSSetConstantBuffers(4, 1, &cb);
@@ -613,13 +635,14 @@ namespace ScreenSpacePhysicalParticles
 		ID3D11UnorderedAccessView* outputs[]{ coatingUAV.get(), activity->uav.get(), deposits->uav.get() };
 		context->CSSetUnorderedAccessViews(0, 3, outputs, nullptr);
 		auto* volumes = ActorCollisionProvider::GetSingleton().SRV();
-		context->CSSetShaderResources(6, 1, &volumes);
+		ID3D11ShaderResourceView* ageViews[]{ volumes, rainOcclusion };
+		context->CSSetShaderResources(kAgeVolumeSlot, 2, ageViews);
 		context->CSSetShader(ageCS.get(), nullptr, 0);
 		context->Dispatch(kResolution / 32, kResolution / 32, surfaceSpan);
 		ID3D11UnorderedAccessView* clear[6]{};
 		context->CSSetUnorderedAccessViews(0, 6, clear, nullptr);
-		ID3D11ShaderResourceView* nullVolume{};
-		context->CSSetShaderResources(6, 1, &nullVolume);
+		ID3D11ShaderResourceView* nullAgeViews[2]{};
+		context->CSSetShaderResources(kAgeVolumeSlot, 2, nullAgeViews);
 		ID3D11ShaderResourceView* nullViews[2]{};
 		context->CSSetShaderResources(1, 2, nullViews);
 	}
@@ -689,7 +712,7 @@ namespace ScreenSpacePhysicalParticles
 			parameters.snowScale = decayScales[parameters.slot].y;
 			const auto size = meshes[surfaces[parameters.slot].mesh].unitsPerUV;
 			const float worldScale = std::abs(geometry->world.scale);
-			parameters.grainScale = float4{ size.x * worldScale / 32, size.y * worldScale / 32, 0, 0 };
+			parameters.grainScale = float4{ size.x * worldScale / 32, size.y * worldScale / 32, bloodState.surfaceReactions ? 1.0F : 0.0F, 0 };
 		}
 		drawMaterial = parameters;
 		drawDataEnabled = false;

@@ -24,6 +24,10 @@ namespace ScreenSpacePhysicalParticles
 		float depositScale{};
 		float roughness{};
 		float brightness{};
+		/// Share of the coating rinsed off per second by full rain on an actor outdoors; zero keeps it through rain.
+		float rainWash{};
+		/// The coating reacts to the material it lands on: soaking into cloth, beading on metal.
+		bool surfaceReactions{};
 		/// Pigment sampled when painting and shading the channel; may be null.
 		ID3D11ShaderResourceView* pigment{};
 	};

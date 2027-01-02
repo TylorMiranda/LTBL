@@ -3235,6 +3235,8 @@
     "feature.physical_blood.block_body_decals_tooltip": "Block new vanilla blood decals on actors and their armor.",
     "feature.physical_blood.block_mesh_decals": "Block mesh decals",
     "feature.physical_blood.block_mesh_decals_tooltip": "Block new vanilla blood decals on ground, walls, and objects.",
+    "feature.physical_blood.blood_on_surfaces": "Blood on Surfaces",
+    "feature.physical_blood.blood_on_surfaces_tooltip": "Blood behaves like the surface it lands on. Snow soaks it up into a red core with a paler pink bleed around it, cloth and dry stone or wood drink it in and darken, and metal, glass and wet stone let it bead glossy on top. Rain and wading wash it off characters.",
     "feature.physical_blood.cancel_add": "Cancel add",
     "feature.physical_blood.custom_profile_added": "Custom NIF profile added.",
     "feature.physical_blood.description": "Adds GPU-simulated blood sprays with ballistic motion and temporary ground splats.",

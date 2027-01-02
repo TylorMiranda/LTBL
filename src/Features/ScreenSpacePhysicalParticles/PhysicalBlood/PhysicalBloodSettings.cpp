@@ -635,6 +635,9 @@ void PhysicalBlood::DrawAppearancePhysicsPage()
 		BeginSettingRow(T(TKEY("rain_wash_multiplier"), "Rain wash speed"));
 		ImGui::SliderFloat("##RainWashMultiplier", &settings.rainWashMultiplier, Limits::kRainWashMultiplier.minimum, Limits::kRainWashMultiplier.maximum, "%.1fx");
 		Util::AddTooltip(T(TKEY("rain_wash_multiplier_tooltip"), "Splat aging speed in full rain. 1x disables accelerated washing."));
+		BeginSettingRow(T(TKEY("blood_on_surfaces"), "Blood on Surfaces"));
+		ImGui::Checkbox("##BloodOnSurfaces", &settings.bloodOnSurfaces);
+		Util::AddTooltip(T(TKEY("blood_on_surfaces_tooltip"), "Blood behaves like the surface it lands on. Snow soaks it up into a red core with a paler pink bleed around it, cloth and dry stone or wood drink it in and darken, and metal, glass and wet stone let it bead glossy on top. Rain and wading wash it off characters."));
 		BeginSettingRow(T(TKEY("opacity"), "Opacity"));
 		if (ImGui::SliderFloat("##Opacity", &settings.opacity, Limits::kOpacity.minimum, Limits::kOpacity.maximum, "%.2f"))
 			hookOpacity.store(settings.opacity, std::memory_order_release);

@@ -11,6 +11,8 @@ cbuffer CoatingParameters : register(b4)
 	uint BloodEnabled, SnowEnabled, CoatingRoute;
 	float Time;
 	float4 WaterField;
+	float4 Rain;
+	float4 RainCapture;  // overhead capture: xy center, z half extent (0 when missing), w texel size
 };
 StructuredBuffer<ActorSurfaceRecord> Surfaces : register(t1);
 #if defined(AGE)
@@ -25,6 +27,31 @@ RWStructuredBuffer<uint> Activity : register(u1);
 RWStructuredBuffer<uint2> Deposits : register(u2);
 groupshared uint Nonzero, Active;
 RWTexture2DArray<float2> Coatings : register(u0);
+Texture2D<float> RainOcclusion : register(t7);
+
+float3 CoatingTexelWorld(uint3 id)
+{
+	uint packed = Attachments.Load(int4(id, 0)), cap = packed >> 27;
+	SSPPActorCapsule capsule = SSPPLoadCapsule(Surfaces[id.z].Identity.w, min(cap, (uint)SSPP_ACTOR_CAPSULES - 1));
+	float3 local = float3(packed & 511, (packed >> 9) & 511, (packed >> 18) & 511) / 511.0 * 2 - 1;
+	return (capsule.PointA + capsule.PointB) * .5 + mul(local * Extent(capsule), Basis(capsule));
+}
+
+// Rain only reaches the parts of a character with open sky above them: not under a roof, awning or bridge.
+bool CoatingTexelInRain(float3 world)
+{
+	if (RainCapture.z <= 0)
+		return true;
+	float2 uv = (world.xy - RainCapture.xy) / (2 * RainCapture.z) * float2(1, -1) + .5;
+	if (any(uv < 0) || any(uv >= 1))
+		return true;
+	uint width, height;
+	RainOcclusion.GetDimensions(width, height);
+	if (width == 0 || height == 0)
+		return true;
+	float overhead = RainOcclusion.Load(int3(uint2(uv * float2(width, height)), 0));
+	return !isfinite(overhead) || overhead <= -90000 || overhead <= world.z + max(2 * RainCapture.w, 2);
+}
 [numthreads(8, 8, 1)] void Age(uint3 group : SV_GroupID, uint3 thread : SV_GroupThreadID) {
 	uint tile = group.z * 16 + group.x + group.y * 4;
 	if (all(thread == 0)) {
@@ -36,12 +63,13 @@ RWTexture2DArray<float2> Coatings : register(u0);
 		return;
 	float4 surface = Surfaces[group.z].Water;
 	bool rebase = surface.w != 0;
-	if ((Active & 2) == 0 && surface.x <= -1e20 && !rebase && CoatingPadding == 0)
+	bool raining = any(Rain.xy > 0);
+	if ((Active & 2) == 0 && surface.x <= -1e20 && !rebase && CoatingPadding == 0 && !raining)
 		return;
 	float2 scale = surface.yz;
 	float2 inverseScale = rebase ? 1 : rcp(max(scale, EPSILON_SCALE_RECIPROCAL));
 	bool nonzero = false;
-	bool depositionOnly = surface.x <= -1e20 && !rebase && CoatingPadding == 0;
+	bool depositionOnly = surface.x <= -1e20 && !rebase && CoatingPadding == 0 && !raining;
 	[loop] for (uint y = 0; y < 4; ++y)[loop] for (uint x = 0; x < 4; ++x)
 	{
 		uint3 id = uint3(group.xy * 32 + thread.xy + uint2(x, y) * 8, group.z);
@@ -70,12 +98,10 @@ RWTexture2DArray<float2> Coatings : register(u0);
 		if (!any(old > 0) && !any(value > 0))
 			continue;
 		float waterHeight = Surfaces[id.z].Water.x;
+		float3 world = 0;
+		[branch] if (Delta > 0 && any(value > 0) && (waterHeight > -1e20 || raining))
+			world = CoatingTexelWorld(id);
 		if (waterHeight > -1e20 && Delta > 0 && any(value > 0)) {
-			uint packed = Attachments.Load(int4(id, 0)), cap = packed >> 27;
-			uint actor = Surfaces[id.z].Identity.w;
-			SSPPActorCapsule capsule = SSPPLoadCapsule(actor, min(cap, (uint)SSPP_ACTOR_CAPSULES - 1));
-			float3 local = float3(packed & 511, (packed >> 9) & 511, (packed >> 18) & 511) / 511.0 * 2 - 1;
-			float3 world = (capsule.PointA + capsule.PointB) * .5 + mul(local * Extent(capsule), Basis(capsule));
 			if (world.z < waterHeight) {
 				float2 removed = value * (1 - exp(-Delta * 3));
 				value -= removed;
@@ -94,6 +120,11 @@ RWTexture2DArray<float2> Coatings : register(u0);
 					}
 				}
 			}
+		}
+		[branch] if (raining && Delta > 0 && any(value > 0) && CoatingTexelInRain(world))
+		{
+			value *= exp(-Delta * Rain.xy);
+			value = value < .001 ? 0 : value;
 		}
 		if (rebase && value.y < .001)
 			value.y = 0;

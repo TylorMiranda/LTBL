@@ -61,12 +61,39 @@ Texture2D<float4> BloodRibbonTexture : register(t4);
 #		include "Common/VR.hlsli"
 Texture2D<float> SceneDepthCopy : register(t3);
 Texture2D<float4> NormalRoughnessCopy : register(t5);
+Texture2D<float4> SceneAlbedoCopy : register(t6);
+#		include "ScreenSpacePhysicalParticles/SurfaceReaction.hlsli"
 #	endif
 Texture2D<float4> BloodDiffuseAtlas : register(t1);
 Texture2D<float4> BloodNormalAtlas : register(t2);
 
 SamplerState PhysicalBloodLinearSampler : register(s0);
 SamplerState BloodAtlasSampler : register(s1);
+#	if defined(SPLAT_PASS)
+#		if defined(SNOW_COVER)
+#			define SampColorSampler PhysicalBloodLinearSampler
+namespace SnowCover
+{
+#			include "SnowCover/SnowLine.hlsli"
+}
+#			undef SampColorSampler
+#		endif
+static const uint BloodOnSurfacesSnowData = 2u;
+
+// How much snow the snow cover says lies here, on ground facing up enough to hold it.
+float GetLyingSnow(float3 worldPosition, float normalZ)
+{
+#		if defined(SNOW_COVER)
+	[branch] if (BloodOnSurfaces != BloodOnSurfacesSnowData || !SharedData::snowCoverSettings.EnableSnowCover)
+		return 0.0f;
+	float falling = SharedData::snowCoverSettings.TimeSnowing * SharedData::snowCoverSettings.TimeSnowing * SharedData::snowCoverSettings.TimeSnowing;
+	float lying = saturate(max(SnowCover::GetEnvironmentalMultiplier(worldPosition), falling));
+	return lying * smoothstep(SharedData::snowCoverSettings.minAngle, SharedData::snowCoverSettings.maxAngle, normalZ);
+#		else
+	return 0.0f;
+#		endif
+}
+#	endif
 #	define LinearSampler PhysicalBloodLinearSampler
 #	include "Common/ShadowSampling.hlsli"
 
@@ -117,13 +144,16 @@ cbuffer PhysicalBloodSharedRender : register(b1)
 	float3 PhysicalBloodRainPadding;
 	float VelocityStretch;
 	uint SceneGammaTarget;
-	float2 PhysicalBloodRenderPadding;
+	uint BloodOnSurfaces;
+	float PhysicalBloodRenderPadding;
 };
 
 static const float BLOOD_ATLAS_GRID_SIZE = 5.0f;
 static const uint BLOOD_ATLAS_CELL_COUNT = 25u;
 // Half a texel at mip 6, the last mip with one BC3 block per atlas cell.
 static const float BLOOD_ATLAS_LOCAL_INSET = 1.0f / 8.0f;
+static const float PhysicalBloodSpreadMip = 3.0f;
+static const float PhysicalBloodOnWhite = 0.08f;
 
 #if defined(RIBBON_PASS)
 #	define BLOOD_FLAT
@@ -429,6 +459,28 @@ PixelOutput PSMain(VertexOutput input)
 		diffuseSample = BloodDiffuseAtlas.SampleGrad(BloodAtlasSampler, atlasUV, atlasDx, atlasDy);
 	}
 	float mask = saturate(diffuseSample.a);
+	float3 bloodBaseColor = PhysicalBloodColor(diffuseSample.rgb);
+#	if defined(SPLAT_PASS)
+	float reactedRoughness = 0.0f;
+	[branch] if (BloodOnSurfaces != 0)
+	{
+		uint2 surfacePixel = uint2(input.Position.xy);
+		float3 surfaceAlbedo = SceneAlbedoCopy.Load(int3(surfacePixel, 0)).rgb;
+		float surfaceRoughness = 1.0f - NormalRoughnessCopy.Load(int3(surfacePixel, 0)).z;
+		// The blurred mip stops at the atlas cell border; fade it out before then so the spread has no hard edge.
+		float2 cellEdge = min(saturate(sampleUV), 1.0f - saturate(sampleUV));
+		float spread = BloodDiffuseAtlas.SampleLevel(BloodAtlasSampler, atlasUV, PhysicalBloodSpreadMip).a *
+		               smoothstep(0.0f, 0.2f, min(cellEdge.x, cellEdge.y));
+		float lyingSnow = GetLyingSnow(shadingPosition + FrameBuffer::CameraPosAdjust[eye].xyz, surfaceNormal.z);
+		SurfaceReaction::Surface surface = SurfaceReaction::Classify(surfaceAlbedo, surfaceRoughness, 0.0f, lyingSnow);
+		float3 bloodTint = saturate(bloodBaseColor / PhysicalBloodOnWhite);
+		SurfaceReaction::Result reacted = SurfaceReaction::Apply(surface, mask, spread, surfaceAlbedo, bloodBaseColor, bloodTint,
+			PhysicalBloodRoughness(input.DryFraction), surfaceRoughness, input.DryFraction);
+		bloodBaseColor = reacted.color;
+		reactedRoughness = reacted.roughness;
+		mask = reacted.coverage;
+	}
+#	endif
 #	if defined(AIRBORNE_PASS)
 	float lifeFade = smoothstep(0.0f, 0.18f, input.Life);
 #	else
@@ -454,8 +506,12 @@ PixelOutput PSMain(VertexOutput input)
 	float NdotL = saturate(dot(normal, lightDirection));
 
 	float roughness = PhysicalBloodRoughness(dry);
+#	if defined(SPLAT_PASS)
+	[branch] if (BloodOnSurfaces != 0)
+		roughness = reactedRoughness;
+#	endif
 	MaterialProperties material = (MaterialProperties)0;
-	material.BaseColor = PhysicalBloodColor(diffuseSample.rgb) * reliefAmbient;
+	material.BaseColor = bloodBaseColor * reliefAmbient;
 	material.Roughness = roughness;
 	material.F0 = PhysicalBloodF0;
 	material.AO = 1.0f;

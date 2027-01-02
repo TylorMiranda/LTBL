@@ -192,7 +192,13 @@ void PhysicalBlood::DumpCoatingDiagnostics(const std::filesystem::path& director
 
 ScreenSpacePhysicalParticles::CoatingChannelState PhysicalBlood::CoatingState() const noexcept
 {
-	return { .enabled = IsEnabled(), .lifetime = settings.actorCoatingLifetime, .pigment = bloodDiffuseSRV.get() };
+	return {
+		.enabled = IsEnabled(),
+		.lifetime = settings.actorCoatingLifetime,
+		.pigment = bloodDiffuseSRV.get(),
+		.rainWash = kActorRainWashPerSecond,
+		.surfaceReactions = settings.bloodOnSurfaces,
+	};
 }
 
 bool PhysicalBlood::BindCoatingWashWater(float4& mapping)

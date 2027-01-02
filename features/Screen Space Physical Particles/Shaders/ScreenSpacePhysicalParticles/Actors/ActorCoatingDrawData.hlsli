@@ -13,6 +13,7 @@
 #define CoatingSnowScale Permutation::PerDrawFeatureData[3].z
 #define CoatingSnowBrightness Permutation::PerDrawFeatureData[3].w
 #define CoatingGrainScale Permutation::PerDrawFeatureData[4]
+#define CoatingSurfaceReactions (Permutation::PerDrawFeatureData[4].z != 0)
 #define CoordinatesEnabled asuint(Permutation::PerDrawFeatureData[5].x)
 #define FirstCoatingVertex asuint(Permutation::PerDrawFeatureData[5].y)
 

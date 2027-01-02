@@ -10,6 +10,7 @@
 #include "Features/SkySync.h"
 #include "Form.h"
 #include "Globals.h"
+#include "RainMath.h"
 #include "State.h"
 #include "StringUtils.h"
 
@@ -821,6 +822,19 @@ namespace Util
 			return 0.0f;
 		const float intensity = density->f * gravity->f;
 		return std::isfinite(intensity) ? intensity : 0.0f;
+	}
+
+	float GetCurrentRainWeight(const RE::Sky* sky)
+	{
+		if (!sky)
+			return 0.0f;
+		const auto* incoming = sky->currentWeather;
+		const auto* outgoing = sky->lastWeather;
+		const bool incomingRainy = incoming && incoming->data.flags.any(RE::TESWeather::WeatherDataFlag::kRainy);
+		const bool outgoingRainy = outgoing && outgoing->data.flags.any(RE::TESWeather::WeatherDataFlag::kRainy);
+		return Util::Rain::FallingRainWeight(sky->currentWeatherPct, incomingRainy,
+			incomingRainy ? static_cast<std::uint8_t>(incoming->data.precipitationBeginFadeIn) : std::uint8_t{},
+			outgoingRainy, outgoingRainy ? static_cast<std::uint8_t>(outgoing->data.precipitationEndFadeOut) : std::uint8_t{});
 	}
 
 	bool IsArchitecturalModel(const RE::TESModel* model)

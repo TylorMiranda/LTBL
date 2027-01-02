@@ -14,6 +14,10 @@ void SnowCover::DrawSettings()
 	Util::CheckboxFlag(T(TKEY("nicer_foliage"), "Detailed foliage snow"), settings.EnableExpensiveFoliage);
 	if (auto tooltip = Util::HoverTooltipWrapper())
 		ImGui::TextUnformatted(T(TKEY("nicer_foliage_tip"), "Uses one extra texture sample to place snow along grass and tree billboard edges."));
+	if (bool snowOnGrassMods = grassModSnow.enabled.load(std::memory_order_relaxed); ImGui::Checkbox(T(TKEY("grass_mods"), "Snow on grass mods"), &snowOnGrassMods))
+		grassModSnow.enabled.store(snowOnGrassMods, std::memory_order_relaxed);
+	if (auto tooltip = Util::HoverTooltipWrapper())
+		ImGui::TextUnformatted(T(TKEY("grass_mods_tip"), "Lays snow over grass that Procedural Grass System draws itself, from the blade tips down as the snow deepens. Its own files are left untouched."));
 	Util::CheckboxFlag(T(TKEY("mobile_objects"), "Snow on movable objects"), settings.AffectHavok);
 	if (auto tooltip = Util::HoverTooltipWrapper())
 		ImGui::TextUnformatted(T(TKEY("mobile_objects_tip"), "Includes movable clutter. World-space snow slides across tumbling objects. Actors are excluded."));

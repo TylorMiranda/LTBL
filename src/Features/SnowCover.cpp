@@ -175,6 +175,7 @@ void SnowCover::UpdateLandscapeGrid()
 void SnowCover::SetupResources()
 {
 	resourcesReady = true;
+	grassModSnow.Install();
 	if (!active.load(std::memory_order_relaxed))
 		return;
 	lastWorldspace.clear();
@@ -554,6 +555,7 @@ void SnowCover::LoadSettings(json& o_json)
 	fireMeltSettings.RadiusScale = o_json.value("FireMeltRadiusScale", defaults.RadiusScale);
 	fireMeltSettings.Strength = o_json.value("FireMeltStrength", defaults.Strength);
 	survivalEnabled = o_json.value("SurvivalEnabled", true);
+	grassModSnow.enabled.store(o_json.value("SnowOnGrassMods", true), std::memory_order_relaxed);
 	ValidateSettings();
 	if (!resourcesReady)
 		active.store(settings.Enable != 0, std::memory_order_relaxed);
@@ -566,6 +568,7 @@ void SnowCover::SaveSettings(json& o_json)
 	o_json["FireMeltRadiusScale"] = fireMeltSettings.RadiusScale;
 	o_json["FireMeltStrength"] = fireMeltSettings.Strength;
 	o_json["SurvivalEnabled"] = survivalEnabled;
+	o_json["SnowOnGrassMods"] = grassModSnow.enabled.load(std::memory_order_relaxed);
 }
 
 void SnowCover::RestoreDefaultSettings()
@@ -573,6 +576,7 @@ void SnowCover::RestoreDefaultSettings()
 	settings = {};
 	fireMeltSettings = {};
 	survivalEnabled = true;
+	grassModSnow.enabled.store(true, std::memory_order_relaxed);
 	if (!resourcesReady)
 		active.store(false, std::memory_order_relaxed);
 }

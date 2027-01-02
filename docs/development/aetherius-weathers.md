@@ -27,7 +27,12 @@ Clear, Cloudy, Fog, Rain, Storm (thunder), Snow, Blizzard, Ash, Ash storm. Kinds
 | Mountains | 20 | 20 | 15 | | | 25 | 20 | | |
 | Solstheim ash | 25 | 25 | | | | | | 35 | 15 |
 
-Regions are matched by editor ID keywords first, then by the weather family in their current list. Regions that match neither are left as they are.
+Regions are matched by the weather family in their current list when at least half of it is suffixed family weathers, otherwise by editor ID keywords. Regions that match neither are left as they are, and so are:
+
+- light effect, quest and dungeon-mood regions (`FXLight*`, Blackreach, Apocrypha, the Blue Palace wing, Labyrinthian, Deepwood Redoubt, Fallowstone, Darklight Tower, Japhet's Folly);
+- regions where less than half the list is ordinary weather.
+
+`...NoPrecip` regions keep only Clear, Cloudy and Fog from their climate. Each kind keeps 20% of its share for the region's `_A` (aurora) weather where it has one. Chances are rescaled to sum to 100.
 
 ## Look
 

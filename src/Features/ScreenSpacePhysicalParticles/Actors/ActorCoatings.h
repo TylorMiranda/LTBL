@@ -159,6 +159,7 @@ namespace ScreenSpacePhysicalParticles
 			std::uint32_t blood{}, snow{}, route{};
 			float time{};
 			float4 waterField{};
+			float4 rain{};
 		};
 		struct MaterialParameters
 		{

@@ -11,6 +11,7 @@ cbuffer CoatingParameters : register(b4)
 	uint BloodEnabled, SnowEnabled, CoatingRoute;
 	float Time;
 	float4 WaterField;
+	float4 Rain;
 };
 StructuredBuffer<ActorSurfaceRecord> Surfaces : register(t1);
 #if defined(AGE)
@@ -36,12 +37,13 @@ RWTexture2DArray<float2> Coatings : register(u0);
 		return;
 	float4 surface = Surfaces[group.z].Water;
 	bool rebase = surface.w != 0;
-	if ((Active & 2) == 0 && surface.x <= -1e20 && !rebase && CoatingPadding == 0)
+	bool raining = any(Rain.xy > 0);
+	if ((Active & 2) == 0 && surface.x <= -1e20 && !rebase && CoatingPadding == 0 && !raining)
 		return;
 	float2 scale = surface.yz;
 	float2 inverseScale = rebase ? 1 : rcp(max(scale, EPSILON_SCALE_RECIPROCAL));
 	bool nonzero = false;
-	bool depositionOnly = surface.x <= -1e20 && !rebase && CoatingPadding == 0;
+	bool depositionOnly = surface.x <= -1e20 && !rebase && CoatingPadding == 0 && !raining;
 	[loop] for (uint y = 0; y < 4; ++y)[loop] for (uint x = 0; x < 4; ++x)
 	{
 		uint3 id = uint3(group.xy * 32 + thread.xy + uint2(x, y) * 8, group.z);
@@ -94,6 +96,11 @@ RWTexture2DArray<float2> Coatings : register(u0);
 					}
 				}
 			}
+		}
+		[branch] if (raining && Delta > 0 && any(value > 0))
+		{
+			value *= exp(-Delta * Rain.xy);
+			value = value < .001 ? 0 : value;
 		}
 		if (rebase && value.y < .001)
 			value.y = 0;

@@ -6,6 +6,7 @@
 #include "GpuPass.h"
 #include "Profiler.h"
 #include "Utils/D3D.h"
+#include "Utils/Game.h"
 #include "Utils/MathUtils.h"
 #include <algorithm>
 #include <cmath>
@@ -569,6 +570,14 @@ namespace ScreenSpacePhysicalParticles
 		coatingParameters.blood = blood;
 		coatingParameters.snow = snow;
 		coatingParameters.route = eventRoute.index;
+		{
+			auto* player = globals::game::player;
+			auto* cell = player ? player->GetParentCell() : nullptr;
+			auto* sky = globals::game::sky;
+			const bool outdoorRain = cell && !cell->IsInteriorCell() && sky && sky->IsRaining();
+			const float rain = outdoorRain ? Util::GetCurrentRainWeight(sky) : 0.0F;
+			coatingParameters.rain = float4{ bloodState.rainWash * rain, snowState.rainWash * rain, 0, 0 };
+		}
 		UploadSurfaces();
 		coatingCB->Update(coatingParameters);
 		if (!blood && !snow && !frameRequired && !requested.load())
@@ -689,7 +698,7 @@ namespace ScreenSpacePhysicalParticles
 			parameters.snowScale = decayScales[parameters.slot].y;
 			const auto size = meshes[surfaces[parameters.slot].mesh].unitsPerUV;
 			const float worldScale = std::abs(geometry->world.scale);
-			parameters.grainScale = float4{ size.x * worldScale / 32, size.y * worldScale / 32, 0, 0 };
+			parameters.grainScale = float4{ size.x * worldScale / 32, size.y * worldScale / 32, bloodState.surfaceReactions ? 1.0F : 0.0F, 0 };
 		}
 		drawMaterial = parameters;
 		drawDataEnabled = false;

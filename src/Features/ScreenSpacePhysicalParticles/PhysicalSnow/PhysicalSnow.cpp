@@ -125,6 +125,7 @@ ScreenSpacePhysicalParticles::CoatingChannelState PhysicalSnow::CoatingState() c
 		.depositScale = activeSettings.actorSnowSize,
 		.roughness = activeSettings.roughness,
 		.brightness = activeSettings.coatingBrightness,
+		.rainWash = kActorRainMeltPerSecond,
 	};
 }
 

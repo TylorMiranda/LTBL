@@ -25,6 +25,9 @@ struct PhysicalAsh final :
     ScreenSpacePhysicalParticles::ICoatingChannelProvider
 {
 public:
+	/// Rain turns ash on a character to grey runoff and rinses it off in about a minute.
+	static constexpr float kActorRainRinsePerSecond = 0.03F;
+
 	struct Settings
 	{
 		bool enabled{ true };

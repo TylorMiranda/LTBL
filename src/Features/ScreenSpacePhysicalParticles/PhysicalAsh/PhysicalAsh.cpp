@@ -571,6 +571,7 @@ ScreenSpacePhysicalParticles::CoatingChannelState PhysicalAsh::CoatingState() co
 		.depositScale = 2.0F,
 		.roughness = 0.9F,
 		.brightness = settings.coatingBrightness,
+		.rainWash = kActorRainRinsePerSecond,
 	};
 }
 

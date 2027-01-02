@@ -20,6 +20,9 @@ struct PhysicalSnow final :
     ScreenSpacePhysicalParticles::ICoatingChannelProvider
 {
 public:
+	/// Rain melts snow off a character in under a minute.
+	static constexpr float kActorRainMeltPerSecond = 0.05F;
+
 	struct Settings : PhysicalSnowWeather::Properties
 	{
 		bool enabled{ true };

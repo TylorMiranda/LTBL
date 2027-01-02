@@ -1086,6 +1086,9 @@ float3 GetWorldMapBaseColor(float3 originalBaseColor, float3 rawBaseColor, float
 #	endif
 
 #	include "Common/LightingCommon.hlsli"
+#	if defined(VANILLA_FRESNEL) && !defined(TRUE_PBR)
+#		include "Common/AutoPBR.hlsli"
+#	endif
 #	ifdef SSPP_ACTOR_COATINGS
 #		include "ScreenSpacePhysicalParticles/Actors/ActorCoatingMaterial.hlsli"
 #	endif
@@ -2750,6 +2753,11 @@ FUR_EARLY_DEPTH_STENCIL PS_OUTPUT main(PS_INPUT input,
 	}
 
 #	endif  // defined (ENVMAP) || defined (MULTI_LAYER_PARALLAX) || defined(EYE)
+
+#	if defined(VANILLA_FRESNEL) && !defined(TRUE_PBR)
+	if (enableVanillaFresnel && SharedData::vanillaFresnelSettings.EnableAutoPBR && !isEyeMaterial)
+		AutoPBR::Apply(material, (Permutation::ExtraFeatureDescriptor >> AutoPBR::DescriptorShift) & AutoPBR::DescriptorMask);
+#	endif
 
 	float porosity = 1.0;
 

@@ -43,7 +43,7 @@ P = {
  "SubsurfaceScattering": {"EnableCharacterLighting": on},
  "TerrainShadows": {"EnableTerrainShadow": on},
  "TreeWind": {"Enabled": on},
- "VanillaFresnel": {"Enable": off, "EnableGGX": on},
+ "VanillaFresnel": {"Enable": on, "EnableGGX": on, "EnableAutoPBR": on},
  "VolumetricLighting": {"ExteriorEnabled": on, "InteriorEnabled": on},
  "WetnessEffects": {"EnableWetnessEffects": on, "EnableRaindropFx": on, "EnableSplashes": on, "EnableRipples": on, "EnableWallRain": on, "EnableCharacterRainSpots": on, "EnableWeaponRainDrops": on},
  "PhysicalBlood": {"DoNotSpawnOriginalMesh": on},

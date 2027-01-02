@@ -3,5 +3,5 @@
   "version": "1.0.0",
   "description": "Skyrim MAX tuning for LTBL"
  },
- "enabled": true
+ "EnableLODShadows": true
 }

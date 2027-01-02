@@ -195,9 +195,9 @@ ScreenSpacePhysicalParticles::CoatingChannelState PhysicalBlood::CoatingState() 
 	return {
 		.enabled = IsEnabled(),
 		.lifetime = settings.actorCoatingLifetime,
-		.pigment = bloodDiffuseSRV.get(),
 		.rainWash = kActorRainWashPerSecond,
 		.surfaceReactions = settings.bloodOnSurfaces,
+		.pigment = bloodDiffuseSRV.get(),
 	};
 }
 

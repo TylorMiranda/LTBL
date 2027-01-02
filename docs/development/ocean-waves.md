@@ -167,11 +167,38 @@ open water.
 
 ## Large lakes
 
-Any other exterior water draw is a lake candidate (`LakeDescriptorBit`). Per pixel, the shader
-marches the terrain (near grid, then heightmap; unknown ground counts as shore) in eight
-directions. If the narrowest of the four chords through the pixel is at least 3,000 units, it is
-a lake; below 1,500 units it is left alone, with a smooth blend in between. That leaves rivers,
-streams and ponds exactly as before. Lakes get:
+Any other exterior water draw is a lake candidate (`LakeDescriptorBit`). The water shader doesn't
+measure lakes itself. It reads a baked lake map with one filtered sample (`t84`, sampler `s15`;
+the caller's `s15` is put back after each water draw).
+
+**Lake map bake.** `OceanWaves/LakeMapCS.hlsl` covers a 512 x 512 map with 256-unit texels
+(131,072 units) centred on the player, in a compute pass (`CS_GPU_PASS("OceanWaves::LakeMap")`).
+For each texel:
+
+- The water level is that of the nearest lake water plane whose bounds cover it. The planes are
+  collected from the lake water draws as cells and LOD water are drawn (`OceanLakeMap::PlaneSet`,
+  up to 512).
+- From that level it marches the terrain (near grid, then heightmap; unknown ground counts as
+  shore) in eight directions. If the narrowest of the four chords through it is at least 3,000
+  units, it is a lake; below 1,500 units it is not, with a smooth blend in between.
+- It also stores the upwind distance to shore.
+
+A second pass fills land texels from their best water neighbour, so water right at the shore
+filters against lake values. The functions are the same ones the per-pixel version ran, so at
+texel centres the result is identical; between them it is filtered.
+
+The map is rebaked, at most twice a second, when:
+
+- the player leaves the middle quarter of the window,
+- the seabed grid or the heightmap changes,
+- a new lake plane is seen (cells loading), or
+- the wind turns by more than 15 degrees.
+
+Outside the window lakes keep their own water. The bake replaces up to 63 texture loads per
+lake pixel with one sample per pixel and one bake per change. The bake itself costs 512² texels
+times the plane count for the level lookup, plus 63 loads each.
+
+That leaves rivers, streams and ponds exactly as before. Lakes get:
 
 - No swell and no tide.
 - Wind chop from JONSWAP fetch-limited growth, capped at a fully developed sea (`OW_LakeChop`).
@@ -199,5 +226,5 @@ drawn one.
 - **Not checked in game yet**: the tessellated draw, `ApplyCurrent` as the surf push, the
   buoyancy tuning, the heightmap orientation and which LOD water draws reach the water
   `SetupGeometry` hook all need an in-game pass.
-- **Cost.** The lake classification costs up to 63 texture loads per lake pixel. A lake map
-  baked once per heightmap region in a compute pass would remove it.
+- **Lake levels from LOD water.** A LOD water mesh that holds lakes at several heights gives the
+  bake a single level (its bounds centre), so those far lakes can be misjudged.

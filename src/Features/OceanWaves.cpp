@@ -3,6 +3,7 @@
 #include "Features/OceanWaves/OceanPhysics.h"
 #include "Features/OceanWaves/OceanSeaState.h"
 #include "Features/Wind/Wind.h"
+#include "GpuPass.h"
 #include "I18n/I18n.h"
 #include "ShaderCache.h"
 #include "State.h"
@@ -43,6 +44,9 @@ namespace
 	constexpr uint32_t kLakeSurfaceBit = 1u << 15;
 	// Skyrim's lakes are far smaller than the lakes they stand for; waves grow as if over this much more open water.
 	constexpr float kLakeFetchScale = 3.0f;
+	constexpr UINT kLakeMapRegister = 84;
+	constexpr UINT kLakeMapSampler = 15;
+	constexpr float kLakeBakeInterval = 0.5f;
 	constexpr float kCalmWindSpeed = 2.0f;
 	constexpr float kStormWindSpeed = 20.0f;
 	constexpr UINT kWaveDataRegister = 7;
@@ -247,6 +251,43 @@ void OceanWaves::SetupResources()
 	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
 	srvDesc.Texture2D.MipLevels = 1;
 	bathymetryTexture->CreateSRV(srvDesc);
+
+	D3D11_TEXTURE2D_DESC lakeDesc = desc;
+	lakeDesc.Width = OceanLakeMap::kSize;
+	lakeDesc.Height = OceanLakeMap::kSize;
+	lakeDesc.Format = DXGI_FORMAT_R16G16_FLOAT;
+	lakeDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_UNORDERED_ACCESS;
+	D3D11_SHADER_RESOURCE_VIEW_DESC lakeSrv{};
+	lakeSrv.Format = lakeDesc.Format;
+	lakeSrv.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+	lakeSrv.Texture2D.MipLevels = 1;
+	D3D11_UNORDERED_ACCESS_VIEW_DESC lakeUav{};
+	lakeUav.Format = lakeDesc.Format;
+	lakeUav.ViewDimension = D3D11_UAV_DIMENSION_TEXTURE2D;
+	lakeMapRaw = std::make_unique<Texture2D>(lakeDesc, "OceanWaves::LakeMapRaw");
+	lakeMapRaw->CreateSRV(lakeSrv);
+	lakeMapRaw->CreateUAV(lakeUav);
+	lakeMap = std::make_unique<Texture2D>(lakeDesc, "OceanWaves::LakeMap");
+	lakeMap->CreateSRV(lakeSrv);
+	lakeMap->CreateUAV(lakeUav);
+
+	lakePlaneBuffer = std::make_unique<StructuredBuffer>(StructuredBufferDesc<OceanLakeMap::Plane>(OceanLakeMap::kMaxPlanes, false, true), static_cast<UINT>(OceanLakeMap::kMaxPlanes), "OceanWaves::LakePlanes");
+	lakePlaneBuffer->CreateSRV();
+	lakeMapCB = std::make_unique<ConstantBuffer>(ConstantBufferDesc<LakeMapData>(), "OceanWaves::LakeMapData");
+
+	D3D11_SAMPLER_DESC samplerDesc{};
+	samplerDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+	samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
+	samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
+	samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+	samplerDesc.MaxLOD = D3D11_FLOAT32_MAX;
+	DX::ThrowIfFailed(globals::d3d::device->CreateSamplerState(&samplerDesc, lakeMapSampler.put()));
+	Util::SetResourceName(lakeMapSampler.get(), "OceanWaves::LakeMapSampler");
+
+	lakeBakeCS.attach(static_cast<ID3D11ComputeShader*>(Util::CompileShader(L"Data\\Shaders\\OceanWaves\\LakeMapCS.hlsl", {}, "cs_5_0", "main")));
+	lakeDilateCS.attach(static_cast<ID3D11ComputeShader*>(Util::CompileShader(L"Data\\Shaders\\OceanWaves\\LakeMapCS.hlsl", {}, "cs_5_0", "DilateMain")));
+	if (!lakeBakeCS || !lakeDilateCS)
+		logger::error("[OceanWaves] Lake map shaders failed to compile; lakes keep their own water");
 }
 
 void OceanWaves::PostPostLoad()
@@ -389,6 +430,117 @@ void OceanWaves::UpdateHeightMap()
 	waveData.heightMapSize[1] = static_cast<float>(texture->desc.Height);
 }
 
+void OceanWaves::NoteLakePlane(const RE::BSGeometry* a_geometry)
+{
+	const auto& bound = a_geometry->worldBound;
+	OceanLakeMap::Plane plane;
+	plane.x = bound.radius > 0.0f ? bound.center.x : a_geometry->world.translate.x;
+	plane.y = bound.radius > 0.0f ? bound.center.y : a_geometry->world.translate.y;
+	plane.radius = std::max(bound.radius, 1.0f);
+	plane.level = bound.radius > 0.0f ? bound.center.z : a_geometry->world.translate.z;
+	if (OceanLakeMap::Overlaps(plane, lakeOrigin[0], lakeOrigin[1]) && lakePlanes.Add(plane))
+		lakeMapDirty = true;
+}
+
+void OceanWaves::UpdateLakeMap()
+{
+	waveData.lakeMapOrigin[0] = lakeOrigin[0];
+	waveData.lakeMapOrigin[1] = lakeOrigin[1];
+	waveData.lakeMapTexelSize = OceanLakeMap::kTexelSize;
+	waveData.lakeMapSize = lakeMapBaked ? static_cast<float>(OceanLakeMap::kSize) : 0.0f;
+
+	auto* player = globals::game::player;
+	auto* worldSpace = player ? player->GetWorldspace() : nullptr;
+	if (!settings.Lakes || !lakeBakeCS || !lakeDilateCS || !worldSpace)
+		return;
+
+	// Start over in a new worldspace; move the window when the player leaves its middle.
+	const auto position = player->GetPosition();
+	if (worldSpace != lakeWorldSpace) {
+		lakeWorldSpace = worldSpace;
+		lakePlanes.Clear();
+		OceanLakeMap::OriginFor(position.x, position.y, lakeOrigin[0], lakeOrigin[1]);
+		lakeMapBaked = false;
+		lakeMapDirty = true;
+	} else if (OceanLakeMap::NeedsRecentre(lakeOrigin[0], lakeOrigin[1], position.x, position.y)) {
+		OceanLakeMap::OriginFor(position.x, position.y, lakeOrigin[0], lakeOrigin[1]);
+		lakePlanes.Prune(lakeOrigin[0], lakeOrigin[1]);
+		lakeMapDirty = true;
+	}
+
+	// The seabed and shores it reads, and the wind it measures fetch along.
+	const auto grid = publishedGrid.load(std::memory_order_acquire);
+	if (grid.get() != bakedGrid || waveData.heightMapValid != bakedHeightMapValid)
+		lakeMapDirty = true;
+	const float windCos = waveData.windDirection[0] * bakedWind[0] + waveData.windDirection[1] * bakedWind[1];
+	if (windCos < OceanLakeMap::kWindTurnCos)
+		lakeMapDirty = true;
+
+	const float deltaTime = globals::game::deltaTime ? std::clamp(*globals::game::deltaTime, 0.0f, 0.25f) : 0.0f;
+	lakeBakeCooldown = std::max(lakeBakeCooldown - deltaTime, 0.0f);
+	if (!lakeMapDirty || lakeBakeCooldown > 0.0f || lakePlanes.Size() == 0)
+		return;
+	lakeMapDirty = false;
+	lakeBakeCooldown = kLakeBakeInterval;
+	bakedGrid = grid.get();
+	bakedHeightMapValid = waveData.heightMapValid;
+	bakedWind[0] = waveData.windDirection[0];
+	bakedWind[1] = waveData.windDirection[1];
+
+	std::vector<OceanLakeMap::Plane> planes(OceanLakeMap::kMaxPlanes);
+	const auto known = lakePlanes.List();
+	std::copy(known.begin(), known.end(), planes.begin());
+	lakePlaneBuffer->Update(planes.data(), planes.size() * sizeof(OceanLakeMap::Plane));
+
+	LakeMapData data{};
+	data.origin[0] = lakeOrigin[0];
+	data.origin[1] = lakeOrigin[1];
+	data.texelSize = OceanLakeMap::kTexelSize;
+	data.size = OceanLakeMap::kSize;
+	data.planeCount = static_cast<uint32_t>(known.size());
+	lakeMapCB->Update(data);
+	// The bake reads the wave constants for the grid, heightmap and wind, so they must be current.
+	waveDataCB->Update(waveData);
+
+	CS_GPU_PASS("OceanWaves::LakeMap");
+	auto* context = globals::d3d::context;
+	const UINT groups = (OceanLakeMap::kSize + 7) / 8;
+	ID3D11Buffer* buffers[1] = { lakeMapCB->CB() };
+	ID3D11Buffer* waveBuffer = waveDataCB->CB();
+	ID3D11ShaderResourceView* terrain[2] = { bathymetryTexture->srv.get(), waveData.heightMapValid > 0.0f && globals::terrainHeightMap ? globals::terrainHeightMap->GetSRV() : nullptr };
+	ID3D11ShaderResourceView* planesView = lakePlaneBuffer->SRV();
+	context->CSSetConstantBuffers(0, 1, buffers);
+	context->CSSetConstantBuffers(kWaveDataRegister, 1, &waveBuffer);
+	context->CSSetShaderResources(kBathymetryRegister, 2, terrain);
+
+	context->CSSetShaderResources(0, 1, &planesView);
+	ID3D11UnorderedAccessView* rawUav = lakeMapRaw->uav.get();
+	context->CSSetUnorderedAccessViews(0, 1, &rawUav, nullptr);
+	context->CSSetShader(lakeBakeCS.get(), nullptr, 0);
+	context->Dispatch(groups, groups, 1);
+
+	ID3D11UnorderedAccessView* nullUav = nullptr;
+	context->CSSetUnorderedAccessViews(0, 1, &nullUav, nullptr);
+	ID3D11ShaderResourceView* rawView = lakeMapRaw->srv.get();
+	context->CSSetShaderResources(1, 1, &rawView);
+	ID3D11UnorderedAccessView* finalUav = lakeMap->uav.get();
+	context->CSSetUnorderedAccessViews(0, 1, &finalUav, nullptr);
+	context->CSSetShader(lakeDilateCS.get(), nullptr, 0);
+	context->Dispatch(groups, groups, 1);
+
+	ID3D11ShaderResourceView* nullViews[2] = { nullptr, nullptr };
+	ID3D11Buffer* nullBuffer = nullptr;
+	context->CSSetUnorderedAccessViews(0, 1, &nullUav, nullptr);
+	context->CSSetShaderResources(0, 2, nullViews);
+	context->CSSetShaderResources(kBathymetryRegister, 2, nullViews);
+	context->CSSetConstantBuffers(0, 1, &nullBuffer);
+	context->CSSetConstantBuffers(kWaveDataRegister, 1, &nullBuffer);
+	context->CSSetShader(nullptr, nullptr, 0);
+
+	lakeMapBaked = true;
+	waveData.lakeMapSize = static_cast<float>(OceanLakeMap::kSize);
+}
+
 void OceanWaves::BindWaveResources(bool a_tessellation)
 {
 	auto* context = globals::d3d::context;
@@ -400,6 +552,15 @@ void OceanWaves::BindWaveResources(bool a_tessellation)
 	if (!a_tessellation) {
 		context->PSSetConstantBuffers(kWaveDataRegister, 1, &buffer);
 		context->PSSetShaderResources(kBathymetryRegister, 2, views);
+		ID3D11ShaderResourceView* lakeView = lakeMapBaked ? lakeMap->srv.get() : nullptr;
+		context->PSSetShaderResources(kLakeMapRegister, 1, &lakeView);
+		// s15 belongs to other shaders between water draws; keep theirs and give it back afterwards.
+		if (!samplerBound) {
+			context->PSGetSamplers(kLakeMapSampler, 1, &savedSampler);
+			samplerBound = true;
+		}
+		ID3D11SamplerState* sampler = lakeMapSampler.get();
+		context->PSSetSamplers(kLakeMapSampler, 1, &sampler);
 		return;
 	}
 	context->HSSetConstantBuffers(kWaveDataRegister, 1, &buffer);
@@ -509,6 +670,7 @@ void OceanWaves::Prepass()
 	}
 	if (gridWorldSpace != (globals::game::player ? globals::game::player->GetWorldspace() : nullptr))
 		waveData.gridValid = 0.0f;
+	UpdateLakeMap();
 	waveDataCB->Update(waveData);
 }
 
@@ -528,6 +690,8 @@ void OceanWaves::SetupWaterDraw(const RE::BSRenderPass* a_pass)
 	                 (geometry->worldBound.radius > 0.0f && std::abs(geometry->worldBound.center.z - seaLevel) <= kSeaLevelTolerance);
 	if (!sea && !settings.Lakes)
 		return;
+	if (!sea)
+		NoteLakePlane(geometry);
 	descriptor |= sea ? kOceanSurfaceBit : kLakeSurfaceBit;
 	BindWaveResources(false);
 	tessArmed = sea && waveData.geometrySpacing > 0.0f;
@@ -614,6 +778,13 @@ void OceanWaves::OnDraw()
 void OceanWaves::RestoreWaterDraw()
 {
 	tessArmed = false;
+	if (samplerBound) {
+		globals::d3d::context->PSSetSamplers(kLakeMapSampler, 1, &savedSampler);
+		if (savedSampler)
+			savedSampler->Release();
+		savedSampler = nullptr;
+		samplerBound = false;
+	}
 	if (!tessBound)
 		return;
 	tessBound = false;

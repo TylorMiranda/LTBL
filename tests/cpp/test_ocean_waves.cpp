@@ -2,6 +2,7 @@
 #include <cmath>
 
 #include "Features/OceanWaves/OceanBathymetry.h"
+#include "Features/OceanWaves/OceanLakeMap.h"
 #include "Features/OceanWaves/OceanPhysics.h"
 #include "Features/OceanWaves/OceanSeaState.h"
 #include "Features/OceanWaves/OceanWaveMath.h"
@@ -462,4 +463,44 @@ TEST_CASE("Lake waves grow with fetch and wind and stop at a fully developed sea
 	const auto wave = OW_Evaluate(lake, MakeSite(700.0f));
 	CHECK(wave.breaking == 0.0f);
 	CHECK(std::abs(wave.displacement.z) < small.x * OW_UNITS_PER_METRE);
+}
+
+TEST_CASE("Lake map window follows the player on a fixed grid", "[oceanwaves][lakemap]")
+{
+	float ox = 0.0f, oy = 0.0f;
+	OceanLakeMap::OriginFor(10000.0f, -20000.0f, ox, oy);
+	CHECK(std::fmod(ox, OceanLakeMap::kOriginSnap) == 0.0f);
+	CHECK(std::fmod(oy, OceanLakeMap::kOriginSnap) == 0.0f);
+	CHECK(10000.0f > ox);
+	CHECK(10000.0f < ox + OceanLakeMap::kWindowSize);
+	CHECK_FALSE(OceanLakeMap::NeedsRecentre(ox, oy, 10000.0f, -20000.0f));
+	CHECK(OceanLakeMap::NeedsRecentre(ox, oy, 10000.0f + OceanLakeMap::kWindowSize * 0.5f, -20000.0f));
+	// Texel centres stay on the same grid after a move.
+	float ox2 = 0.0f, oy2 = 0.0f;
+	OceanLakeMap::OriginFor(60000.0f, -20000.0f, ox2, oy2);
+	CHECK(std::fmod(ox2 - ox, OceanLakeMap::kTexelSize) == 0.0f);
+}
+
+TEST_CASE("Lake map picks the water level the bake uses and keeps each plane once", "[oceanwaves][lakemap]")
+{
+	OceanLakeMap::PlaneSet set;
+	OceanLakeMap::Plane lake{ 0.0f, 0.0f, 3000.0f, 500.0f };
+	OceanLakeMap::Plane river{ 5000.0f, 0.0f, 3000.0f, 800.0f };
+	CHECK(set.Add(lake));
+	CHECK_FALSE(set.Add(lake));
+	CHECK(set.Add(river));
+	CHECK(set.Size() == 2);
+
+	const auto planes = set.List();
+	float level = 0.0f;
+	REQUIRE(OceanLakeMap::LevelAt(planes, 1000.0f, 0.0f, level));
+	CHECK(level == 500.0f);
+	// Covered by both: the nearer centre wins.
+	REQUIRE(OceanLakeMap::LevelAt(planes, 2600.0f, 0.0f, level));
+	CHECK(level == 800.0f);
+	CHECK_FALSE(OceanLakeMap::LevelAt(planes, 0.0f, 9000.0f, level));
+
+	// Planes that leave the window are dropped when it moves.
+	CHECK(set.Prune(100000.0f, 100000.0f) == 2);
+	CHECK(set.Size() == 0);
 }

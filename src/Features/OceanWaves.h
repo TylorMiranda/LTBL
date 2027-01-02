@@ -2,6 +2,7 @@
 
 #include "Buffer.h"
 #include "Features/OceanWaves/OceanBathymetry.h"
+#include "Features/OceanWaves/OceanLakeMap.h"
 #include "Features/OceanWaves/OceanWaveMath.h"
 
 #include <atomic>
@@ -109,8 +110,11 @@ struct OceanWaves : Feature
 		float heightMapOffset[2];
 		float heightMapRange[2];
 		float heightMapSize[2];
+		float lakeMapOrigin[2];
+		float lakeMapTexelSize;
+		float lakeMapSize;
 	};
-	static_assert(sizeof(WaveData) == 144);
+	static_assert(sizeof(WaveData) == 160);
 
 	/** @brief This feature's part of the shared FeatureData buffer; layout matches OceanWavesSettings in SharedData.hlsli. */
 	struct alignas(16) CommonBufferData
@@ -177,6 +181,8 @@ private:
 
 	void UpdateIceCover();
 	void UpdateHeightMap();
+	void UpdateLakeMap();
+	void NoteLakePlane(const RE::BSGeometry* a_geometry);
 	void BindWaveResources(bool a_tessellation);
 	TessShaders* TessShadersFor();
 	void UpdateSwimmers(const Published& a_sea, float a_deltaTime);
@@ -212,6 +218,35 @@ private:
 	float iceScanTimer = 0.0f;
 	std::unordered_map<RE::TESBoundObject*, bool> iceBases;
 	CommonBufferData commonData{};
+
+	// Render thread: the baked lake map.
+	struct alignas(16) LakeMapData
+	{
+		float origin[2];
+		float texelSize;
+		uint32_t size;
+		uint32_t planeCount;
+		float pad[3];
+	};
+	static_assert(sizeof(LakeMapData) == 32);
+	std::unique_ptr<Texture2D> lakeMapRaw;
+	std::unique_ptr<Texture2D> lakeMap;
+	std::unique_ptr<StructuredBuffer> lakePlaneBuffer;
+	std::unique_ptr<ConstantBuffer> lakeMapCB;
+	winrt::com_ptr<ID3D11ComputeShader> lakeBakeCS;
+	winrt::com_ptr<ID3D11ComputeShader> lakeDilateCS;
+	winrt::com_ptr<ID3D11SamplerState> lakeMapSampler;
+	ID3D11SamplerState* savedSampler = nullptr;
+	bool samplerBound = false;
+	OceanLakeMap::PlaneSet lakePlanes;
+	RE::TESWorldSpace* lakeWorldSpace = nullptr;
+	float lakeOrigin[2] = { 0.0f, 0.0f };
+	float bakedWind[2] = { 0.0f, 0.0f };
+	float bakedHeightMapValid = -1.0f;
+	const OceanBathymetry::Grid* bakedGrid = nullptr;
+	bool lakeMapDirty = true;
+	bool lakeMapBaked = false;
+	float lakeBakeCooldown = 0.0f;
 
 	// Render thread: tessellation of the current sea draw.
 	std::unordered_map<std::string, TessShaders> tessShaders;

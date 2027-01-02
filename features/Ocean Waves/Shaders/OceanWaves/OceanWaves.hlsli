@@ -50,6 +50,9 @@ namespace OceanWaves
 		float2 OceanHeightMapOffset;
 		float2 OceanHeightMapRange;
 		float2 OceanHeightMapSize;
+		float2 OceanLakeMapOrigin;
+		float OceanLakeMapTexelSize;
+		float OceanLakeMapSize;
 	};
 
 	Texture2D<float> Bathymetry : register(t82);
@@ -215,7 +218,6 @@ namespace OceanWaves
 		return OW_GeometryDisplacement(state, GetSite(positionWS.xy), GetGeometry(), length(positionCS));
 	}
 
-#	if defined(PSHADER)
 	/** @brief Distance along a direction to the first shore above a water level; unknown ground counts as shore. */
 	float MarchToShore(float2 origin, float2 direction, float level)
 	{
@@ -229,7 +231,10 @@ namespace OceanWaves
 		return LakeMarchMax;
 	}
 
-	/** @brief How much of a lake this water is: 0 for rivers and ponds, 1 once its narrowest span is wide open. */
+	/**
+	 * @brief How much of a lake this water is: 0 for rivers and ponds, 1 once its narrowest span is wide open.
+	 * The lake map bake (LakeMapCS.hlsl) runs this; the water shader reads the result.
+	 */
 	float LakeWeight(float2 positionWS, float level)
 	{
 		static const float2 Directions[4] = { float2(1, 0), float2(0, 1), float2(0.70710678, 0.70710678), float2(0.70710678, -0.70710678) };
@@ -237,6 +242,22 @@ namespace OceanWaves
 		[unroll] for (int i = 0; i < 4; ++i)
 			narrowest = min(narrowest, MarchToShore(positionWS, Directions[i], level) + MarchToShore(positionWS, -Directions[i], level));
 		return smoothstep(LakeMinChord, LakeFullChord, narrowest);
+	}
+
+#	if defined(PSHADER)
+	/** The baked lake map: x lake weight, y upwind distance to shore in game units. */
+	Texture2D<float2> LakeMap : register(t84);
+	SamplerState LakeMapSampler : register(s15);
+
+	/** @brief Lake weight and fetch at an absolute position with one filtered read; zero outside the map. */
+	float2 SampleLakeMap(float2 positionWS)
+	{
+		if (OceanLakeMapSize <= 0.0)
+			return float2(0, 0);
+		float2 uv = (positionWS - OceanLakeMapOrigin) / (OceanLakeMapTexelSize * OceanLakeMapSize);
+		if (any(uv <= 0.0) || any(uv >= 1.0))
+			return float2(0, 0);
+		return LakeMap.SampleLevel(LakeMapSampler, uv, 0);
 	}
 
 	// Per-pixel surface, worked out once before the water normal and read by the shading below.
@@ -276,10 +297,10 @@ namespace OceanWaves
 			site = GetSite(positionWS.xy);
 		} else {
 			float level = positionWS.z;
-			weight = LakeWeight(positionWS.xy, level);
+			float2 lake = SampleLakeMap(positionWS.xy);
+			weight = saturate(lake.x);
 			[branch] if (weight <= 0.0) return;
-			float2 upwind = -OW_Normalize2(state.windDirection, float2(1, 0));
-			float fetch = MarchToShore(positionWS.xy, upwind, level) / OW_UNITS_PER_METRE * OceanLakeFetchScale;
+			float fetch = lake.y / OW_UNITS_PER_METRE * OceanLakeFetchScale;
 			float2 chop = OW_LakeChop(state.windSpeed, fetch);
 			state.swellHeight = 0.0;
 			state.tide = 0.0;

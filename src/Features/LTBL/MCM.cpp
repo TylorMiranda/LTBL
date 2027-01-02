@@ -309,7 +309,7 @@ namespace
 
 		return {
 			{ "modName", "LTBL" },
-			{ "displayName", "Let There Be Light" },
+			{ "displayName", "Mundus Creations, Aetherius" },
 			{ "minMcmVersion", 1 },
 			{ "pages", std::move(pages) },
 		};

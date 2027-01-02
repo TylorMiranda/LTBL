@@ -25,8 +25,8 @@ def main():
     os.makedirs(OAR, exist_ok=True)
     json.dump({
         "name": "LTBL Torch Bearers",
-        "author": "Let There Be Light",
-        "description": "Torch lighting and putting-out sequences for NPCs. Played only when Let There Be Light marks the actor (Variable10). Built on CMU motion capture data, retargeted and keyed for Skyrim."
+        "author": "Mundus Creations, Aetherius",
+        "description": "Torch lighting and putting-out sequences for NPCs. Played only when Mundus Creations, Aetherius marks the actor (Variable10). Built on CMU motion capture data, retargeted and keyed for Skyrim."
     }, open(os.path.join(OAR, "config.json"), "w"), indent=4)
     for folder, name, marker, npz, desc in SUBMODS:
         d = os.path.join(OAR, folder)

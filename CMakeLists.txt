@@ -31,7 +31,7 @@ project(
     LANGUAGES CXX
 )
 
-set(PLUGIN_DISPLAY_NAME "Let There Be Light")
+set(PLUGIN_DISPLAY_NAME "Mundus Creations, Aetherius")
 set(PLUGIN_LOG_NAME "LTBL")
 
 # default install path

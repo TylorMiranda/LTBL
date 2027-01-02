@@ -35,7 +35,7 @@ def quest():
     vmad += struct.pack("<hhH", 5, 2, 1) + script("SKI_PlayerLoadGameAlias")
     body = sub("EDID", zstr("LTBL_MCMQuest"))
     body += sub("VMAD", vmad)
-    body += sub("FULL", zstr("Let There Be Light"))
+    body += sub("FULL", zstr("Mundus Creations, Aetherius"))
     body += sub("DNAM", struct.pack("<HBBII", 0x0001, 0, 0, 0, 0))  # Start Game Enabled
     body += sub("ANAM", struct.pack("<I", 1))
     body += sub("ALST", struct.pack("<I", 0))
@@ -48,7 +48,7 @@ def quest():
 
 def main(dest):
     hedr = struct.pack("<fII", 1.71, 2, 0x801)
-    header = sub("HEDR", hedr) + sub("CNAM", zstr("TylorMiranda")) + sub("SNAM", zstr("Let There Be Light: hosts the MCM."))
+    header = sub("HEDR", hedr) + sub("CNAM", zstr("TylorMiranda")) + sub("SNAM", zstr("Mundus Creations, Aetherius: hosts the MCM."))
     header += sub("MAST", zstr("Skyrim.esm")) + sub("DATA", struct.pack("<Q", 0))
     data = record("TES4", 0, header, flags=0x200) + group("QUST", quest())
     Path(dest).parent.mkdir(parents=True, exist_ok=True)

@@ -1,4 +1,4 @@
-# Let There Be Light (LTBL)
+# Mundus Creations, Aetherius (A Light, Shading and Atmosphere Mod)
 
 **An all-in-one lighting overhaul for Skyrim Special Edition and Anniversary Edition.**
 One mod instead of dozens, built for [Skyrim MAX (Mythic Ascension eXperience)](https://claude.ai/artifact/KiHKbiPKi9EYveaSEfARat): ultra-realistic light with mythic wonder, true to Elder Scrolls lore.
@@ -9,7 +9,7 @@ LTBL is a native SKSE plugin built on the [Open Shaders](https://github.com/alan
 
 ## Download
 
-**[LetThereBeLight-AIO.7z (latest build)](https://github.com/TylorMiranda/LTBL/releases/download/latest/LetThereBeLight-AIO.7z)**
+**[MundusCreations-Aetherius-AIO.7z (latest build)](https://github.com/TylorMiranda/Mundus-Creations-Aetherius/releases/download/latest/MundusCreations-Aetherius-AIO.7z)**
 
 1. Save it to your Mod Organizer 2 `downloads` folder, or install it with **Install a new mod from an archive**.
 2. Disable any existing Open Shaders or Community Shaders install, and any ENB. LTBL replaces all of them. Never run LTBL alongside Open Shaders or Community Shaders.

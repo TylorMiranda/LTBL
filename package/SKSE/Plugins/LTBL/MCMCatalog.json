@@ -2721,6 +2721,14 @@
   "help": "Spell vendors stock the Candlelight tome."
  },
  {
+  "feature": "LTBLSeaIce",
+  "featureName": "LTBL Sea Ice",
+  "path": "Enabled",
+  "label": "Seasonal sea ice",
+  "type": "bool",
+  "help": "Sea ice thaws through spring and freezes again from late autumn. The far north of the Sea of Ghosts, the Winterhold coast, glacier bays and Solstheim's snowy north-east keep ice all year, and large icebergs always stay. Pieces only change while out of sight."
+ },
+ {
   "feature": "LTBLTorchBearers",
   "featureName": "LTBL Torch Bearers",
   "path": "Enabled",

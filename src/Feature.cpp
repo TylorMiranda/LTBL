@@ -28,6 +28,7 @@
 #include "Features/InteriorSun.h"
 #include "Features/LTBL/Candlelight.h"
 #include "Features/LTBL/TorchBearers.h"
+#include "Features/LTBL/SeaIce.h"
 #include "Features/LTBL/Weathers.h"
 #include "Features/LTBL/WorldLight.h"
 #include "Features/LODBlending.h"
@@ -345,6 +346,7 @@ namespace
 			&globals::features::ltblCandlelight,
 			&globals::features::ltblWorldLight,
 			&globals::features::ltblWeathers,
+			&globals::features::ltblSeaIce,
 			&globals::features::detailMaps,
 			&globals::features::furShells,
 			&globals::features::terrainVariation,

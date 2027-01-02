@@ -288,6 +288,19 @@ public:
 	/** @brief Returns the largest altitude-map value in a UV rectangle, or nothing when the map is not loaded or the rectangle leaves it. */
 	std::optional<float> GetSnowMapMaximum(float u0, float v0, float u1, float v1) const { return snowMap.Maximum(u0, v0, u1, v1); }
 
+	/** @brief Largest altitude-map value within a radius of a point in the current worldspace, or nothing when unknown. */
+	std::optional<float> GetSnowMapMaximumAt(const RE::NiPoint3& a_center, float a_radius) const
+	{
+		return snowMap.Maximum((a_center.x - a_radius) * wsettings.mapScale.x + wsettings.mapOffset.x,
+			(a_center.y - a_radius) * wsettings.mapScale.y + wsettings.mapOffset.y,
+			(a_center.x + a_radius) * wsettings.mapScale.x + wsettings.mapOffset.x,
+			(a_center.y + a_radius) * wsettings.mapScale.y + wsettings.mapOffset.y);
+	}
+
+	/** @brief The months where the snow line peaks in summer and in winter. */
+	uint GetPeakSummerMonth() const { return MaxSummerMonth; }
+	uint GetPeakWinterMonth() const { return MaxWinterMonth; }
+
 	/** @brief The altitude map the snow line reads, for other features that need to know where snow lies; null until the textures load. */
 	ID3D11ShaderResourceView* GetSnowMapSRV() const { return texturesLoaded ? views.back().get() : nullptr; }
 

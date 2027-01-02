@@ -95,6 +95,7 @@ add_executable(
     test_auto_pbr_classify.cpp
     test_aetherius_weather_table.cpp
     test_afternoon_storms.cpp
+    test_sea_ice_math.cpp
     test_weather_transition_math.cpp
     test_snowdeformation_math.cpp
     test_rain_texture_footprint.cpp

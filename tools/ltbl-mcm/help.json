@@ -98,6 +98,7 @@
  "LTBLWeathers.Enabled": "Uses the Aetherius weathers, built for Physical Sky, in place of any weather mod's. Takes effect the next time the game starts.",
  "LTBLWeathers.SummerStorms": "From Sun's Height to early Hearthfire, the Whiterun plains get afternoon showers or thunderstorms on many days: clouds build late in the morning, the storm passes between 13:00 and 18:00, and it clears by evening.",
  "LTBLWeathers.SummerStormChance": "Share of days with an afternoon storm at the height of summer. Fewer at the start and end of the season.",
+ "LTBLSeaIce.Enabled": "Sea ice thaws through spring and freezes again from late autumn. The far north of the Sea of Ghosts, the Winterhold coast, glacier bays and Solstheim's snowy north-east keep ice all year, and large icebergs always stay.",
  "LTBLWorldLight.ColorEnabled": "Neutral, bold color: removes the warm or cold tint from weathers and boosts color.",
  "LTBLWorldLight.Neutralize": "How much of the weather's warm or cold tint is removed. 1 removes all of it.",
  "LTBLWorldLight.Saturation": "How colorful the world is. 1 is unchanged.",

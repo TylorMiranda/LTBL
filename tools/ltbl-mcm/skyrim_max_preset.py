@@ -48,6 +48,7 @@ P = {
  "WetnessEffects": {"EnableWetnessEffects": on, "EnableRaindropFx": on, "EnableSplashes": on, "EnableRipples": on, "EnableWallRain": on, "EnableCharacterRainSpots": on, "EnableWeaponRainDrops": on},
  "PhysicalBlood": {"BloodOnSurfaces": on},
  "LTBLWeathers": {"Enabled": on, "SummerStorms": on},
+ "LTBLSeaIce": {"Enabled": on},
  "Upscaling": {"enableDLSSFrameGen": off},
  "PostProcessing": {"Vignette": {"enabled": off}, "Lens Flare": {"enabled": off}, "Motion Blur": {"enabled": off},
    "Depth of Field": {"enabled": off}, "Camera": {"enabled": off}, "Physical Lens": {"enabled": off},

@@ -1,5 +1,6 @@
 {
     "variants": {
+        "SnowCover/GrassModSnowCS.hlsl": [{ "defines": ["SNOW_COVER"] }, { "defines": ["SNOW_COVER", "VR"] }],
         "VR/StereoBlendCS.hlsl": [{ "defines": ["VR", "FRAMEBUFFER"] }],
         "VR/VRPostProcessCS.hlsl": [{ "defines": ["VR", "FRAMEBUFFER"] }],
         "VRStereoOptimizations/DepthScatterCS.hlsl": [{ "defines": ["VR", "FRAMEBUFFER"] }],

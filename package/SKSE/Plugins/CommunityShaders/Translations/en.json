@@ -6560,6 +6560,8 @@
     "feature.snow_cover.glint_random": "Glint density variation",
     "feature.snow_cover.glint_roughness": "Glint microfacet roughness",
     "feature.snow_cover.glint_scale": "Glint screen-space scale",
+    "feature.snow_cover.grass_mods": "Snow on grass mods",
+    "feature.snow_cover.grass_mods_tip": "Lays snow over grass that Procedural Grass System draws itself, from the blade tips down as the snow deepens. Its own files are left untouched.",
     "feature.snow_cover.grass_tint": "Seasonal grass tint",
     "feature.snow_cover.loaded": "Worldspace config loaded.",
     "feature.snow_cover.main_spec": "Main specular",

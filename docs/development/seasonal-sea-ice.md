@@ -47,11 +47,16 @@ eased from winter weight 0.3 to 0.9. Across the year that gives:
 
 A piece's field coverage is `lerp(summerKeep, 1, seasonalCover)`.
 
-## One piece at a time
+## One piece at a time, shrinking first
 
 Each reference has a fixed melt rank from its FormID (`SeaIceMath::MeltRank`). A floe is present while its
 rank is below the coverage, so a field thins piece by piece over weeks instead of vanishing at once. Small
 icebergs hold on until coverage falls below 0.6 of their rank.
+
+Before a piece goes, it shrinks (`SeaIceMath::SizeStep`). Over the last 0.12 of coverage above its rank it
+steps down from full size through 85%, 70%, 50% and 35%, then melts away; regrowth climbs back the same
+steps. Each step also sits the piece a little lower in the water, up to 6 units at 35% (`SinkDepth`). Pieces
+ranked inside their place's summer keep never shrink, and large icebergs are never touched.
 
 ## Applying it
 
@@ -64,10 +69,17 @@ Every second the feature scans loaded references within 40,000 units of the play
   units away and off screen with a margin that grows with the piece's size. In VR it only changes beyond
   12,000 units.
 - **Hiding** sets the 3D app-culled and removes each collision body from the cell's havok world.
-  **Showing** reverses both, under the havok world's write lock. Collision always matches what is drawn.
+  **Showing** reverses both, under the havok world's write lock.
+- **Resizing** culls the piece, detaches its havok (`DetachHavok`), sets the new scale and lowered height on
+  the 3D root and the reference's in-memory `refScale`, then rebuilds its havok from the resized 3D
+  (`InitHavok`) and shows it again. The collision is rebuilt at the new size, so it always matches what is
+  drawn.
 
-Nothing is written to the save: the 3D is rebuilt from the plugin data when a cell loads, and the state
-follows the game date, so a reload gives the same ice. Turning the feature off restores every loaded piece.
+Nothing is written to the save. `refScale` is changed directly without `SetScale`, so no change flag is set
+and the save never records it; the reference's position is never moved, only its 3D. Each resized piece's
+placed scale is remembered for the session and put back when the piece returns to full size. Turning the
+feature off brings every loaded piece back to full size and view, and keeps checking until every resized
+piece has been put back.
 
 ## Settings
 

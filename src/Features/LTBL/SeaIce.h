@@ -44,25 +44,30 @@ struct LTBLSeaIce : Feature
 	Settings settings;
 
 private:
-	/** @brief One loaded piece of ice: the 3D it was applied to and whether it is showing. */
+	/** @brief One loaded piece of ice: the 3D it was applied to, its placed transform and its current size (0 when melted). */
 	struct TrackedIce
 	{
 		RE::NiAVObject* root = nullptr;
-		bool shown = true;
+		float baseScale = 1.0f;
+		float baseZ = 0.0f;
+		float size = 1.0f;
 	};
 
-	void Scan();
-	void RestoreAll();
+	void Scan(bool a_enabled);
 	float SummerKeep(RE::TESObjectREFR* a_ref, SeaIceMath::IceKind a_kind) const;
+	void ApplySize(RE::TESObjectREFR* a_ref, TrackedIce& a_entry, float a_size);
 	static bool IsInView(RE::TESObjectREFR* a_ref, RE::NiAVObject* a_root);
 	static void SetShown(RE::TESObjectREFR* a_ref, RE::NiAVObject* a_root, bool a_shown);
 
 	std::unordered_map<RE::TESBoundObject*, SeaIceMath::IceKind> iceBases;
 	std::unordered_map<RE::FormID, TrackedIce> tracked;
+	/** Placed reference scale (refScale, percent) of every piece this session has resized, so it can always be put back. */
+	std::unordered_map<RE::FormID, std::uint16_t> placedScales;
 	RE::TESWorldSpace* tamriel = nullptr;
 	RE::TESWorldSpace* solstheim = nullptr;
 	float timeSinceScan = 0.0f;
 	std::atomic<bool> scanQueued{ false };
 	std::uint32_t hiddenCount = 0;
+	std::uint32_t shrunkCount = 0;
 	std::uint32_t managedCount = 0;
 };

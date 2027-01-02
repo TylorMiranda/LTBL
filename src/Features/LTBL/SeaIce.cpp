@@ -22,6 +22,7 @@ namespace
 	constexpr float kScreenMargin = 0.25f;
 	constexpr float kScreenProjectionEpsilon = 1e-5f;
 	constexpr float kSnowMapProbe = 512.0f;
+	constexpr float kScaleTolerance = 1e-3f;
 	constexpr RE::FormID kTamrielWorld = 0x3C;
 	constexpr RE::FormID kSolstheimWorld = 0x800;
 }
@@ -31,7 +32,7 @@ void LTBLSeaIce::DrawSettings()
 	ImGui::Checkbox(T(TKEY("enabled"), "Seasonal sea ice"), &settings.Enabled);
 	if (auto _tt = Util::HoverTooltipWrapper())
 		ImGui::Text("%s", T(TKEY("enabled_tooltip"), "Sea ice thaws through spring and freezes again from late autumn. The far north of the Sea of Ghosts, the Winterhold coast, glacier bays and Solstheim's snowy north-east keep ice all year, and large icebergs always stay. Pieces only change while out of sight."));
-	ImGui::Text("%s %u, %s %u", T(TKEY("managed_count"), "Ice pieces nearby:"), managedCount, T(TKEY("hidden_count"), "melted:"), hiddenCount);
+	ImGui::Text("%s %u, %s %u, %s %u", T(TKEY("managed_count"), "Ice pieces nearby:"), managedCount, T(TKEY("shrunk_count"), "thawing:"), shrunkCount, T(TKEY("hidden_count"), "melted:"), hiddenCount);
 }
 
 void LTBLSeaIce::LoadSettings(json& o_json) { settings = o_json; }
@@ -59,6 +60,7 @@ void LTBLSeaIce::GameLoaded()
 {
 	tracked.clear();
 	hiddenCount = 0;
+	shrunkCount = 0;
 	managedCount = 0;
 	timeSinceScan = kScanInterval;
 }
@@ -70,17 +72,15 @@ void LTBLSeaIce::EarlyPrepass()
 	if (timeSinceScan < kScanInterval || scanQueued.load() || iceBases.empty())
 		return;
 	timeSinceScan = 0.0f;
-	if (!settings.Enabled && tracked.empty())
+	const bool enabled = settings.Enabled;
+	if (!enabled && placedScales.empty() && hiddenCount == 0)
 		return;
 	auto* tasks = SKSE::GetTaskInterface();
 	if (!tasks)
 		return;
 	scanQueued = true;
-	tasks->AddTask([this]() {
-		if (settings.Enabled)
-			Scan();
-		else
-			RestoreAll();
+	tasks->AddTask([this, enabled]() {
+		Scan(enabled);
 		scanQueued = false;
 	});
 }
@@ -142,7 +142,37 @@ void LTBLSeaIce::SetShown(RE::TESObjectREFR* a_ref, RE::NiAVObject* a_root, bool
 	});
 }
 
-void LTBLSeaIce::Scan()
+void LTBLSeaIce::ApplySize(RE::TESObjectREFR* a_ref, TrackedIce& a_entry, float a_size)
+{
+	auto* root = a_entry.root;
+	if (a_size <= 0.0f) {
+		SetShown(a_ref, root, false);
+		a_entry.size = 0.0f;
+		return;
+	}
+
+	const float scale = a_entry.baseScale * a_size;
+	const float z = a_entry.baseZ - SeaIceMath::SinkDepth(a_size);
+	if (std::abs(root->local.scale - scale) > kScaleTolerance || std::abs(root->local.translate.z - z) > kScaleTolerance) {
+		const auto id = a_ref->GetFormID();
+		auto& refScale = a_ref->GetReferenceRuntimeData().refScale;
+		const auto placed = placedScales.try_emplace(id, refScale).first->second;
+		root->SetAppCulled(true);
+		a_ref->DetachHavok(root);
+		refScale = static_cast<std::uint16_t>(std::lround(placed * a_size));
+		root->local.scale = scale;
+		root->local.translate.z = z;
+		RE::NiUpdateData update{};
+		root->Update(update);
+		a_ref->InitHavok();
+		if (a_size >= 1.0f)
+			placedScales.erase(id);
+	}
+	SetShown(a_ref, root, true);
+	a_entry.size = a_size;
+}
+
+void LTBLSeaIce::Scan(bool a_enabled)
 {
 	auto* player = globals::game::player;
 	auto* tes = RE::TES::GetSingleton();
@@ -156,6 +186,7 @@ void LTBLSeaIce::Scan()
 	const float seasonal = SeaIceMath::SeasonalCover(Util::GetFractionalGameMonth(*calendar), summerMonth, winterMonth);
 	std::unordered_set<RE::FormID> seen;
 	std::uint32_t hidden = 0;
+	std::uint32_t shrunk = 0;
 
 	tes->ForEachReferenceInRange(player, kScanRadius, [&](RE::TESObjectREFR* a_ref) {
 		auto* base = a_ref ? a_ref->GetBaseObject() : nullptr;
@@ -168,41 +199,31 @@ void LTBLSeaIce::Scan()
 			return RE::BSContainer::ForEachResult::kContinue;
 
 		const auto id = a_ref->GetFormID();
-		const float coverage = SeaIceMath::Coverage(SummerKeep(a_ref, it->second), seasonal);
-		const bool want = SeaIceMath::IsPresent(it->second, coverage, SeaIceMath::MeltRank(id));
+		float size = 1.0f;
+		if (a_enabled) {
+			const float keep = SummerKeep(a_ref, it->second);
+			size = SeaIceMath::SizeStep(it->second, SeaIceMath::Coverage(keep, seasonal), SeaIceMath::MeltRank(id), keep);
+		}
 		auto& entry = tracked[id];
 		if (entry.root != root) {
-			SetShown(a_ref, root, want);
-			entry = { root, want };
-		} else if (entry.shown != want && !IsInView(a_ref, root)) {
-			SetShown(a_ref, root, want);
-			entry.shown = want;
+			const auto placed = placedScales.find(id);
+			const float current = a_ref->GetReferenceRuntimeData().refScale;
+			const float toPlaced = placed != placedScales.end() && current > 0.0f ? placed->second / current : 1.0f;
+			entry = { root, root->local.scale * toPlaced, root->local.translate.z, 1.0f };
+			ApplySize(a_ref, entry, size);
+		} else if (entry.size != size && (!a_enabled || !IsInView(a_ref, root))) {
+			ApplySize(a_ref, entry, size);
 		}
 		seen.insert(id);
-		hidden += entry.shown ? 0u : 1u;
+		hidden += entry.size <= 0.0f ? 1u : 0u;
+		shrunk += entry.size > 0.0f && entry.size < 1.0f ? 1u : 0u;
 		return RE::BSContainer::ForEachResult::kContinue;
 	});
 
 	std::erase_if(tracked, [&](const auto& a_entry) { return !seen.contains(a_entry.first); });
-	managedCount = static_cast<std::uint32_t>(tracked.size());
+	managedCount = a_enabled ? static_cast<std::uint32_t>(tracked.size()) : 0u;
 	hiddenCount = hidden;
-}
-
-void LTBLSeaIce::RestoreAll()
-{
-	auto* player = globals::game::player;
-	auto* tes = RE::TES::GetSingleton();
-	if (player && tes) {
-		tes->ForEachReferenceInRange(player, kScanRadius, [&](RE::TESObjectREFR* a_ref) {
-			const auto found = a_ref ? tracked.find(a_ref->GetFormID()) : tracked.end();
-			if (found != tracked.end() && !found->second.shown && a_ref->Get3D() == found->second.root)
-				SetShown(a_ref, found->second.root, true);
-			return RE::BSContainer::ForEachResult::kContinue;
-		});
-	}
-	tracked.clear();
-	managedCount = 0;
-	hiddenCount = 0;
+	shrunkCount = shrunk;
 }
 
 #undef I18N_KEY_PREFIX

@@ -3,6 +3,8 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <vector>
+
 using Catch::Approx;
 using SeaIceMath::IceKind;
 
@@ -93,4 +95,52 @@ TEST_CASE("Ice pieces melt one at a time in a fixed order", "[sea-ice]")
 		present += SeaIceMath::IsPresent(IceKind::kPackFloe, 0.5f, SeaIceMath::MeltRank(0x000E0000u + static_cast<std::uint32_t>(i))) ? 1 : 0;
 	REQUIRE(present > kPieces * 45 / 100);
 	REQUIRE(present < kPieces * 55 / 100);
+}
+
+TEST_CASE("Thawing pieces step down in size before they go", "[sea-ice]")
+{
+	constexpr float rank = 0.5f;
+	REQUIRE(SeaIceMath::SizeStep(IceKind::kPackFloe, 1.0f, rank, 0.0f) == Approx(1.0f));
+	REQUIRE(SeaIceMath::SizeStep(IceKind::kPackFloe, rank + SeaIceMath::ShrinkBand, rank, 0.0f) == Approx(1.0f));
+	REQUIRE(SeaIceMath::SizeStep(IceKind::kPackFloe, rank, rank, 0.0f) == Approx(0.0f));
+	REQUIRE(SeaIceMath::SizeStep(IceKind::kPackFloe, 0.2f, rank, 0.0f) == Approx(0.0f));
+	REQUIRE(SeaIceMath::SizeStep(IceKind::kPackFloe, rank + 0.001f, rank, 0.0f) == Approx(SeaIceMath::ShrinkSteps.front()));
+	REQUIRE(SeaIceMath::SizeStep(IceKind::kPackFloe, rank + SeaIceMath::ShrinkBand - 0.001f, rank, 0.0f) == Approx(SeaIceMath::ShrinkSteps.back()));
+
+	float previous = 0.0f;
+	std::vector<float> sizes;
+	for (float coverage = 0.0f; coverage <= 1.0f; coverage += 0.002f) {
+		const float size = SeaIceMath::SizeStep(IceKind::kPackFloe, coverage, rank, 0.0f);
+		REQUIRE(size >= previous);
+		if (sizes.empty() || sizes.back() != size)
+			sizes.push_back(size);
+		previous = size;
+	}
+	REQUIRE(sizes == std::vector<float>{ 0.0f, 0.35f, 0.5f, 0.7f, 0.85f, 1.0f });
+
+	for (std::uint32_t id = 0x00020000; id < 0x00020400; ++id) {
+		const float r = SeaIceMath::MeltRank(id);
+		for (float coverage : { 0.0f, 0.3f, 0.6f, 1.0f })
+			REQUIRE((SeaIceMath::SizeStep(IceKind::kSmallBerg, coverage, r, 0.0f) > 0.0f) == SeaIceMath::IsPresent(IceKind::kSmallBerg, coverage, r));
+	}
+}
+
+TEST_CASE("Year-round ice and icebergs never shrink", "[sea-ice]")
+{
+	REQUIRE(SeaIceMath::SizeStep(IceKind::kIceberg, 0.0f, 0.9f, 0.0f) == Approx(1.0f));
+	REQUIRE(SeaIceMath::SizeStep(IceKind::kPackFloe, 0.61f, 0.6f, 0.7f) == Approx(1.0f));
+	REQUIRE(SeaIceMath::SizeStep(IceKind::kPackFloe, 0.71f, 0.7f, 0.6f) < 1.0f);
+}
+
+TEST_CASE("Smaller pieces sit lower in the water", "[sea-ice]")
+{
+	REQUIRE(SeaIceMath::SinkDepth(1.0f) == Approx(0.0f));
+	REQUIRE(SeaIceMath::SinkDepth(0.0f) == Approx(0.0f));
+	REQUIRE(SeaIceMath::SinkDepth(SeaIceMath::ShrinkSteps.front()) == Approx(SeaIceMath::MaxSink));
+	float previous = 0.0f;
+	for (auto it = SeaIceMath::ShrinkSteps.rbegin(); it != SeaIceMath::ShrinkSteps.rend(); ++it) {
+		const float depth = SeaIceMath::SinkDepth(*it);
+		REQUIRE(depth > previous);
+		previous = depth;
+	}
 }

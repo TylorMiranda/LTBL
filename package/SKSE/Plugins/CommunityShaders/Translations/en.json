@@ -2829,6 +2829,7 @@
     "feature.ltbl_sea_ice.key_feature_4": "Changes happen out of sight, and collision matches what you see",
     "feature.ltbl_sea_ice.managed_count": "Ice pieces nearby:",
     "feature.ltbl_sea_ice.name": "Seasonal Sea Ice",
+    "feature.ltbl_sea_ice.shrunk_count": "thawing:",
     "feature.ltbl_torch_bearers.anim_found": "Torch animations installed.",
     "feature.ltbl_torch_bearers.anim_found_sync": "Torch animations installed; torch, flint and sparks follow the clips.",
     "feature.ltbl_torch_bearers.anim_list": "Light (draw, strike flint), snuff on ground, douse at shore or puddle, douse in trough, barrel or well.",

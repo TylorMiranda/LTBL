@@ -3,7 +3,9 @@
 #include "SnowCoverMath.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -132,17 +134,52 @@ namespace SeaIceMath
 	/** Small icebergs hold on until the field is down to this share of its pieces' ranks. */
 	constexpr float SmallBergHold = 0.6f;
 
+	/** @brief A piece's rank on the coverage scale; small icebergs sit lower so they melt last. */
+	inline float EffectiveRank(IceKind a_kind, float a_meltRank)
+	{
+		return a_kind == IceKind::kSmallBerg ? a_meltRank * SmallBergHold : a_meltRank;
+	}
+
 	/** @brief Whether a piece of ice should be there at the given field coverage. */
 	inline bool IsPresent(IceKind a_kind, float a_coverage, float a_meltRank)
 	{
-		switch (a_kind) {
-		case IceKind::kNone:
-		case IceKind::kIceberg:
+		if (a_kind == IceKind::kNone || a_kind == IceKind::kIceberg)
 			return true;
-		case IceKind::kSmallBerg:
-			return a_meltRank * SmallBergHold < a_coverage;
-		default:
-			return a_meltRank < a_coverage;
-		}
+		return EffectiveRank(a_kind, a_meltRank) < a_coverage;
+	}
+
+	/** Coverage above a piece's rank over which it shrinks from full size to its last step. */
+	constexpr float ShrinkBand = 0.12f;
+	/** Sizes a thawing piece steps down through before it goes; regrowth climbs back the same way. */
+	constexpr std::array<float, 4> ShrinkSteps{ 0.35f, 0.5f, 0.7f, 0.85f };
+	/** How far a piece at its smallest step sits lower in the water, in game units. */
+	constexpr float MaxSink = 6.0f;
+
+	/**
+	 * @brief Size of a piece as a share of its placed size: 0 when gone, one of ShrinkSteps while thawing, 1 when whole.
+	 * @param a_summerKeep Pieces ranked within the summer keep stay whole all year.
+	 */
+	inline float SizeStep(IceKind a_kind, float a_coverage, float a_meltRank, float a_summerKeep)
+	{
+		if (a_kind == IceKind::kNone || a_kind == IceKind::kIceberg)
+			return 1.0f;
+		const float rank = EffectiveRank(a_kind, a_meltRank);
+		if (rank < a_summerKeep)
+			return 1.0f;
+		const float margin = a_coverage - rank;
+		if (margin <= 0.0f)
+			return 0.0f;
+		if (margin >= ShrinkBand)
+			return 1.0f;
+		const auto index = std::min(static_cast<std::size_t>(margin / ShrinkBand * ShrinkSteps.size()), ShrinkSteps.size() - 1);
+		return ShrinkSteps[index];
+	}
+
+	/** @brief How far a piece of the given size sits below its placed height. */
+	inline float SinkDepth(float a_size)
+	{
+		if (a_size <= 0.0f || a_size >= 1.0f)
+			return 0.0f;
+		return MaxSink * (1.0f - a_size) / (1.0f - ShrinkSteps.front());
 	}
 }

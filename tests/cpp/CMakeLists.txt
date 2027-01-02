@@ -96,6 +96,7 @@ add_executable(
     test_aetherius_weather_table.cpp
     test_afternoon_storms.cpp
     test_weather_transition_math.cpp
+    test_ocean_waves.cpp
     test_snowdeformation_math.cpp
     test_rain_texture_footprint.cpp
     test_rain_math.cpp

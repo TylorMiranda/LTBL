@@ -818,6 +818,10 @@ FlowmapData GetFlowmapDataWorldSpace(FlowmapData textureSpaceData)
 #				include "WetnessEffects/WetnessEffects.hlsli"
 #			endif
 
+#			if defined(OCEAN_WAVES) && !defined(LOD)
+#				include "OceanWaves/OceanWaves.hlsli"
+#			endif
+
 // Structure to return both normal and ripple/splash color information
 struct WaterNormalData
 {
@@ -1352,6 +1356,15 @@ PS_OUTPUT main(PS_INPUT input)
 
 	float3 normal = waterData.normal;
 
+#			if defined(OCEAN_WAVES) && !defined(LOD)
+	float oceanFoam = 0.0;
+	if (OceanWaves::IsOceanDraw()) {
+		OceanWaveSample oceanWave = OceanWaves::SampleSurface(input.WPosition.xyz, eyeIndex);
+		normal = ReorientNormal(oceanWave.normal, normal);
+		oceanFoam = OceanWaves::GetFoam(oceanWave, input.WPosition.xy + FrameBuffer::CameraPosAdjust[eyeIndex].xy);
+	}
+#			endif
+
 #			if defined(SKYLIGHTING)
 	sh2 specularLobe = SphericalHarmonics::FauxSpecularLobe(normal, -viewDirection, 0.0);
 	float skylightingSpecular = Skylighting::EvaluateSpecular(skylightingSH, specularLobe, Skylighting::GetFadeOutFactor(input.WPosition.xyz));
@@ -1560,6 +1573,9 @@ PS_OUTPUT main(PS_INPUT input)
 #					if defined(VC)
 	float specularFraction = lerp(1, fresnel * surfaceMul, distanceBlendFactor);
 	float3 finalColorPreFog = lerp(diffuseColor, specularColor, specularFraction) + sunColor * sunMul;
+#						if defined(OCEAN_WAVES) && !defined(LOD)
+	finalColorPreFog = OceanWaves::ApplyFoam(finalColorPreFog, oceanFoam, normal, dirShadow, input.WPosition.xyz);
+#						endif
 #						if defined(PHYSICAL_BLOOD)
 	finalColorPreFog = ApplyPhysicalBloodWaterTint(finalColorPreFog, input.WPosition.xyz, normal, surfaceShadow, eyeIndex);
 #						endif
@@ -1631,6 +1647,10 @@ PS_OUTPUT main(PS_INPUT input)
 	} else {
 		finalColorPreFog = lerp(diffuseOutput.refractionDiffuseColor, specularColor, specularFraction) + sunColor * depthControl.w;
 	}
+#						if defined(OCEAN_WAVES) && !defined(LOD)
+	finalColorPreFog = OceanWaves::ApplyFoam(finalColorPreFog, oceanFoam, normal, dirShadow, input.WPosition.xyz);
+	waterOpacity = lerp(waterOpacity, 1.0, oceanFoam);
+#						endif
 #						if defined(PHYSICAL_BLOOD)
 	float3 unfoggedSurfaceColor = finalColorPreFog;
 	float surfaceTransmission = 1.0f;

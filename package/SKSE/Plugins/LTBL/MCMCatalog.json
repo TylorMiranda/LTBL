@@ -3773,6 +3773,46 @@
   "help": "Uses LTBL's Night Eye visuals in place of the vanilla spell visuals."
  },
  {
+  "feature": "OceanWaves",
+  "featureName": "Ocean Waves",
+  "path": "SwellStrength",
+  "label": "Swell",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "Height of the swell rolling in from the open sea. The weather sets how big it is; this scales it."
+ },
+ {
+  "feature": "OceanWaves",
+  "featureName": "Ocean Waves",
+  "path": "ChopStrength",
+  "label": "Wind waves",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "Short choppy waves and whitecaps raised by the wind out at sea. They fade near the shore."
+ },
+ {
+  "feature": "OceanWaves",
+  "featureName": "Ocean Waves",
+  "path": "TidalRange",
+  "label": "Tidal range (metres)",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "How far the tide moves the surf. Masser and Secunda each raise two tides a day; when they line up the tides are strongest. The water level itself never changes."
+ },
+ {
+  "feature": "OceanWaves",
+  "featureName": "Ocean Waves",
+  "path": "FoamStrength",
+  "label": "Foam",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "Foam on breaking waves, whitecaps and the swash running up the beach."
+ },
+ {
   "feature": "PhysicalSky",
   "featureName": "Physical Sky",
   "path": "procedural",

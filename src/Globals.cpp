@@ -33,6 +33,7 @@
 #include "Features/LODShadows.h"
 #include "Features/LightLimitFix.h"
 #include "Features/LinearLighting.h"
+#include "Features/OceanWaves.h"
 #include "Features/PerformanceOverlay.h"
 #include "Features/PhysicalSky.h"
 #include "Features/PostProcessing.h"
@@ -129,6 +130,7 @@ namespace globals
 		LTBLCandlelight ltblCandlelight{};
 		LTBLWorldLight ltblWorldLight{};
 		LTBLWeathers ltblWeathers{};
+		OceanWaves oceanWaves{};
 		FurShells furShells{};
 		DetailMaps detailMaps{};
 		PhysicalSky physicalSky{};

@@ -15,12 +15,7 @@ namespace SnowCover
 
 	static const uint MaxFireMeltSources = 8;
 	static const uint WorldMaterialFlags = Permutation::ExtraFlags::InWorld | Permutation::ExtraFlags::InReflection;
-	static const float WeatherDensityScale = 500.0;
-	static const float WeatherFadeWobble = 1000.0;
-	static const float WeatherNoiseScale = 0.001;
 	static const float FoliageTransitionWidth = 5000.0;
-	static const float PermanentSnowMapStart = 0.6;
-	static const float PermanentSnowMapFull = 0.72;
 	static const float TextureWorldScale = 100.0;
 	static const float WaterFadeDepth = 64.0;
 	static const float WaterFadeHeight = 8.0;
@@ -48,20 +43,12 @@ namespace SnowCover
 	Texture2D<float4> IceAlbedo : register(t41);
 	Texture2D<float3> IceNormal : register(t42);
 	Texture2D<float4> IceRmaos : register(t43);
-	Texture2D<float> SnowMap : register(t44);
 
 	bool IsActive()
 	{
 		return SharedData::snowCoverSettings.EnableSnowCover && (Permutation::ExtraShaderDescriptor & WorldMaterialFlags) != 0;
 	}
 
-	float GetWeatherRange(float3 p, float viewDist)
-	{
-		float fadeStart = SharedData::snowCoverSettings.WeatherFadeStart;
-		float fadeEnd = max(fadeStart + 1, SharedData::snowCoverSettings.WeatherFadeEnd);
-		float wobble = WeatherFadeWobble * sin(p.z * WeatherNoiseScale + cos(p.x * p.y * WeatherNoiseScale));
-		return 1 - smoothstep(fadeStart, max(fadeStart + 1, fadeEnd + wobble), viewDist);
-	}
 	float GetObjectFade(float viewDist)
 	{
 		float amount = SharedData::snowCoverSettings.ObjectFadeAmount;
@@ -86,28 +73,7 @@ namespace SnowCover
 		return melt * SharedData::snowCoverSettings.FireMeltStrength;
 	}
 
-	float SampleSnowMap(float3 p)
-	{
-		float2 uv = p.xy * SharedData::snowCoverSettings.mapScale + SharedData::snowCoverSettings.mapOffset;
-		return SnowMap.SampleLevel(SampColorSampler, uv, 0);
-	}
-
-	float GetHeightMult(float3 p)
-	{
-		return p.z - SharedData::snowCoverSettings.SnowHeightOffset + (SampleSnowMap(p) - 0.5) * SharedData::snowCoverSettings.mapZscale;
-	}
-
-	// The snow map's cold north (Winterhold, the Pale) keeps its snow through summer.
-	float GetSeasonalAltitude(float map)
-	{
-		float seasonal = SharedData::snowCoverSettings.SeasonalAltitude;
-		return lerp(seasonal, max(seasonal, 0.0), smoothstep(PermanentSnowMapStart, PermanentSnowMapFull, map));
-	}
-
-	float GetEnvironmentalMultiplier(float3 p)
-	{
-		return (GetHeightMult(p) + GetSeasonalAltitude(SampleSnowMap(p))) / SharedData::snowCoverSettings.BlendSmoothness;
-	}
+#	include "SnowCover/SnowLine.hlsli"
 
 	float GetRooftopLift(float modelHeight, float skyVisibility)
 	{

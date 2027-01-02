@@ -303,6 +303,8 @@ private:
 	void DrawMaterialSettings();
 	bool IsBuilding(RE::TESObjectREFR* ref);
 	bool IsSnowFree(const RE::BSRenderPass* pass, uint32_t flags) const;
+	bool IsEvergreen(const RE::BSRenderPass* pass);
+	std::unordered_map<const char*, bool> evergreenCache;
 	void UpdateSurvival();
 	void ReleaseTextures();
 	Util::HeightMap snowMap;

@@ -1,7 +1,11 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
+#include <cctype>
 #include <cmath>
+#include <string>
+#include <string_view>
 
 namespace SnowCoverMath
 {
@@ -27,6 +31,15 @@ namespace SnowCoverMath
 	{
 		const float t = std::clamp((map - PermanentSnowMapStart) / (PermanentSnowMapFull - PermanentSnowMapStart), 0.0f, 1.0f);
 		return std::lerp(seasonal, std::max(seasonal, 0.0f), t * t * (3.0f - 2.0f * t));
+	}
+
+	/** @brief True for a conifer texture path: evergreens keep their green through autumn and winter. */
+	inline bool IsEvergreenTexture(std::string_view a_path)
+	{
+		constexpr std::array<std::string_view, 6> words{ "pine", "spruce", "conifer", "juniper", "evergreen", "cedar" };
+		std::string lower(a_path);
+		std::ranges::transform(lower, lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+		return std::ranges::any_of(words, [&](std::string_view w) { return lower.find(w) != std::string::npos; });
 	}
 
 	/** @brief Advances weather snow by elapsed game hours, with rain melting twice as quickly. */

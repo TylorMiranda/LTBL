@@ -95,3 +95,11 @@ TEST_CASE("Permanent snow keeps its snow line through summer", "[snow-cover]")
 	CHECK(mid > summer);
 	CHECK(mid < 0.0f);
 }
+
+TEST_CASE("Evergreen textures keep their green", "[snow-cover]")
+{
+	CHECK(SnowCoverMath::IsEvergreenTexture("textures\\landscape\\trees\\treepineforestbranch01.dds"));
+	CHECK(SnowCoverMath::IsEvergreenTexture("Textures\\Landscape\\Trees\\TreeReachSpruce01.dds"));
+	CHECK_FALSE(SnowCoverMath::IsEvergreenTexture("textures\\landscape\\trees\\treeaspen01.dds"));
+	CHECK_FALSE(SnowCoverMath::IsEvergreenTexture("textures\\plants\\fireweed01.dds"));
+}

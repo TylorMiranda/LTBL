@@ -160,6 +160,8 @@ namespace ScreenSpacePhysicalParticles
 			float time{};
 			float4 waterField{};
 			float4 rain{};
+			/// Overhead capture that tells which coated parts have open sky above: xy center, z half extent (0 when missing), w texel size.
+			float4 rainCapture{};
 		};
 		struct MaterialParameters
 		{

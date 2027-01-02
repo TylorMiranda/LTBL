@@ -16,11 +16,11 @@ Physical Blood splats are deferred decal boxes drawn after the G-buffer.
 
 - With the setting on, the splat pass copies the G-buffer albedo (`kINDIRECT`) to `PhysicalBlood::SplatAlbedoCopy` and binds it at `t6`.
 - `SurfaceReaction::Classify` reads albedo, glossiness and F0 to estimate the surface family:
-  - **Snow**: pale and unsaturated.
+  - **Snow**: taken from Snow Cover's own snow line (`SnowCover/SnowLine.hlsli`: altitude map, season, current snowfall) on up-facing ground, confirmed by the pixel being bright. The splat pass binds the altitude map at `t44` and sets `BloodOnSurfaces = 2`. Without Snow Cover nothing counts as snow, so white rock, plaster and linen never do.
   - **Absorb**: rough, such as cloth, dirt, wood and porous stone.
   - **Bead**: smooth or metallic, such as metal, glass and wet stone.
 - `SurfaceReaction::Apply` shapes the stain for each family:
-  - **Snow**: a red core, with a paler pink bleed taken from a blurred atlas mip.
+  - **Snow**: a red core, with a paler pink bleed taken from a blurred atlas mip. The bleed falls off smoothly and fades before the atlas cell border, so it has no hard edge.
   - **Absorb**: tints the surface colour and darkens as it dries.
   - **Bead**: a tight glossy red bead.
 - Blood in water is still handled by WaterBlood's dispersion field.
@@ -31,12 +31,13 @@ SSPP actor coatings use the same reaction, reading the live material in the forw
 
 - Auto PBR adjustments already sit in `material.Roughness` and `F0` by the time the coating applies, so the classification benefits from Auto PBR without any coupling.
 - The flag travels as `grainScale.z` in the per-draw coating data.
+- Characters never take the snow family: a white shirt soaks blood like any cloth.
 
 ### Wash
 
 The `ActorCoatings` age pass now handles two kinds of wash.
 
-- **Rain wash**: an outdoor rain wash on both lanes, scaled by `Util::GetCurrentRainWeight`.
+- **Rain wash**: an outdoor rain wash on both lanes, scaled by `Util::GetCurrentRainWeight`. Each coated texel checks SSPP's overhead capture (`OrthographicHeightField::OcclusionSRV`, bound at `t7`) and only washes with open sky above it, so a character under a roof, awning or bridge stays coated.
   - Blood: 0.02/s.
   - Snow: 0.05/s (melt).
   - Ash: 0.03/s.
@@ -107,6 +108,6 @@ Soot shares the G lane with ash, using a darker provider colour, and comes from 
 
 ## Limits of the current slice
 
-- The surface family is a guess from G-buffer albedo and glossiness. White rock and plaster can read as snow.
+- Absorb and bead are still a guess from G-buffer albedo and glossiness.
 - The bleed stays inside the splat box.
-- Rain wash is outdoor-cell wide. It does not yet test whether an actor is under a roof.
+- The roof check uses the overhead capture around the player; characters outside it wash as if in the open.

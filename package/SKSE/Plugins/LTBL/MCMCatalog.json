@@ -7665,6 +7665,188 @@
   "help": "Trees shed a burst of leaves when wind disturbances pass nearby or the player brushes through them."
  },
  {
+  "feature": "PhysicalRain",
+  "featureName": "Physical Rain",
+  "path": "enabled",
+  "label": "Enable Physical Rain",
+  "type": "bool",
+  "help": "Replaces the game's rain with drops that fall with the wind, splash, bead, drip and run off."
+ },
+ {
+  "feature": "PhysicalRain",
+  "featureName": "Physical Rain",
+  "path": "replaceGameRain",
+  "label": "Hide the game's rain",
+  "type": "bool",
+  "help": "Hides the game's rain streaks while Physical Rain is falling. Turn off to see both."
+ },
+ {
+  "feature": "PhysicalRain",
+  "featureName": "Physical Rain",
+  "path": "beading",
+  "label": "Drops bead and drip",
+  "type": "bool",
+  "help": "After splashing, drops bead up, run down slopes and drip off edges. Turn off to only splash, which costs less."
+ },
+ {
+  "feature": "PhysicalRain",
+  "featureName": "Physical Rain",
+  "path": "runoff",
+  "label": "Runoff",
+  "type": "bool",
+  "help": "Rain gathers on the ground and runs downhill. Where it reaches a river or lake it ripples the water and fades. Water levels never rise."
+ },
+ {
+  "feature": "PhysicalRain",
+  "featureName": "Physical Rain",
+  "path": "density",
+  "label": "Density",
+  "type": "float",
+  "min": 0.0,
+  "max": 40.0,
+  "help": "Drops per cubic metre per second in the heaviest rain. Lighter rain scales it down. The biggest cost of the feature."
+ },
+ {
+  "feature": "PhysicalRain",
+  "featureName": "Physical Rain",
+  "path": "windInfluence",
+  "label": "Wind influence",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "How strongly the wind slants the rain. Small drops blow further than large ones."
+ },
+ {
+  "feature": "PhysicalRain",
+  "featureName": "Physical Rain",
+  "path": "streakSeconds",
+  "label": "Streak length",
+  "type": "float",
+  "min": 0.0,
+  "max": 0.08,
+  "help": "How long a drop's streak is, as the distance it falls in this much time. Zero draws round drops."
+ },
+ {
+  "feature": "PhysicalRain",
+  "featureName": "Physical Rain",
+  "path": "dropWidth",
+  "label": "Drop width",
+  "type": "float",
+  "min": 0.05,
+  "max": 2.0,
+  "help": "Drawn half-width of a medium drop. Drizzle is thinner and large drops wider."
+ },
+ {
+  "feature": "PhysicalRain",
+  "featureName": "Physical Rain",
+  "path": "splashScale",
+  "label": "Splash size",
+  "type": "float",
+  "min": 0.0,
+  "max": 3.0,
+  "help": "Size of the crown a drop throws up where it lands. Zero hides splashes."
+ },
+ {
+  "feature": "PhysicalRain",
+  "featureName": "Physical Rain",
+  "path": "beadLifetime",
+  "label": "Bead lifetime",
+  "type": "float",
+  "min": 0.2,
+  "max": 6.0,
+  "help": "How long a landed drop stays as a bead, running and dripping, before it soaks in."
+ },
+ {
+  "feature": "PhysicalRain",
+  "featureName": "Physical Rain",
+  "path": "runoffRate",
+  "label": "Runoff amount",
+  "type": "float",
+  "min": 0.0,
+  "max": 4.0,
+  "help": "How much of the rain runs off the ground instead of soaking in."
+ },
+ {
+  "feature": "PhysicalRain",
+  "featureName": "Physical Rain",
+  "path": "infiltrationMmPerHour",
+  "label": "Soaking in",
+  "type": "float",
+  "min": 0.0,
+  "max": 120.0,
+  "help": "How fast standing water soaks into the ground. Higher means runoff stops sooner after the rain."
+ },
+ {
+  "feature": "PhysicalRain",
+  "featureName": "Physical Rain",
+  "path": "rippleStrength",
+  "label": "Ripple strength",
+  "type": "float",
+  "min": 0.0,
+  "max": 3.0,
+  "help": "How strongly runoff ripples rivers and lakes where it flows in. 0 turns runoff ripples off."
+ },
+ {
+  "feature": "PhysicalRain",
+  "featureName": "Physical Rain",
+  "path": "stormSwell",
+  "label": "Storm swell",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How much bigger the ripples get in thunderstorms. The water level itself never changes."
+ },
+ {
+  "feature": "PhysicalRain",
+  "featureName": "Physical Rain",
+  "path": "opacity",
+  "label": "Opacity",
+  "type": "float",
+  "min": 0.0,
+  "max": 1.0,
+  "help": "How visible the drops are. Rain is mostly see-through."
+ },
+ {
+  "feature": "PhysicalRain",
+  "featureName": "Physical Rain",
+  "path": "brightness",
+  "label": "Brightness",
+  "type": "float",
+  "min": 0.0,
+  "max": 3.0,
+  "help": "Multiplies the lit colour of the drops."
+ },
+ {
+  "feature": "PhysicalRain",
+  "featureName": "Physical Rain",
+  "path": "spawnRadiusMeters",
+  "label": "Spawn radius",
+  "type": "float",
+  "min": 4.0,
+  "max": 30.0,
+  "help": "Rain falls within this distance of the camera. Larger costs more."
+ },
+ {
+  "feature": "PhysicalRain",
+  "featureName": "Physical Rain",
+  "path": "spawnHeightMeters",
+  "label": "Spawn height",
+  "type": "float",
+  "min": 4.0,
+  "max": 25.0,
+  "help": "How high above the player drops start."
+ },
+ {
+  "feature": "PhysicalRain",
+  "featureName": "Physical Rain",
+  "path": "maximumParticles",
+  "label": "Maximum drops",
+  "type": "int",
+  "min": 4096.0,
+  "max": 262144.0,
+  "help": "Most drops alive at once, falling, beading and running off."
+ },
+ {
   "feature": "PhysicalSnow",
   "featureName": "Physical Snow",
   "path": "Enabled",

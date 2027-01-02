@@ -59,6 +59,7 @@ struct PhysicalLeaves;
 struct PhysicalWaterSplashes;
 struct PhysicalSnow;
 struct PhysicalAsh;
+struct PhysicalRain;
 struct WetnessEffects;
 struct ExtendedTranslucency;
 struct Upscaling;
@@ -191,6 +192,7 @@ namespace globals
 		extern PhysicalLeaves physicalLeaves;
 		extern PhysicalWaterSplashes physicalWaterSplashes;
 		extern PhysicalAsh physicalAsh;
+		extern PhysicalRain physicalRain;
 		extern PhysicalSnow physicalSnow;
 		extern WetnessEffects wetnessEffects;
 		extern ExtendedTranslucency extendedTranslucency;

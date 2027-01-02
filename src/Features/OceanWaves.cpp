@@ -6,6 +6,7 @@
 #include "I18n/I18n.h"
 #include "ShaderCache.h"
 #include "State.h"
+#include "TerrainHeightMap.h"
 #include "Utils/ActorUtils.h"
 #include "Utils/D3D.h"
 #include "Utils/Game.h"
@@ -33,11 +34,17 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
 	SwimmersBob,
 	SurfPush,
 	FloatingObjects,
-	WetSand)
+	WetSand,
+	Lakes)
 
 namespace
 {
 	constexpr uint32_t kOceanSurfaceBit = 1u << 14;
+	constexpr uint32_t kLakeSurfaceBit = 1u << 15;
+	// Skyrim's lakes are far smaller than the lakes they stand for; waves grow as if over this much more open water.
+	constexpr float kLakeFetchScale = 3.0f;
+	constexpr float kCalmWindSpeed = 2.0f;
+	constexpr float kStormWindSpeed = 20.0f;
 	constexpr UINT kWaveDataRegister = 7;
 	constexpr UINT kBathymetryRegister = 82;
 	constexpr int kGridRowsPerFrame = 8;
@@ -193,6 +200,9 @@ void OceanWaves::DrawSettings()
 	ImGui::Checkbox(T(TKEY("floating_objects"), "Floating objects ride the waves"), &settings.FloatingObjects);
 	if (auto _tt = Util::HoverTooltipWrapper())
 		ImGui::Text("%s", T(TKEY("floating_objects_tooltip"), "Small loose objects floating in the sea rise and fall with the waves and drift in with the surf."));
+	ImGui::Checkbox(T(TKEY("lakes"), "Waves on large lakes"), &settings.Lakes);
+	if (auto _tt = Util::HoverTooltipWrapper())
+		ImGui::Text("%s", T(TKEY("lakes_tooltip"), "Large lakes get small wind waves that grow with the wind and the open water upwind, and the same look near and far as the sea. Rivers and ponds keep their own water."));
 	ImGui::Checkbox(T(TKEY("wet_sand"), "Wet sand"), &settings.WetSand);
 	if (auto _tt = Util::HoverTooltipWrapper())
 		ImGui::Text("%s", T(TKEY("wet_sand_tooltip"), "The swash leaves a band of wet sand up the beach that follows the tide. Needs Wetness Effects."));
@@ -288,8 +298,8 @@ void OceanWaves::UpdateSeaState()
 	}
 
 	const auto current = OceanSeaStateModel::FromWeather(ReadWeather(sky->currentWeather, windSpeed));
-	const auto last = OceanSeaStateModel::FromWeather(ReadWeather(sky->lastWeather ? sky->lastWeather : sky->currentWeather, windSpeed));
-	const auto sea = OceanSeaStateModel::Blend(last, current, sky->currentWeatherPct);
+	const auto previous = OceanSeaStateModel::FromWeather(ReadWeather(sky->lastWeather ? sky->lastWeather : sky->currentWeather, windSpeed));
+	const auto sea = OceanSeaStateModel::Blend(previous, current, sky->currentWeatherPct);
 
 	const double days = calendar->GetDaysPassed();
 	int phaseLength = 3;
@@ -310,6 +320,7 @@ void OceanWaves::UpdateSeaState()
 	state.tideRange = settings.TidalRange;
 	state.time = static_cast<float>(seconds);
 	state.iceCover = iceCover;
+	state.windSpeed = kCalmWindSpeed + (kStormWindSpeed - kCalmWindSpeed) * windSpeed;
 
 	const bool geometry = !globals::game::isVR && settings.Geometry > 0;
 	OceanWaveMath::OceanGeometry shape;
@@ -350,6 +361,50 @@ void OceanWaves::UpdateSeaState()
 	waveData.geometryFadeStart = shape.fadeStart;
 	waveData.geometryFadeEnd = shape.fadeEnd;
 	waveData.maxTessellation = kMaxTessellation;
+	waveData.windSpeed = state.windSpeed;
+	waveData.seaLevel = seaLevel;
+	waveData.lakeFetchScale = kLakeFetchScale;
+	UpdateHeightMap();
+}
+
+void OceanWaves::UpdateHeightMap()
+{
+	auto* heightMap = globals::terrainHeightMap;
+	auto* texture = heightMap ? heightMap->GetTexture() : nullptr;
+	if (!heightMap || !texture || !heightMap->GetSRV() || !heightMap->IsReady()) {
+		waveData.heightMapValid = 0.0f;
+		return;
+	}
+	const auto scale = heightMap->GetScale();
+	const auto offset = heightMap->GetOffset();
+	const auto range = heightMap->GetPosRange();
+	waveData.heightMapValid = 1.0f;
+	waveData.heightMapScale[0] = scale.x;
+	waveData.heightMapScale[1] = scale.y;
+	waveData.heightMapOffset[0] = offset.x;
+	waveData.heightMapOffset[1] = offset.y;
+	waveData.heightMapRange[0] = range.x;
+	waveData.heightMapRange[1] = range.y;
+	waveData.heightMapSize[0] = static_cast<float>(texture->desc.Width);
+	waveData.heightMapSize[1] = static_cast<float>(texture->desc.Height);
+}
+
+void OceanWaves::BindWaveResources(bool a_tessellation)
+{
+	auto* context = globals::d3d::context;
+	ID3D11Buffer* buffer = waveDataCB->CB();
+	// t82 the near bathymetry grid, t83 the worldspace heightmap.
+	ID3D11ShaderResourceView* views[2] = { bathymetryTexture->srv.get(), nullptr };
+	if (waveData.heightMapValid > 0.0f && globals::terrainHeightMap)
+		views[1] = globals::terrainHeightMap->GetSRV();
+	if (!a_tessellation) {
+		context->PSSetConstantBuffers(kWaveDataRegister, 1, &buffer);
+		context->PSSetShaderResources(kBathymetryRegister, 2, views);
+		return;
+	}
+	context->HSSetConstantBuffers(kWaveDataRegister, 1, &buffer);
+	context->DSSetConstantBuffers(kWaveDataRegister, 1, &buffer);
+	context->DSSetShaderResources(kBathymetryRegister, 2, views);
 }
 
 void OceanWaves::UpdateIceCover()
@@ -460,19 +515,22 @@ void OceanWaves::Prepass()
 void OceanWaves::SetupWaterDraw(const RE::BSRenderPass* a_pass)
 {
 	auto& descriptor = globals::state->permutationData.ExtraFeatureDescriptor;
-	descriptor &= ~kOceanSurfaceBit;
+	descriptor &= ~(kOceanSurfaceBit | kLakeSurfaceBit);
+	tessArmed = false;
 	if (!loaded || !seaActive || !a_pass || !a_pass->geometry)
 		return;
-	if (std::abs(a_pass->geometry->world.translate.z - seaLevel) > kSeaLevelTolerance)
-		return;
 
-	descriptor |= kOceanSurfaceBit;
-	auto* context = globals::d3d::context;
-	ID3D11Buffer* buffer = waveDataCB->CB();
-	ID3D11ShaderResourceView* srv = bathymetryTexture->srv.get();
-	context->PSSetConstantBuffers(kWaveDataRegister, 1, &buffer);
-	context->PSSetShaderResources(kBathymetryRegister, 1, &srv);
-	tessArmed = waveData.geometrySpacing > 0.0f;
+	// Sea water sits at the worldspace's water height. Any other exterior water may be a lake; the shader
+	// measures how much open water surrounds it and leaves rivers and ponds alone.
+	// Cell water carries its height in the transform; distant LOD water meshes may carry it in their vertices.
+	const auto* geometry = a_pass->geometry;
+	const bool sea = std::abs(geometry->world.translate.z - seaLevel) <= kSeaLevelTolerance ||
+	                 (geometry->worldBound.radius > 0.0f && std::abs(geometry->worldBound.center.z - seaLevel) <= kSeaLevelTolerance);
+	if (!sea && !settings.Lakes)
+		return;
+	descriptor |= sea ? kOceanSurfaceBit : kLakeSurfaceBit;
+	BindWaveResources(false);
+	tessArmed = sea && waveData.geometrySpacing > 0.0f;
 }
 
 OceanWaves::TessShaders* OceanWaves::TessShadersFor()
@@ -541,14 +599,10 @@ void OceanWaves::OnDraw()
 	if (!shaders)
 		return;
 
-	ID3D11Buffer* waveBuffer = waveDataCB->CB();
 	ID3D11Buffer* frameBuffer = nullptr;
 	context->VSGetConstantBuffers(kFrameBufferRegister, 1, &frameBuffer);
-	ID3D11ShaderResourceView* srv = bathymetryTexture->srv.get();
-	context->HSSetConstantBuffers(kWaveDataRegister, 1, &waveBuffer);
-	context->DSSetConstantBuffers(kWaveDataRegister, 1, &waveBuffer);
+	BindWaveResources(true);
 	context->DSSetConstantBuffers(kFrameBufferRegister, 1, &frameBuffer);
-	context->DSSetShaderResources(kBathymetryRegister, 1, &srv);
 	if (frameBuffer)
 		frameBuffer->Release();
 	context->HSSetShader(shaders->hull.get(), nullptr, 0);
@@ -565,13 +619,13 @@ void OceanWaves::RestoreWaterDraw()
 	tessBound = false;
 	auto* context = globals::d3d::context;
 	ID3D11Buffer* nullBuffer = nullptr;
-	ID3D11ShaderResourceView* nullView = nullptr;
+	ID3D11ShaderResourceView* nullViews[2] = { nullptr, nullptr };
 	context->HSSetShader(nullptr, nullptr, 0);
 	context->DSSetShader(nullptr, nullptr, 0);
 	context->HSSetConstantBuffers(kWaveDataRegister, 1, &nullBuffer);
 	context->DSSetConstantBuffers(kWaveDataRegister, 1, &nullBuffer);
 	context->DSSetConstantBuffers(kFrameBufferRegister, 1, &nullBuffer);
-	context->DSSetShaderResources(kBathymetryRegister, 1, &nullView);
+	context->DSSetShaderResources(kBathymetryRegister, 2, nullViews);
 	context->IASetPrimitiveTopology(static_cast<D3D11_PRIMITIVE_TOPOLOGY>(ShadowStateTopology()));
 }
 

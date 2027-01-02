@@ -11,5 +11,6 @@
  "SwimmersBob": true,
  "SurfPush": 1.0,
  "FloatingObjects": true,
- "WetSand": true
+ "WetSand": true,
+ "Lakes": true
 }

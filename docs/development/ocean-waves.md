@@ -127,14 +127,68 @@ eases the cover towards that share of the sea. The hook is compiled only when
 `Features/LTBL/SeaIce.h` exists, and reads nothing when that feature is not loaded, so the cover
 stays 0.
 
-## Shading
+## Shading: one model from the shore to the horizon
 
-- Water shader, sea only: swell and chop normals, whitecaps on steep chop, foam on breaking
-  crests in the surf zone, and a swash foam line at the waterline that runs up and back with
-  each set and shifts with the tide.
-- Plugin: sea state per frame (swell direction, height and period from the weather, chop from
-  the wind, tide from the moons), the bathymetry grid, `OceanWaves::SampleSurface()` for the
-  full surface and `OceanWaves::SampleGeometry()` for the drawn one.
+Sea and large-lake pixels take every slope from the wave function. The vanilla and water-mod
+scrolling normal maps, flow-map normals and parallax no longer add their own pattern there
+(`GetWaterNormal` replaces them with the wave normal). The only detail finer than the chop is
+three short capillary-gravity trains in the same function (`OW_DETAIL_*`), set by slope and the
+wind. Rain ripples and the player's wading ripples, which respond to what happens, still apply.
+
+The same shading runs on the tessellated near sea, the flat far cells and the engine's distant
+LOD water (the water shader's LOD technique, now compiled with the ocean code too), so nothing
+changes where one hands over to the next:
+
+- **Slope filtering (LEAN-style).** Each pixel evaluates the wave function with its own footprint,
+  `max(|ddx(p)|, |ddy(p)|)`. Trains too short for the footprint drop out of the normal
+  (`OW_TrainFilter`), and their slope variance moves into `slopeVariance`. Cox and Munk's
+  open-sea slope variance for the wind speed is the floor for the total, and the tail the trains
+  don't cover is added as roughness even close up. The sea therefore has the same slope budget at
+  every distance: sharp glints near, the broad sun glitter path far away.
+- **Sun.** A Beckmann distribution over that variance, widened by the sun disk, replaces the
+  engine's delta or power-lobe highlight (`SunDistribution`, or `SunLobe` without Physical Sky).
+- **Sky reflection.** The cube maps are read at a mip that grows with the variance
+  (`ReflectionMip`), so the far sea reflects a softly blurred sky, not a mirror.
+- **Fresnel.** The engine's near/far reflection blend (`distanceBlendFactor`) is pinned to the
+  physical value on wave water, which removes the band where vanilla water changes look.
+- **Foam statistics.** Whitecap and crest foam are ramps on the Jacobian. Where trains are
+  filtered out, the foam is the ramp's expected value over their spread (`OW_MeanRamp`, assuming a
+  normal distribution), so foam density far away matches its average close up. The tests check
+  this (about 0.15 near against 0.14 far). The streak pattern averages out the same way.
+- Colour, refraction, fog and aerial perspective were already one code path for every distance.
+
+### Far coasts
+
+Beyond the near bathymetry grid, `GetSite` reads the worldspace terrain heightmap that Terrain
+Shadows loads (`t83`, the same mapping Terrain Shadows and Radiance Cascades use). The near grid
+hands over to it across its outer eight cells. Distant coasts therefore still refract, shoal and
+break, and still show surf when seen from a mountain. Without a heightmap, the far sea counts as
+open water.
+
+## Large lakes
+
+Any other exterior water draw is a lake candidate (`LakeDescriptorBit`). Per pixel, the shader
+marches the terrain (near grid, then heightmap; unknown ground counts as shore) in eight
+directions. If the narrowest of the four chords through the pixel is at least 3,000 units, it is
+a lake; below 1,500 units it is left alone, with a smooth blend in between. That leaves rivers,
+streams and ponds exactly as before. Lakes get:
+
+- No swell and no tide.
+- Wind chop from JONSWAP fetch-limited growth, capped at a fully developed sea (`OW_LakeChop`).
+  The fetch is the upwind distance to shore, scaled by 3 because Skyrim's lakes stand for much
+  larger ones.
+- The same detail trains, slope filtering, sun, reflection and foam statistics as the sea, near
+  and far.
+
+Lakes are not tessellated; their waves are too small for the mesh. The Waves on large lakes
+setting turns this off.
+
+## Plugin
+
+Sea state per frame: swell direction, height and period from the weather; chop and wind speed
+(2 to 20 m/s) from the wind; tide from the moons. Also the bathymetry grid, the heightmap mapping,
+`OceanWaves::SampleSurface()` for the full surface and `OceanWaves::SampleGeometry()` for the
+drawn one.
 
 ## Not done yet
 
@@ -142,5 +196,8 @@ stays 0.
 - **Camera under a crest.** The engine decides the camera is under water from the flat plane,
   so the underwater fog does not follow the moving surface.
 - **Actor collision** stays on the flat plane; swimmers bob visually.
-- **Not checked in game yet**: the tessellated draw, `ApplyCurrent` as the surf push and the
-  buoyancy tuning need an in-game pass.
+- **Not checked in game yet**: the tessellated draw, `ApplyCurrent` as the surf push, the
+  buoyancy tuning, the heightmap orientation and which LOD water draws reach the water
+  `SetupGeometry` hook all need an in-game pass.
+- **Cost.** The lake classification costs up to 63 texture loads per lake pixel. A lake map
+  baked once per heightmap region in a compute pass would remove it.

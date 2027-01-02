@@ -33,7 +33,8 @@ struct OceanWaves : Feature
 				T("feature.ocean_waves.key_feature_2", "Waves turn to meet the beach and break over the shallows"),
 				T("feature.ocean_waves.key_feature_3", "Wind chop and whitecaps out at sea"),
 				T("feature.ocean_waves.key_feature_4", "Tides from Masser and Secunda move the surf line"),
-				T("feature.ocean_waves.key_feature_5", "The sea surface moves, and swimmers and loose objects ride it") } };
+				T("feature.ocean_waves.key_feature_5", "The sea surface moves, and swimmers and loose objects ride it"),
+				T("feature.ocean_waves.key_feature_6", "One water model from the shore to the horizon, on the sea and large lakes") } };
 	}
 
 	virtual bool HasShaderDefine(RE::BSShader::Type a_type) override { return a_type == RE::BSShader::Type::Water; }
@@ -71,6 +72,7 @@ struct OceanWaves : Feature
 		float SurfPush = 1.0f;
 		bool FloatingObjects = true;
 		bool WetSand = true;
+		bool Lakes = true;
 	};
 
 	Settings settings;
@@ -99,8 +101,16 @@ struct OceanWaves : Feature
 		float geometryFadeStart;
 		float geometryFadeEnd;
 		float maxTessellation;
+		float windSpeed;
+		float seaLevel;
+		float heightMapValid;
+		float lakeFetchScale;
+		float heightMapScale[2];
+		float heightMapOffset[2];
+		float heightMapRange[2];
+		float heightMapSize[2];
 	};
-	static_assert(sizeof(WaveData) == 96);
+	static_assert(sizeof(WaveData) == 144);
 
 	/** @brief This feature's part of the shared FeatureData buffer; layout matches OceanWavesSettings in SharedData.hlsli. */
 	struct alignas(16) CommonBufferData
@@ -166,6 +176,8 @@ private:
 	};
 
 	void UpdateIceCover();
+	void UpdateHeightMap();
+	void BindWaveResources(bool a_tessellation);
 	TessShaders* TessShadersFor();
 	void UpdateSwimmers(const Published& a_sea, float a_deltaTime);
 	void UpdateFloatingObjects(const Published& a_sea, float a_deltaTime);

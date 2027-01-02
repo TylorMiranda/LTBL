@@ -772,7 +772,7 @@ FlowmapData GetFlowmapDataWorldSpace(FlowmapData textureSpaceData)
 #				include "WetnessEffects/WetnessEffects.hlsli"
 #			endif
 
-#			if defined(OCEAN_WAVES) && !defined(LOD)
+#			if defined(OCEAN_WAVES)
 #				include "OceanWaves/OceanWaves.hlsli"
 #			endif
 
@@ -888,6 +888,12 @@ WaterNormalData GetWaterNormal(PS_INPUT input, float distanceFactor, float norma
 		normalize(float3(0, 0, 1) + normalsAmplitude.xxx * normals1);
 #			endif
 
+#			if defined(OCEAN_WAVES)
+	// Sea and lake slopes come from the wave function alone: the scrolling normal maps and flow maps add no
+	// wave pattern of their own there. Rivers and ponds (weight 0) keep them.
+	finalNormal = normalize(lerp(finalNormal, OceanWaves::Normal, OceanWaves::Weight));
+#			endif
+
 #			if defined(WADING_RT) || defined(WADING)
 #				if defined(WADING_RT)
 	const bool isWading = Permutation::PixelShaderDescriptor & Permutation::WaterFlags::Wading;
@@ -965,19 +971,24 @@ float3 GetWaterSpecularColor(PS_INPUT input, float3 normal, float3 viewDirection
 #			endif
 
 	float3 R = reflect(viewDirection, WaterParams.y * normal + float3(0, 0, 1 - WaterParams.y));
+#			if defined(OCEAN_WAVES)
+	const float reflectionMip = OceanWaves::ReflectionMip();
+#			else
+	const float reflectionMip = 0.0;
+#			endif
 
 #			if defined(DYNAMIC_CUBEMAPS)
 	float3 reflectionColor;
 	if (SharedData::InInterior) {
-		reflectionColor = DynamicCubemaps::EnvTexture.SampleLevel(CubeMapSampler, R, 0).xyz;
+		reflectionColor = DynamicCubemaps::EnvTexture.SampleLevel(CubeMapSampler, R, reflectionMip).xyz;
 	} else {
 		float3 specularIrradiance = 0.0;
 		if (skylightingSpecular < 1.0)
-			specularIrradiance = Color::IrradianceToLinear(DynamicCubemaps::EnvTexture.SampleLevel(CubeMapSampler, R, 0).xyz);
+			specularIrradiance = Color::IrradianceToLinear(DynamicCubemaps::EnvTexture.SampleLevel(CubeMapSampler, R, reflectionMip).xyz);
 
 		float3 specularIrradianceReflections = 0.0;
 		if (skylightingSpecular > 0.0) {
-			specularIrradianceReflections = Color::IrradianceToLinear(DynamicCubemaps::EnvReflectionsTexture.SampleLevel(CubeMapSampler, R, 0).xyz);
+			specularIrradianceReflections = Color::IrradianceToLinear(DynamicCubemaps::EnvReflectionsTexture.SampleLevel(CubeMapSampler, R, reflectionMip).xyz);
 			if ((Permutation::PixelShaderDescriptor & Permutation::WaterFlags::Reflections) && !SharedData::HideSky) {
 				// Only the sky-visible lobe, without the specular floor, fades to the engine cube
 #				if defined(SKYLIGHTING)
@@ -992,14 +1003,14 @@ float3 GetWaterSpecularColor(PS_INPUT input, float3 normal, float3 viewDirection
 				if (Permutation::PixelShaderDescriptor & Permutation::WaterFlags::Interior)
 					reflectionAmount = 0.0;
 #				endif
-				specularIrradianceReflections = lerp(specularIrradianceReflections, Color::IrradianceToLinear(CubeMapTex.SampleLevel(CubeMapSampler, R, 0).xyz), reflectionAmount);
+				specularIrradianceReflections = lerp(specularIrradianceReflections, Color::IrradianceToLinear(CubeMapTex.SampleLevel(CubeMapSampler, R, reflectionMip).xyz), reflectionAmount);
 			}
 		}
 
 		reflectionColor = Color::IrradianceToGamma(lerp(specularIrradiance, specularIrradianceReflections, skylightingSpecular));
 	}
 #			else
-	float3 reflectionColor = CubeMapTex.SampleLevel(CubeMapSampler, R, 0).xyz;
+	float3 reflectionColor = CubeMapTex.SampleLevel(CubeMapSampler, R, reflectionMip).xyz;
 #			endif
 
 #			if !defined(LOD) && NUM_SPECULAR_LIGHTS == 0
@@ -1190,9 +1201,17 @@ float3 GetSunColor(float3 normal, float3 viewDirection, float3 worldPosition, ui
 	float lightDistribution;
 	if (UsePhysicalWaterReflections()) {
 		lightDistribution = GetWaterDeltaLightDistributionFromCos(normal, viewDirection, SunDir.xyz, GetWaterLightDiskCos()) * GetWaterDirectSpecularScale();
+#				if defined(OCEAN_WAVES)
+		if (OceanWaves::Weight > 0.0)
+			lightDistribution = lerp(lightDistribution, OceanWaves::SunDistribution(normal, viewDirection, SunDir.xyz, GetWaterLightDiskCos()) * GetWaterDirectSpecularScale(), OceanWaves::Weight);
+#				endif
 	} else {
 		float3 reflectionDirection = reflect(viewDirection, normal);
 		lightDistribution = VarAmounts.x > 0 ? exp2(VarAmounts.x * log2(saturate(dot(reflectionDirection, SunDir.xyz)))) : 1.0;
+#				if defined(OCEAN_WAVES)
+		if (OceanWaves::Weight > 0.0 && VarAmounts.x > 0)
+			lightDistribution = lerp(lightDistribution, OceanWaves::SunLobe(normal, viewDirection, SunDir.xyz, VarAmounts.x), OceanWaves::Weight);
+#				endif
 	}
 
 	float llDirLightMult = (SharedData::linearLightingSettings.enableLinearLighting && !SharedData::linearLightingSettings.isDirLightLinear) ? SharedData::linearLightingSettings.dirLightMult : 1.0f;
@@ -1302,6 +1321,13 @@ PS_OUTPUT main(PS_INPUT input)
 	wetnessOcclusion = inWorld ? pow(saturate(skylighting), 2) : 0;
 #			endif
 
+#			if defined(OCEAN_WAVES)
+	OceanWaves::PrepareSurface(input.WPosition.xyz, eyeIndex);
+	// The engine blends towards a different look with distance; wave water keeps one model at every distance.
+	distanceBlendFactor = lerp(distanceBlendFactor, 1.0, OceanWaves::Weight);
+	float oceanFoam = OceanWaves::Foam;
+#			endif
+
 #			if defined(SKYLIGHTING)
 	WaterNormalData waterData = GetWaterNormal(input, distanceBlendFactor, depthControl.z, viewDirection, depth, eyeIndex, wetnessOcclusion);
 #			else
@@ -1309,15 +1335,6 @@ PS_OUTPUT main(PS_INPUT input)
 #			endif
 
 	float3 normal = waterData.normal;
-
-#			if defined(OCEAN_WAVES) && !defined(LOD)
-	float oceanFoam = 0.0;
-	if (OceanWaves::IsOceanDraw()) {
-		OceanWaveSample oceanWave = OceanWaves::SampleSurface(input.WPosition.xyz, eyeIndex);
-		normal = ReorientNormal(oceanWave.normal, normal);
-		oceanFoam = OceanWaves::GetFoam(oceanWave, input.WPosition.xy + FrameBuffer::CameraPosAdjust[eyeIndex].xy);
-	}
-#			endif
 
 #			if defined(SKYLIGHTING)
 	sh2 specularLobe = SphericalHarmonics::FauxSpecularLobe(normal, -viewDirection, 0.0);
@@ -1527,7 +1544,7 @@ PS_OUTPUT main(PS_INPUT input)
 #					if defined(VC)
 	float specularFraction = lerp(1, fresnel * surfaceMul, distanceBlendFactor);
 	float3 finalColorPreFog = lerp(diffuseColor, specularColor, specularFraction) + sunColor * sunMul;
-#						if defined(OCEAN_WAVES) && !defined(LOD)
+#						if defined(OCEAN_WAVES)
 	finalColorPreFog = OceanWaves::ApplyFoam(finalColorPreFog, oceanFoam, normal, dirShadow, input.WPosition.xyz);
 #						endif
 #						if defined(PHYSICAL_BLOOD)
@@ -1601,7 +1618,7 @@ PS_OUTPUT main(PS_INPUT input)
 	} else {
 		finalColorPreFog = lerp(diffuseOutput.refractionDiffuseColor, specularColor, specularFraction) + sunColor * depthControl.w;
 	}
-#						if defined(OCEAN_WAVES) && !defined(LOD)
+#						if defined(OCEAN_WAVES)
 	finalColorPreFog = OceanWaves::ApplyFoam(finalColorPreFog, oceanFoam, normal, dirShadow, input.WPosition.xyz);
 	waterOpacity = lerp(waterOpacity, 1.0, oceanFoam);
 #						endif

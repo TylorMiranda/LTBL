@@ -25,6 +25,7 @@ namespace
 		state.tideRange = 0.6f;
 		state.time = 12.5f;
 		state.iceCover = 0.0f;
+		state.windSpeed = 8.0f;
 		return state;
 	}
 
@@ -354,4 +355,111 @@ TEST_CASE("Sea ice cover follows the ice around and calms the geometry", "[ocean
 	const float frozen = Length(OW_GeometryDisplacement(state, site, MakeGeometry(), 100.0f));
 	CHECK(half < open);
 	CHECK(frozen == 0.0f);
+}
+
+TEST_CASE("Foam ramps average correctly over unresolved detail", "[oceanwaves][filtering]")
+{
+	// Sharp limit: no spread is the ramp itself.
+	CHECK(OW_MeanRamp(0.0f, 0.0f, 0.1f, 0.3f) == 0.0f);
+	CHECK(std::abs(OW_MeanRamp(0.2f, 0.0f, 0.1f, 0.3f) - 0.5f) < 1e-5f);
+	CHECK(OW_MeanRamp(0.5f, 0.0f, 0.1f, 0.3f) == 1.0f);
+
+	// Against a numerical average over a normal distribution.
+	for (float mean : { -0.2f, 0.0f, 0.15f, 0.4f }) {
+		for (float deviation : { 0.05f, 0.2f, 0.6f }) {
+			double sum = 0.0, weight = 0.0;
+			for (int i = -4000; i <= 4000; ++i) {
+				const double z = i / 500.0;
+				const double w = std::exp(-0.5 * z * z);
+				const double x = mean + deviation * z;
+				sum += w * std::clamp((x - 0.1) / 0.2, 0.0, 1.0);
+				weight += w;
+			}
+			CHECK(std::abs(OW_MeanRamp(mean, deviation, 0.1f, 0.3f) - sum / weight) < 2e-3);
+		}
+	}
+	CHECK(std::abs(OW_Erf(0.5f) - 0.5204999f) < 1e-5f);
+	CHECK(std::abs(OW_Erf(-1.5f) + 0.9661051f) < 1e-5f);
+}
+
+TEST_CASE("Slopes the pixel cannot show become roughness, so the sea keeps one slope budget at every distance", "[oceanwaves][filtering]")
+{
+	const auto state = MakeState(1.2f, 0.4f);
+	auto site = MakeSite(50000.0f);
+
+	// Measure the slope variance the full normal carries over many positions.
+	double sx = 0.0, sy = 0.0, sxx = 0.0, syy = 0.0;
+	const int count = 4000;
+	for (int i = 0; i < count; ++i) {
+		site.position = { 37.0f * i, 91.0f * i + 13.0f * (i % 17) };
+		const auto wave = OW_Evaluate(state, site);
+		const double x = -wave.normal.x / wave.normal.z;
+		const double y = -wave.normal.y / wave.normal.z;
+		sx += x;
+		sy += y;
+		sxx += x * x;
+		syy += y * y;
+	}
+	const double carried = 0.5 * ((sxx / count - (sx / count) * (sx / count)) + (syy / count - (sy / count) * (sy / count)));
+
+	site.position = { 1000.0f, 2000.0f };
+	const float near = OW_EvaluateFiltered(state, site, 0.0f).slopeVariance;
+	const float mid = OW_EvaluateFiltered(state, site, 400.0f).slopeVariance;
+	const float far = OW_EvaluateFiltered(state, site, 100000.0f).slopeVariance;
+	CHECK(near <= mid);
+	CHECK(mid <= far);
+	// Everything the near normal carried is roughness far away.
+	CHECK(std::abs((far - near) - carried) < 0.3 * carried);
+	// And never less than Cox and Munk's open-sea slopes for this wind.
+	CHECK(far >= OW_CoxMunkVariance(state.windSpeed) - 1e-6f);
+
+	// Far away the normal is flat: all its slope has gone into the variance.
+	const auto distant = OW_EvaluateFiltered(state, site, 100000.0f);
+	CHECK(distant.normal.z > 0.9999f);
+}
+
+TEST_CASE("Whitecap cover far away matches its average close up", "[oceanwaves][filtering]")
+{
+	auto state = MakeState(0.5f, 1.2f);
+	state.chopPeriod = 3.5f;
+	auto site = MakeSite(50000.0f);
+	double sum = 0.0;
+	const int count = 6000;
+	for (int i = 0; i < count; ++i) {
+		site.position = { 23.0f * i + 7.0f * (i % 11), 57.0f * i };
+		sum += OW_EvaluateFiltered(state, site, 0.0f).whitecap;
+	}
+	const double nearAverage = sum / count;
+	site.position = { 1000.0f, 2000.0f };
+	const float farCover = OW_EvaluateFiltered(state, site, 100000.0f).whitecap;
+	INFO("near average " << nearAverage << " far " << farCover);
+	REQUIRE(nearAverage > 0.005);
+	CHECK(farCover > 0.5 * nearAverage);
+	CHECK(farCover < 2.0 * nearAverage);
+}
+
+TEST_CASE("Lake waves grow with fetch and wind and stop at a fully developed sea", "[oceanwaves][lakes]")
+{
+	const auto small = OW_LakeChop(10.0f, 1000.0f);
+	CHECK(std::abs(small.x - 0.16f) < 0.02f);
+	CHECK(std::abs(small.y - 1.34f) < 0.1f);
+
+	const auto longer = OW_LakeChop(10.0f, 8000.0f);
+	CHECK(longer.x > small.x);
+	CHECK(longer.y > small.y);
+	const auto windier = OW_LakeChop(15.0f, 1000.0f);
+	CHECK(windier.x > small.x);
+
+	const auto endless = OW_LakeChop(10.0f, 1.0e9f);
+	CHECK(std::abs(endless.x - 0.243f * 100.0f / OW_GRAVITY) < 1e-3f);
+	CHECK(std::abs(endless.y - 8.13f * 10.0f / OW_GRAVITY) < 1e-3f);
+
+	// A lake has no swell and no tide: its waves come from the wind alone.
+	auto lake = MakeState(0.0f, small.x);
+	lake.chopPeriod = small.y;
+	lake.tide = 0.0f;
+	lake.tideRange = 0.0f;
+	const auto wave = OW_Evaluate(lake, MakeSite(700.0f));
+	CHECK(wave.breaking == 0.0f);
+	CHECK(std::abs(wave.displacement.z) < small.x * OW_UNITS_PER_METRE);
 }

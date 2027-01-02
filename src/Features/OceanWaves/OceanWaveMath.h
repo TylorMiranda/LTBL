@@ -38,6 +38,7 @@ namespace OceanWaveMath
 	inline float sin(float x) { return std::sin(x); }
 	inline float cos(float x) { return std::cos(x); }
 	inline float exp(float x) { return std::exp(x); }
+	inline float log(float x) { return std::log(x); }
 
 #define OW_FUNC inline
 #define OW_UNROLL

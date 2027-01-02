@@ -3855,6 +3855,14 @@
  {
   "feature": "OceanWaves",
   "featureName": "Ocean Waves",
+  "path": "Lakes",
+  "label": "Waves on large lakes",
+  "type": "bool",
+  "help": "Large lakes get small wind waves that grow with the wind and the open water upwind, and the same look near and far as the sea. Rivers and ponds keep their own water."
+ },
+ {
+  "feature": "OceanWaves",
+  "featureName": "Ocean Waves",
   "path": "WetSand",
   "label": "Wet sand",
   "type": "bool",

@@ -252,6 +252,7 @@ file_common_defines:
             - IBL
             - LIGHT_LIMIT_FIX
             - LOD_BLENDING
+            - OCEAN_WAVES
             - SCREEN_SPACE_SHADOWS
             - SKYLIGHTING
             - SSS
@@ -16637,6 +16638,7 @@ shaders:
                   - IBL
                   - LIGHT_LIMIT_FIX
                   - LOD_BLENDING
+                  - OCEAN_WAVES
                   - PSHADER
                   - SCREEN_SPACE_SHADOWS
                   - SKYLIGHTING
@@ -19215,6 +19217,7 @@ shaders:
                   - IBL
                   - LIGHT_LIMIT_FIX
                   - LOD_BLENDING
+                  - OCEAN_WAVES
                   - SCREEN_SPACE_SHADOWS
                   - SKYLIGHTING
                   - SSS

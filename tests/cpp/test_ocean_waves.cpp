@@ -1,6 +1,8 @@
+#include <algorithm>
 #include <cmath>
 
 #include "Features/OceanWaves/OceanBathymetry.h"
+#include "Features/OceanWaves/OceanPhysics.h"
 #include "Features/OceanWaves/OceanSeaState.h"
 #include "Features/OceanWaves/OceanWaveMath.h"
 
@@ -184,4 +186,172 @@ TEST_CASE("Bathymetry grid reads depth and the up-slope direction", "[oceanwaves
 	CHECK(!NeedsRecentre(grid, 100.0f, -100.0f));
 	CHECK(NeedsRecentre(grid, 5000.0f, 0.0f));
 	CHECK(NeedsRecentre(Grid{}, 0.0f, 0.0f));
+}
+
+namespace
+{
+	OceanGeometry MakeGeometry(float a_spacing = 96.0f)
+	{
+		OceanGeometry geometry{};
+		geometry.baseSpacing = a_spacing;
+		geometry.fadeStart = 5000.0f;
+		geometry.fadeEnd = 7000.0f;
+		return geometry;
+	}
+}
+
+TEST_CASE("Moving geometry flattens with distance and switches off", "[oceanwaves][geometry]")
+{
+	const auto state = MakeState();
+	const auto site = MakeSite(4000.0f);
+	const auto near = OW_GeometryDisplacement(state, site, MakeGeometry(), 100.0f);
+	CHECK(Length(near) > 1.0f);
+	const auto far = OW_GeometryDisplacement(state, site, MakeGeometry(), 7500.0f);
+	CHECK(Length(far) == 0.0f);
+	const auto off = OW_GeometryDisplacement(state, site, MakeGeometry(0.0f), 100.0f);
+	CHECK(Length(off) == 0.0f);
+
+	CHECK(OW_GeometryFade(0.0f, 5000.0f, 7000.0f) == 1.0f);
+	CHECK(OW_GeometryFade(6000.0f, 5000.0f, 7000.0f) == 0.5f);
+	CHECK(OW_GeometryFade(8000.0f, 5000.0f, 7000.0f) == 0.0f);
+	CHECK(OW_GeometrySpacing(64.0f, 2048.0f) == 128.0f);
+}
+
+TEST_CASE("Geometry matches the full surface for long swell and drops chop it cannot carry", "[oceanwaves][geometry]")
+{
+	// Swell only: the mesh carries every train, so the geometry is the full surface.
+	const auto swellOnly = MakeState(1.5f, 0.0f);
+	const auto site = MakeSite(4000.0f);
+	const auto full = OW_Evaluate(swellOnly, site);
+	const auto geometry = OW_GeometryDisplacement(swellOnly, site, MakeGeometry(64.0f), 0.0f);
+	CHECK(std::abs(geometry.z - full.displacement.z) < 1e-3f);
+
+	// A train a few metres long needs at least OW_GEOMETRY_MIN_SAMPLES vertices per wavelength.
+	const float shortChop = OW_DeepWavenumber(1.5f);
+	CHECK(OW_TrainFilter(shortChop, 0.0f) == 1.0f);
+	CHECK(OW_TrainFilter(shortChop, 256.0f) == 0.0f);
+	CHECK(OW_TrainFilter(OW_DeepWavenumber(9.0f), 128.0f) == 1.0f);
+
+	// Chop that the mesh cannot carry is left to the pixel shader.
+	auto choppy = MakeState(0.0f, 1.0f);
+	choppy.chopPeriod = 1.5f;
+	const auto coarse = OW_GeometryDisplacement(choppy, site, MakeGeometry(400.0f), 0.0f);
+	CHECK(Length(coarse) < 1e-3f);
+}
+
+TEST_CASE("Tessellation factors follow spacing and stay within the hardware range", "[oceanwaves][geometry]")
+{
+	CHECK(OW_TessFactor(4096.0f, 64.0f, 64.0f) == 64.0f);
+	CHECK(OW_TessFactor(4096.0f, 128.0f, 64.0f) == 32.0f);
+	CHECK(OW_TessFactor(4096.0f, 100000.0f, 64.0f) == 1.0f);
+	CHECK(OW_TessFactor(100000.0f, 1.0f, 64.0f) == 64.0f);
+}
+
+TEST_CASE("Swimmers bob with the surface and the surf carries them in only where it breaks", "[oceanwaves][physics]")
+{
+	CHECK(OceanPhysics::BobOffset(20.0f) == 20.0f);
+	CHECK(OceanPhysics::BobOffset(500.0f) == OceanPhysics::kMaxBob);
+	CHECK(OceanPhysics::BobOffset(-500.0f) == -OceanPhysics::kMaxBob);
+
+	const float settled = OceanPhysics::Approach(0.0f, 10.0f, 1.0f, OceanPhysics::kBobResponse);
+	CHECK(settled > 9.9f);
+	CHECK(OceanPhysics::Approach(3.0f, 10.0f, 0.0f, OceanPhysics::kBobResponse) == 3.0f);
+
+	CHECK(OceanPhysics::SurfPushSpeed(0.0f, 2.0f, 1.0f, 1.0f) == 0.0f);
+	CHECK(OceanPhysics::SurfPushSpeed(1.0f, 2.0f, 0.0f, 1.0f) == 0.0f);
+	const float push = OceanPhysics::SurfPushSpeed(1.0f, 2.0f, 1.0f, 1.0f);
+	CHECK(push > 50.0f);   // over 0.7 m/s for a 2 m breaker
+	CHECK(push < 250.0f);  // under 3.6 m/s
+	CHECK(OceanPhysics::SurfPushSpeed(1.0f, 2.0f, 1.0f, 2.0f) == push * 2.0f);
+
+	CHECK(OceanPhysics::Surge(70.0f, 2.0f) == 1.0f);
+	CHECK(OceanPhysics::Surge(-70.0f, 2.0f) == 0.0f);
+	CHECK(OceanPhysics::Surge(0.0f, 2.0f) == 0.5f);
+
+	// Breaking at the swimmer's site drives the push: none in deep water, some in the surf zone.
+	const auto state = MakeState(2.0f, 0.2f);
+	CHECK(OW_Evaluate(state, MakeSite(50000.0f)).breaking == 0.0f);
+	CHECK(OW_Evaluate(state, MakeSite(120.0f)).breaking > 0.5f);
+}
+
+TEST_CASE("Floating bodies settle onto the moving surface", "[oceanwaves][physics]")
+{
+	// A body below the surface rises, one above sinks, and one on it follows the surface speed.
+	CHECK(OceanPhysics::RideVelocity(0.0f, -20.0f, 0.0f, 0.0f, 0.1f) > 0.0f);
+	CHECK(OceanPhysics::RideVelocity(0.0f, 20.0f, 0.0f, 0.0f, 0.1f) < 0.0f);
+	float speed = 0.0f;
+	for (int i = 0; i < 100; ++i)
+		speed = OceanPhysics::RideVelocity(speed, 0.0f, 0.0f, 30.0f, 0.05f);
+	CHECK(std::abs(speed - 30.0f) < 0.01f);
+
+	// Simulate a body riding a 1 m, 8 s swell: it stays close to the surface.
+	const float amplitude = 35.0f;
+	const float omega = OW_TAU / 8.0f;
+	float z = 0.0f;
+	float v = 0.0f;
+	float worst = 0.0f;
+	const float dt = 1.0f / 60.0f;
+	for (int i = 0; i < 60 * 30; ++i) {
+		const float t = i * dt;
+		const float surface = amplitude * std::sin(omega * t);
+		const float surfaceSpeed = amplitude * omega * std::cos(omega * t);
+		v = OceanPhysics::RideVelocity(v, z, surface, surfaceSpeed, dt);
+		z += v * dt;
+		if (t > 5.0f)
+			worst = std::max(worst, std::abs(z - surface));
+	}
+	CHECK(worst < 5.0f);
+
+	CHECK(OceanPhysics::IsAtSurface(10.0f, 0.0f, 20.0f));
+	CHECK_FALSE(OceanPhysics::IsAtSurface(-200.0f, 0.0f, 20.0f));
+	CHECK_FALSE(OceanPhysics::IsAtSurface(200.0f, 0.0f, 20.0f));
+}
+
+TEST_CASE("Wet sand reaches the swash top and stays wet as the tide falls", "[oceanwaves][wetsand]")
+{
+	auto state = MakeState(1.5f, 0.2f);
+	state.tide = 0.0f;
+	CHECK(std::abs(OW_SwashTop(state) - OW_RunUp(state)) < 1e-6f);
+	state.tide = 1.0f;
+	CHECK(OW_SwashTop(state) > OW_RunUp(state));
+
+	// The swash term in OW_Evaluate reaches just below the swash top at the top of a set.
+	auto calm = MakeState(1.5f, 0.2f);
+	const float top = OW_SwashTop(calm) * OW_UNITS_PER_METRE;
+	CHECK(OW_Evaluate(calm, MakeSite(-top * 1.2f)).swash == 0.0f);
+
+	// Find a falling tide and check the band holds its earlier, higher reach.
+	double falling = 0.0;
+	for (double h = 0.0; h < 30.0; h += 0.25) {
+		if (OceanSeaStateModel::TideLevel(h, 0.0f) < OceanSeaStateModel::TideLevel(h - 1.0, 0.0f) - 0.2f) {
+			falling = h;
+			break;
+		}
+	}
+	REQUIRE(falling > 0.0);
+	auto now = MakeState(1.5f, 0.2f);
+	now.tide = OceanSeaStateModel::TideLevel(falling, 0.0f);
+	const float band = OceanSeaStateModel::WetSandTop(now, falling, 0.0f);
+	CHECK(band > OW_SwashTop(now));
+	auto earlier = now;
+	earlier.tide = OceanSeaStateModel::TideLevel(falling - 1.0, 0.0f);
+	CHECK(band >= OW_SwashTop(earlier) - 1e-5f);
+}
+
+TEST_CASE("Sea ice cover follows the ice around and calms the geometry", "[oceanwaves][ice]")
+{
+	CHECK(OceanSeaStateModel::IceCover(0.0f, 6144.0f) == 0.0f);
+	CHECK(OceanSeaStateModel::IceCover(6144.0f * 6144.0f * 0.25f, 6144.0f) == 0.25f);
+	CHECK(OceanSeaStateModel::IceCover(1e12f, 6144.0f) == 1.0f);
+	CHECK(OceanSeaStateModel::IceCover(100.0f, 0.0f) == 0.0f);
+
+	auto state = MakeState();
+	const auto site = MakeSite(4000.0f);
+	const float open = Length(OW_GeometryDisplacement(state, site, MakeGeometry(), 100.0f));
+	state.iceCover = 0.5f;
+	const float half = Length(OW_GeometryDisplacement(state, site, MakeGeometry(), 100.0f));
+	state.iceCover = 1.0f;
+	const float frozen = Length(OW_GeometryDisplacement(state, site, MakeGeometry(), 100.0f));
+	CHECK(half < open);
+	CHECK(frozen == 0.0f);
 }

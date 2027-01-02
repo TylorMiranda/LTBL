@@ -40,6 +40,8 @@ namespace OceanWaveMath
 	inline float exp(float x) { return std::exp(x); }
 
 #define OW_FUNC inline
+#define OW_UNROLL
 #include "../../../features/Ocean Waves/Shaders/OceanWaves/OceanWaveMath.hlsli"
 #undef OW_FUNC
+#undef OW_UNROLL
 }

@@ -5,7 +5,10 @@
 #include "Features/OceanWaves/OceanWaveMath.h"
 
 #include <atomic>
+#include <future>
 #include <memory>
+#include <string>
+#include <unordered_map>
 
 /**
  * @brief Sea swell, surf and tides on the open sea.
@@ -13,6 +16,8 @@
  * One wave function (OceanWaveMath.hlsli) drives the water shader and SampleSurface(): a swell from
  * the open sea whose height and period follow the weather, refraction and breaking over the seabed
  * around the player, wind chop, and a tide from Masser and Secunda that moves the surf line.
+ * Near the camera the sea mesh is tessellated and moved by the same function, swimmers bob and are
+ * carried in by the surf, small loose objects ride the waves, and the swash leaves a band of wet sand.
  */
 struct OceanWaves : Feature
 {
@@ -27,7 +32,8 @@ struct OceanWaves : Feature
 			{ T("feature.ocean_waves.key_feature_1", "Swell rolls in from the open sea and grows with the weather"),
 				T("feature.ocean_waves.key_feature_2", "Waves turn to meet the beach and break over the shallows"),
 				T("feature.ocean_waves.key_feature_3", "Wind chop and whitecaps out at sea"),
-				T("feature.ocean_waves.key_feature_4", "Tides from Masser and Secunda move the surf line") } };
+				T("feature.ocean_waves.key_feature_4", "Tides from Masser and Secunda move the surf line"),
+				T("feature.ocean_waves.key_feature_5", "The sea surface moves, and swimmers and loose objects ride it") } };
 	}
 
 	virtual bool HasShaderDefine(RE::BSShader::Type a_type) override { return a_type == RE::BSShader::Type::Water; }
@@ -40,6 +46,19 @@ struct OceanWaves : Feature
 	virtual void SetupResources() override;
 	virtual void PostPostLoad() override;
 	virtual void Prepass() override;
+	virtual void Reset() override;
+	virtual void GameLoaded() override { clearPhysics.store(true, std::memory_order_release); }
+	virtual bool WantsDrawHook() const override { return true; }
+	virtual void OnDraw() override;
+
+	/** @brief Vertex spacing of the moving sea surface. */
+	enum class GeometryQuality : int
+	{
+		kOff = 0,
+		kLow = 1,
+		kMedium = 2,
+		kHigh = 3
+	};
 
 	struct Settings
 	{
@@ -47,6 +66,11 @@ struct OceanWaves : Feature
 		float ChopStrength = 1.0f;
 		float TidalRange = 0.6f;
 		float FoamStrength = 1.0f;
+		int Geometry = static_cast<int>(GeometryQuality::kMedium);
+		bool SwimmersBob = true;
+		float SurfPush = 1.0f;
+		bool FloatingObjects = true;
+		bool WetSand = true;
 	};
 
 	Settings settings;
@@ -69,9 +93,27 @@ struct OceanWaves : Feature
 		float gridSize;
 		float gridValid;
 		float foamStrength;
-		float pad[2];
+		float previousTime;
+		float wetSandTop;
+		float geometrySpacing;
+		float geometryFadeStart;
+		float geometryFadeEnd;
+		float maxTessellation;
 	};
-	static_assert(sizeof(WaveData) % 16 == 0);
+	static_assert(sizeof(WaveData) == 96);
+
+	/** @brief This feature's part of the shared FeatureData buffer; layout matches OceanWavesSettings in SharedData.hlsli. */
+	struct alignas(16) CommonBufferData
+	{
+		float seaLevel = 0.0f;
+		float wetSandTop = 0.0f;
+		float wetSandFade = 1.0f;
+		uint32_t enabled = 0;
+	};
+	static_assert(sizeof(CommonBufferData) == 16);
+
+	/** @brief Wet-sand band for the lighting shader; zeros when the feature is off or there is no sea. */
+	CommonBufferData GetCommonBufferData() const;
 
 	/**
 	 * @brief The sea surface at a world position, the same surface the water shader draws.
@@ -79,10 +121,58 @@ struct OceanWaves : Feature
 	 */
 	bool SampleSurface(float a_x, float a_y, OceanWaveMath::OceanWaveSample& o_sample) const;
 
+	/**
+	 * @brief Offset of the moving sea surface from the still-water plane at a world position, in game
+	 * units, exactly as the water mesh draws it (zero where the surface is flat). Safe from any thread.
+	 * @param a_time Wave clock in seconds; pass a negative value for now.
+	 */
+	bool SampleGeometry(float a_x, float a_y, OceanWaveMath::float3& o_displacement, float a_time = -1.0f) const;
+
 	/** @brief Marks sea draws and binds the sea state for the water shader. */
 	void SetupWaterDraw(const RE::BSRenderPass* a_pass);
+	/** @brief Takes the tessellation stages off again after a water draw. */
+	void RestoreWaterDraw();
+	/** @brief Swimmers, surf and floating objects; runs on the main thread after the game update. */
+	void UpdatePhysics();
 
 private:
+	/** @brief Everything gameplay needs to rebuild the drawn surface, published once a frame. */
+	struct Published
+	{
+		OceanWaveMath::OceanSeaState state;
+		OceanWaveMath::OceanGeometry geometry;
+		OceanWaveMath::float3 camera;
+		float seaLevel = 0.0f;
+	};
+
+	/** @brief Hull and domain shaders compiled for one water vertex-shader permutation. */
+	struct TessShaders
+	{
+		winrt::com_ptr<ID3D11HullShader> hull;
+		winrt::com_ptr<ID3D11DomainShader> domain;
+		std::future<std::pair<winrt::com_ptr<ID3DBlob>, winrt::com_ptr<ID3DBlob>>> pending;
+		bool failed = false;
+	};
+
+	/** @brief A swimmer's visible bob, applied to its skeleton holder node. */
+	struct Bob
+	{
+		RE::ActorHandle handle;
+		float offset = 0.0f;
+		RE::NiPoint3 written;
+		RE::NiPoint3 localOffset;
+		bool active = false;
+		uint32_t frame = 0;
+	};
+
+	void UpdateIceCover();
+	TessShaders* TessShadersFor();
+	void UpdateSwimmers(const Published& a_sea, float a_deltaTime);
+	void UpdateFloatingObjects(const Published& a_sea, float a_deltaTime);
+	void ApplyBob(RE::Actor* a_actor, Bob& a_bob, float a_offset);
+	void RestoreBobs();
+	OceanWaveMath::float3 GeometryAt(const Published& a_sea, const OceanBathymetry::Grid* a_grid, float a_x, float a_y, float a_time) const;
+
 	struct GridBuild
 	{
 		bool active = false;
@@ -106,6 +196,23 @@ private:
 	float seaLevel = 0.0f;
 	bool seaActive = false;
 
-	std::atomic<std::shared_ptr<const OceanWaveMath::OceanSeaState>> publishedState;
+	float iceCover = 0.0f;
+	float iceScanTimer = 0.0f;
+	std::unordered_map<RE::TESBoundObject*, bool> iceBases;
+	CommonBufferData commonData{};
+
+	// Render thread: tessellation of the current sea draw.
+	std::unordered_map<std::string, TessShaders> tessShaders;
+	bool tessArmed = false;
+	bool tessBound = false;
+
+	// Main thread: swimmers and floating objects.
+	std::unordered_map<RE::FormID, Bob> bobs;
+	std::vector<RE::ObjectRefHandle> floaters;
+	uint32_t physicsFrame = 0;
+	uint32_t floaterScanFrame = 0;
+
+	std::atomic<std::shared_ptr<const Published>> publishedSea;
 	std::atomic<std::shared_ptr<const OceanBathymetry::Grid>> publishedGrid;
+	std::atomic<bool> clearPhysics{ false };
 };

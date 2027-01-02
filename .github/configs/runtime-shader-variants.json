@@ -1,5 +1,21 @@
 {
     "variants": {
+        "OceanWaves/OceanWaveTessDS.hlsl": [
+            { "defines": ["WATER", "FOG", "OCEAN_WAVES", "SPECULAR", "NUM_SPECULAR_LIGHTS=0", "REFLECTIONS", "REFRACTIONS", "DEPTH"] },
+            { "defines": ["WATER", "FOG", "OCEAN_WAVES", "SPECULAR", "NUM_SPECULAR_LIGHTS=2", "NORMAL_TEXCOORD", "WADING", "VC"] },
+            { "defines": ["WATER", "FOG", "OCEAN_WAVES", "SPECULAR", "NUM_SPECULAR_LIGHTS=0", "NORMAL_TEXCOORD", "FLOWMAP", "BLEND_NORMALS", "REFRACTIONS"] },
+            { "defines": ["WATER", "FOG", "OCEAN_WAVES", "UNDERWATER", "REFRACTIONS"] },
+            { "defines": ["WATER", "FOG", "OCEAN_WAVES", "SIMPLE"] },
+            { "defines": ["WATER", "FOG", "OCEAN_WAVES", "STENCIL"] }
+        ],
+        "OceanWaves/OceanWaveTessHS.hlsl": [
+            { "defines": ["WATER", "FOG", "OCEAN_WAVES", "SPECULAR", "NUM_SPECULAR_LIGHTS=0", "REFLECTIONS", "REFRACTIONS", "DEPTH"] },
+            { "defines": ["WATER", "FOG", "OCEAN_WAVES", "SPECULAR", "NUM_SPECULAR_LIGHTS=2", "NORMAL_TEXCOORD", "WADING", "VC"] },
+            { "defines": ["WATER", "FOG", "OCEAN_WAVES", "SPECULAR", "NUM_SPECULAR_LIGHTS=0", "NORMAL_TEXCOORD", "FLOWMAP", "BLEND_NORMALS", "REFRACTIONS"] },
+            { "defines": ["WATER", "FOG", "OCEAN_WAVES", "UNDERWATER", "REFRACTIONS"] },
+            { "defines": ["WATER", "FOG", "OCEAN_WAVES", "SIMPLE"] },
+            { "defines": ["WATER", "FOG", "OCEAN_WAVES", "STENCIL"] }
+        ],
         "SnowCover/GrassModSnowCS.hlsl": [{ "defines": ["SNOW_COVER"] }, { "defines": ["SNOW_COVER", "VR"] }],
         "VR/StereoBlendCS.hlsl": [{ "defines": ["VR", "FRAMEBUFFER"] }],
         "VR/VRPostProcessCS.hlsl": [{ "defines": ["VR", "FRAMEBUFFER"] }],

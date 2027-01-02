@@ -91,4 +91,33 @@ namespace OceanSeaStateModel
 		return { mix(a_from.swellHeight, a_to.swellHeight), mix(a_from.swellPeriod, a_to.swellPeriod),
 			mix(a_from.chopHeight, a_to.chopHeight), mix(a_from.chopPeriod, a_to.chopPeriod) };
 	}
+
+	/** Hours of falling tide the sand above the swash stays wet for. */
+	inline constexpr double kWetSandHoldHours = 2.0;
+	inline constexpr int kWetSandSamples = 5;
+
+	/**
+	 * @brief Top of the wet sand band above the still-water plane, in metres.
+	 * The swash wets the beach up to its highest reach, and the sand stays wet for a while as the tide falls,
+	 * so the band's top is the highest swash reach over the last couple of hours.
+	 * @param a_state The sea now; its tide is replaced by the tide at each earlier hour.
+	 */
+	inline float WetSandTop(OceanWaveMath::OceanSeaState a_state, double a_hoursPassed, float a_moonPhaseFraction)
+	{
+		float top = OceanWaveMath::OW_SwashTop(a_state);
+		for (int i = 1; i < kWetSandSamples; ++i) {
+			const double hours = a_hoursPassed - kWetSandHoldHours * i / (kWetSandSamples - 1);
+			a_state.tide = TideLevel(hours, a_moonPhaseFraction);
+			top = std::max(top, OceanWaveMath::OW_SwashTop(a_state));
+		}
+		return top;
+	}
+
+	/** @brief Share of the sea covered by ice from the ice pieces around, each counted by its bounding radius. */
+	inline float IceCover(float a_summedRadiusSquared, float a_searchRadius)
+	{
+		if (a_searchRadius <= 0.0f)
+			return 0.0f;
+		return std::clamp(a_summedRadiusSquared / (a_searchRadius * a_searchRadius), 0.0f, 1.0f);
+	}
 }

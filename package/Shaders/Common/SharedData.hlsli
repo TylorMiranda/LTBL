@@ -975,6 +975,14 @@ namespace SharedData
 		float2 pad;
 	};
 
+	struct OceanWavesSettings
+	{
+		float SeaLevel;     // absolute world height of the still sea
+		float WetSandTop;   // game units above SeaLevel the swash has wetted lately
+		float WetSandFade;  // game units over which the wet band fades into dry sand
+		uint Enabled;
+	};
+
 	cbuffer FeatureData : register(b6)
 	{
 		GrassLightingSettings grassLightingSettings;
@@ -1015,6 +1023,7 @@ namespace SharedData
 		EyeShadingSettings eyeShadingSettings;
 		AtmosphericOpticsSettings atmosphericOpticsSettings;
 		RadianceCascadesSettings radianceCascadesSettings;
+		OceanWavesSettings oceanWavesSettings;
 #if defined(SNOW_COVER) && (defined(PSHADER) || defined(COMPUTESHADER))
 		SnowCoverSettings snowCoverSettings;
 #endif
@@ -1100,6 +1109,22 @@ namespace SharedData
 #endif
 
 		return waterData;
+	}
+
+	/**
+	 * @brief Wetness of beach sand left by the Ocean Waves swash, 0 to 1.
+	 * @param positionZ Camera-relative height of the surface.
+	 * @param waterHeight Camera-relative water height from GetWaterData; only the sea gets a wet band.
+	 */
+	float GetOceanWetSand(float positionZ, float waterHeight, uint eyeIndex = 0)
+	{
+		if (!oceanWavesSettings.Enabled)
+			return 0.0;
+		float seaLevel = oceanWavesSettings.SeaLevel - FrameBuffer::CameraPosAdjust[eyeIndex].z;
+		if (abs(waterHeight - seaLevel) > 2.0)
+			return 0.0;
+		float elevation = positionZ - seaLevel;
+		return saturate((oceanWavesSettings.WetSandTop - elevation) / max(oceanWavesSettings.WetSandFade, 1.0));
 	}
 
 	float3 GetAmbient(float3 normal)

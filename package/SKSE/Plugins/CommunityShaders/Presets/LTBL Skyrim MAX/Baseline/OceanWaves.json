@@ -6,5 +6,10 @@
  "SwellStrength": 1.0,
  "ChopStrength": 1.0,
  "TidalRange": 0.6,
- "FoamStrength": 1.0
+ "FoamStrength": 1.0,
+ "Geometry": 3,
+ "SwimmersBob": true,
+ "SurfPush": 1.0,
+ "FloatingObjects": true,
+ "WetSand": true
 }

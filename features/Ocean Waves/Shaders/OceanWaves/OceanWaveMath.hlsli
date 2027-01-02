@@ -6,6 +6,9 @@
 #ifndef OW_FUNC
 #	define OW_FUNC
 #endif
+#ifndef OW_UNROLL
+#	define OW_UNROLL [unroll]
+#endif
 
 static const float OW_UNITS_PER_METRE = 70.0f;
 static const float OW_GRAVITY = 9.81f;
@@ -24,6 +27,11 @@ static const float OW_CHOP_PERIOD[3] = { 1.0f, 0.73f, 0.51f };
 static const float OW_CHOP_HEIGHT[3] = { 0.7f, 0.52f, 0.38f };
 static const float OW_CHOP_ANGLE[3] = { 0.0f, 0.45f, -0.5f };
 static const float OW_PHASE[6] = { 0.0f, 2.1f, 4.3f, 1.3f, 3.7f, 5.6f };
+
+// Moving geometry: vertex spacing grows with distance, and the surface flattens before the loaded cells end.
+static const float OW_GEOMETRY_REFERENCE_DISTANCE = 2048.0f;
+static const float OW_GEOMETRY_MIN_SAMPLES = 3.0f;
+static const float OW_GEOMETRY_FULL_SAMPLES = 6.0f;
 
 /** @brief Sea state for one frame, shared by the water shader and gameplay code. */
 struct OceanSeaState
@@ -114,6 +122,19 @@ OW_FUNC float OW_Shoaling(float wavenumber, float depthMetres)
 	return OW_Min(1.0f / sqrt(OW_Max(groupRatio, 1e-3f)), OW_MAX_SHOALING);
 }
 
+/** @brief How far the swash runs up the beach above the tide line at the top of a set, in metres. */
+OW_FUNC float OW_RunUp(OceanSeaState state)
+{
+	float openWater = 1.0f - OW_Saturate(state.iceCover);
+	return (0.42f * state.swellHeight + 0.15f * state.chopHeight) * openWater * (1.0f + 0.25f * state.tide);
+}
+
+/** @brief Highest point the swash reaches above the still-water plane right now, in metres. */
+OW_FUNC float OW_SwashTop(OceanSeaState state)
+{
+	return state.tide * state.tideRange + OW_RunUp(state);
+}
+
 /** @brief Tide-adjusted depth used by the surf in metres; the water plane itself never moves. */
 OW_FUNC float OW_SurfDepthMetres(OceanSeaState state, OceanSite site)
 {
@@ -121,8 +142,48 @@ OW_FUNC float OW_SurfDepthMetres(OceanSeaState state, OceanSite site)
 	return depth + state.tide * state.tideRange;
 }
 
-/** @brief Evaluates the sea surface at one site. */
-OW_FUNC OceanWaveSample OW_Evaluate(OceanSeaState state, OceanSite site)
+OW_FUNC float OW_SmoothStep(float edge0, float edge1, float x)
+{
+	float t = OW_Saturate((x - edge0) / (edge1 - edge0));
+	return t * t * (3.0f - 2.0f * t);
+}
+
+/** @brief Target vertex spacing of the moving sea surface at a distance from the camera, in game units. */
+OW_FUNC float OW_GeometrySpacing(float baseSpacing, float distance)
+{
+	return baseSpacing * (1.0f + OW_Max(distance, 0.0f) / OW_GEOMETRY_REFERENCE_DISTANCE);
+}
+
+/** @brief How much of the wave height the geometry keeps at a distance: 1 near, 0 where the flat far sea begins. */
+OW_FUNC float OW_GeometryFade(float distance, float fadeStart, float fadeEnd)
+{
+	return 1.0f - OW_SmoothStep(fadeStart, fadeEnd, distance);
+}
+
+/** @brief Tessellation factor for an edge so its vertices land about one spacing apart. */
+OW_FUNC float OW_TessFactor(float edgeLength, float spacing, float maxFactor)
+{
+	float factor = edgeLength / OW_Max(spacing, 1.0f);
+	return OW_Min(OW_Max(factor, 1.0f), maxFactor);
+}
+
+/**
+ * @brief Share of a wave train a mesh with the given vertex spacing can carry without aliasing.
+ * Trains shorter than a few vertices fade out of the geometry; the pixel shader still draws them.
+ */
+OW_FUNC float OW_TrainFilter(float wavenumber, float spacing)
+{
+	if (spacing <= 0.0f)
+		return 1.0f;
+	float samples = OW_TAU / OW_Max(wavenumber, 1e-4f) * OW_UNITS_PER_METRE / spacing;
+	return OW_Saturate((samples - OW_GEOMETRY_MIN_SAMPLES) / (OW_GEOMETRY_FULL_SAMPLES - OW_GEOMETRY_MIN_SAMPLES));
+}
+
+/**
+ * @brief Evaluates the sea surface at one site.
+ * @param spacing Vertex spacing in game units of the mesh that will carry the result, or 0 for the full surface.
+ */
+OW_FUNC OceanWaveSample OW_EvaluateFiltered(OceanSeaState state, OceanSite site, float spacing)
 {
 	OceanWaveSample result;
 	result.displacement = float3(0.0f, 0.0f, 0.0f);
@@ -146,7 +207,8 @@ OW_FUNC OceanWaveSample OW_Evaluate(OceanSeaState state, OceanSite site)
 	float2 direction[6] = { float2(0.0f, 0.0f), float2(0.0f, 0.0f), float2(0.0f, 0.0f), float2(0.0f, 0.0f), float2(0.0f, 0.0f), float2(0.0f, 0.0f) };
 	float totalHeight = 0.0f;
 
-	for (int i = 0; i < OW_TRAINS; ++i) {
+	OW_UNROLL for (int i = 0; i < OW_TRAINS; ++i)
+	{
 		bool swell = i < OW_SWELL_TRAINS;
 		int j = swell ? i : i - OW_SWELL_TRAINS;
 		float period = swell ? state.swellPeriod * OW_SWELL_PERIOD[j] : state.chopPeriod * OW_CHOP_PERIOD[j];
@@ -178,8 +240,9 @@ OW_FUNC OceanWaveSample OW_Evaluate(OceanSeaState state, OceanSite site)
 
 	float chopJacobian = 1.0f;
 	float firstSwellPhase = 0.0f;
-	for (int t = 0; t < OW_TRAINS; ++t) {
-		float a = amplitude[t] * heightScale;
+	OW_UNROLL for (int t = 0; t < OW_TRAINS; ++t)
+	{
+		float a = amplitude[t] * heightScale * OW_TrainFilter(wavenumber[t], spacing);
 		float k = wavenumber[t];
 		float steepness = OW_Min(1.0f, 0.9f / OW_Max(k * a * OW_TRAINS, 1e-4f));
 		float theta = k * (direction[t].x * positionMetres.x + direction[t].y * positionMetres.y) - omega[t] * state.time + OW_PHASE[t];
@@ -200,13 +263,42 @@ OW_FUNC OceanWaveSample OW_Evaluate(OceanSeaState state, OceanSite site)
 	result.displacement = result.displacement * OW_UNITS_PER_METRE;
 	result.whitecap = OW_Saturate((0.92f - chopJacobian) * 4.0f);
 
-	float runUp = (0.42f * state.swellHeight + 0.15f * state.chopHeight) * openWater * (1.0f + 0.25f * state.tide);
+	float runUp = OW_RunUp(state);
 	float surge = OW_Saturate(0.5f + 0.5f * sin(firstSwellPhase));
 	float elevation = -depth;
 	float sheet = OW_Saturate((runUp * surge - elevation) / (0.08f + 0.2f * runUp));
 	result.swash = elevation >= 0.0f ? sheet : sheet * OW_Saturate(1.0f - depth / 0.3f);
 
 	return result;
+}
+
+/** @brief Evaluates the full sea surface at one site. */
+OW_FUNC OceanWaveSample OW_Evaluate(OceanSeaState state, OceanSite site)
+{
+	return OW_EvaluateFiltered(state, site, 0.0f);
+}
+
+/** @brief Camera-distance settings of the moving sea surface. */
+struct OceanGeometry
+{
+	float baseSpacing;  ///< vertex spacing next to the camera in game units, 0 when the surface stays flat
+	float fadeStart;    ///< camera distance where waves start to flatten
+	float fadeEnd;      ///< camera distance where the surface is flat again
+};
+
+/**
+ * @brief How far the moving sea surface sits from the still-water plane at a site, in game units.
+ * The water mesh and gameplay both use this, so anything floating rides the surface that is drawn.
+ */
+OW_FUNC float3 OW_GeometryDisplacement(OceanSeaState state, OceanSite site, OceanGeometry geometry, float cameraDistance)
+{
+	if (geometry.baseSpacing <= 0.0f)
+		return float3(0.0f, 0.0f, 0.0f);
+	float fade = OW_GeometryFade(cameraDistance, geometry.fadeStart, geometry.fadeEnd);
+	if (fade <= 0.0f)
+		return float3(0.0f, 0.0f, 0.0f);
+	OceanWaveSample wave = OW_EvaluateFiltered(state, site, OW_GeometrySpacing(geometry.baseSpacing, cameraDistance));
+	return wave.displacement * fade;
 }
 
 #endif

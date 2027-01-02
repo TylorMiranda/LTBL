@@ -26,7 +26,12 @@ namespace OceanWaves
 		float OceanGridSize;
 		float OceanGridValid;
 		float OceanFoamStrength;
-		float2 OceanPad;
+		float OceanPreviousTime;
+		float OceanWetSandTop;
+		float OceanGeometrySpacing;
+		float OceanGeometryFadeStart;
+		float OceanGeometryFadeEnd;
+		float OceanMaxTessellation;
 	};
 
 	Texture2D<float> Bathymetry : register(t82);
@@ -70,6 +75,15 @@ namespace OceanWaves
 		return site;
 	}
 
+	OceanGeometry GetGeometry()
+	{
+		OceanGeometry geometry;
+		geometry.baseSpacing = OceanGeometrySpacing;
+		geometry.fadeStart = OceanGeometryFadeStart;
+		geometry.fadeEnd = OceanGeometryFadeEnd;
+		return geometry;
+	}
+
 	OceanSeaState GetSeaState()
 	{
 		OceanSeaState state;
@@ -93,6 +107,19 @@ namespace OceanWaves
 		return OW_Evaluate(GetSeaState(), GetSite(positionWS.xy));
 	}
 
+	/**
+	 * @brief Where the moving sea surface sits relative to the flat water mesh at a camera-relative position.
+	 * @param time Wave clock: OceanTime for this frame, OceanPreviousTime for motion vectors.
+	 */
+	float3 GetGeometryDisplacement(float3 positionCS, float time)
+	{
+		float3 positionWS = positionCS + FrameBuffer::CameraPosAdjust[0].xyz;
+		OceanSeaState state = GetSeaState();
+		state.time = time;
+		return OW_GeometryDisplacement(state, GetSite(positionWS.xy), GetGeometry(), length(positionCS));
+	}
+
+#if defined(PSHADER)
 	/** @brief Foam cover from breaking surf, folding crests, whitecaps and the swash line. */
 	float GetFoam(OceanWaveSample wave, float2 positionWS)
 	{
@@ -111,6 +138,7 @@ namespace OceanWaves
 		float3 light = ShadowSampling::GetDirectionalLighting() * saturate(dot(normal, SharedData::DirLightDirection.xyz)) * shadow + ShadowSampling::GetAmbientLighting(positionMS);
 		return lerp(color, light * FoamAlbedo, foam);
 	}
+#endif
 }
 
 #endif

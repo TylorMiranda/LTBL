@@ -3813,6 +3813,54 @@
   "help": "Foam on breaking waves, whitecaps and the swash running up the beach."
  },
  {
+  "feature": "OceanWaves",
+  "featureName": "Ocean Waves",
+  "path": "Geometry",
+  "label": "Moving surface",
+  "type": "enum",
+  "options": [
+   "Flat",
+   "Low",
+   "Medium",
+   "High"
+  ],
+  "help": "Moves the sea surface itself near you, not just its shading. Higher settings use more triangles; Medium suits most cards. Flat keeps the old flat water. Not used in VR."
+ },
+ {
+  "feature": "OceanWaves",
+  "featureName": "Ocean Waves",
+  "path": "SwimmersBob",
+  "label": "Swimmers bob",
+  "type": "bool",
+  "help": "Swimmers in the sea rise and fall with the waves."
+ },
+ {
+  "feature": "OceanWaves",
+  "featureName": "Ocean Waves",
+  "path": "SurfPush",
+  "label": "Surf push",
+  "type": "float",
+  "min": 0.0,
+  "max": 2.0,
+  "help": "How hard breaking waves carry swimmers towards the beach."
+ },
+ {
+  "feature": "OceanWaves",
+  "featureName": "Ocean Waves",
+  "path": "FloatingObjects",
+  "label": "Floating objects ride the waves",
+  "type": "bool",
+  "help": "Small loose objects floating in the sea rise and fall with the waves and drift in with the surf."
+ },
+ {
+  "feature": "OceanWaves",
+  "featureName": "Ocean Waves",
+  "path": "WetSand",
+  "label": "Wet sand",
+  "type": "bool",
+  "help": "The swash leaves a band of wet sand up the beach that follows the tide. Needs Wetness Effects."
+ },
+ {
   "feature": "PhysicalSky",
   "featureName": "Physical Sky",
   "path": "procedural",

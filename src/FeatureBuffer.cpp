@@ -2,6 +2,7 @@
 
 #include <array>
 
+#include "Features/AtmosphericOptics.h"
 #include "Features/Bloom.h"
 #include "Features/CSUtility.h"
 #include "Features/CloudRelight.h"
@@ -12,19 +13,19 @@
 #include "Features/ExtendedHorizon.h"
 #include "Features/ExtendedMaterials.h"
 #include "Features/ExtendedTranslucency.h"
+#include "Features/EyeShading.h"
 #include "Features/FoliageLighting.h"
 #include "Features/GrassCollision.h"
 #include "Features/GrassLighting.h"
+#include "Features/HairBacklighting.h"
 #include "Features/HairSpecular.h"
 #include "Features/IBL.h"
 #include "Features/LODBlending.h"
 #include "Features/LinearLighting.h"
+#include "Features/NightEye.h"
+#include "Features/OceanWaves.h"
 #include "Features/PhysicalSky.h"
 #include "Features/PostProcessing.h"
-#include "Features/AtmosphericOptics.h"
-#include "Features/EyeShading.h"
-#include "Features/HairBacklighting.h"
-#include "Features/NightEye.h"
 #include "Features/ProceduralAurora.h"
 #include "Features/ProceduralSun.h"
 #include "Features/RadianceCascades.h"
@@ -104,5 +105,6 @@ std::pair<unsigned char*, size_t> GetFeatureBufferData(bool a_inWorld)
 		globals::features::eyeShading.GetCommonBufferData(),
 		globals::features::atmosphericOptics.GetCommonBufferData(),
 		globals::features::radianceCascades.GetCommonBufferData(),
+		globals::features::oceanWaves.GetCommonBufferData(),
 		globals::features::snowCover.GetCommonBufferData(a_inWorld));
 }

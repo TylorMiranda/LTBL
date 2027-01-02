@@ -61,25 +61,86 @@ water height in an exterior worldspace. Lakes, rivers, marshes and interiors kee
 normal look. The water `SetupGeometry` hook marks sea draws with the `OceanSurface` bit of
 `ExtraFeatureDescriptor` and binds the sea state (`b7`) and the bathymetry grid.
 
-## What the first version does
+## Moving geometry
+
+The sea near the camera is drawn by the engine as large flat quads, so the surface is raised by
+hardware tessellation between the water vertex and pixel shaders:
+
+- On a sea draw, `OceanWaves::OnDraw` binds a hull and a domain shader
+  (`OceanWaves/OceanWaveTessHS.hlsl`, `OceanWaveTessDS.hlsl`) and switches the draw to
+  3-control-point patches. `RestoreGeometry` takes them off again. Only our own compiled water
+  vertex shader is tessellated, because the control points are its `VS_OUTPUT`, now kept in
+  `Common/WaterVertexOutput.hlsli` and shared by `Water.hlsl` and the tessellation shaders.
+- The tessellation shaders are compiled, off the render thread, once per water vertex
+  permutation with the same defines. The sea stays flat for that permutation until they are
+  ready, and for good if they fail.
+- The hull shader picks edge factors so vertices land about one spacing apart, where the spacing
+  grows with camera distance (`OW_GeometrySpacing`). It measures each edge's distance in a fixed
+  vertex order so neighbouring triangles agree and no cracks open. Patches outside the view are
+  dropped.
+- The domain shader interpolates every vertex output and moves the vertex by
+  `OW_GeometryDisplacement`: the same wave function, with trains too short for the local vertex
+  spacing filtered out (`OW_TrainFilter`), faded to flat between 5,000 and 7,000 units. The far
+  sea and the LOD water are flat, so the edge blends into them. Clip position, world position,
+  model position and (for the water mask) previous-frame position follow the moved vertex, so
+  depth, refraction, reflections, fog and motion vectors all see the moving surface.
+- The Moving surface setting picks the near spacing: Low 128, Medium 96 (default) and High 64
+  units. Flat turns it off. A 4,096-unit cell quad reaches 64-unit spacing at the hardware
+  limit of 64. VR keeps the flat mesh.
+
+## Physics
+
+All on the main thread, after the game update, reading the surface the mesh draws
+(`OceanWaves::SampleGeometry`, which calls the same `OW_GeometryDisplacement` with the same
+camera distance):
+
+- **Swimmers bob.** Each swimming actor in the sea (the player and high-process actors within
+  8,192 units) has its skeleton holder node (`NPC`) raised or lowered to the surface under it,
+  eased over 0.2 s and capped at 1.5 m. Collision stays on the water plane. The offset is taken
+  back off when the actor leaves the water or the feature is turned off.
+- **Surf push.** Where the waves break, swimmers are carried up the seabed slope
+  (`shoreward`) through `Actor::ApplyCurrent`, the engine's own water-current path, at a share of
+  the breaking bore's speed `sqrt(g H)`, as each crest passes. Scaled by the Surf push setting.
+- **Floating objects.** Up to 32 small dynamic havok bodies (60 kg or less, radius 128 units or
+  less) within 3,072 units, floating in water deeper than themselves, have their vertical speed
+  eased onto the surface's rise and fall and pulled to its height; in the surf they drift
+  shoreward at half the swimmers' push. Objects on the seabed or on the beach are left alone.
+
+Nothing is written to the save. Turning the moving surface off turns the physics off too, since
+there is then no moving surface to follow.
+
+## Wet sand
+
+The swash wets the beach up to its highest reach (`OW_SwashTop`: tide plus run-up), and the
+sand stays wet while the tide falls, so the band's top is the highest reach over the last two
+hours (`OceanSeaStateModel::WetSandTop`). The plugin passes sea level and that height to the
+lighting shader through the shared `FeatureData` buffer (`OceanWavesSettings`). Where a surface's
+water is the sea, `SharedData::GetOceanWetSand` adds wetness below that height, fading over
+0.3 m, through Wetness Effects' rain-wetness input. It needs Wetness Effects.
+
+## Sea ice
+
+`OceanSeaState::iceCover` scales every wave down (at full cover the sea is flat). When the
+Seasonal Sea Ice feature is built in and enabled, the plugin counts the ice pieces it is
+showing within 6,144 units of the player, each by its bounding radius, every two seconds and
+eases the cover towards that share of the sea. The hook is compiled only when
+`Features/LTBL/SeaIce.h` exists, and reads nothing when that feature is not loaded, so the cover
+stays 0.
+
+## Shading
 
 - Water shader, sea only: swell and chop normals, whitecaps on steep chop, foam on breaking
   crests in the surf zone, and a swash foam line at the waterline that runs up and back with
   each set and shifts with the tide.
 - Plugin: sea state per frame (swell direction, height and period from the weather, chop from
-  the wind, tide from the moons), the bathymetry grid, and `OceanWaves::SampleSurface()` for
-  gameplay code.
+  the wind, tide from the moons), the bathymetry grid, `OceanWaves::SampleSurface()` for the
+  full surface and `OceanWaves::SampleGeometry()` for the drawn one.
 
 ## Not done yet
 
-- **Moving geometry.** The sea near the player is drawn by the engine as one flat quad per
-  cell, so the first version shades waves but doesn't raise the surface. The next step swaps
-  sea quads for a dense grid when `TESWaterSystem::AddWater` registers them (or tessellates
-  them) and displaces the vertices in the water vertex shader with the same function.
-- **Physics.** Actors riding the waves, surf pushing swimmers to shore, and floating objects
-  wait for the moving geometry, so that what things float on matches what is drawn.
-  `SampleSurface()` is the hook they will use.
-- **Wet sand band** on the beach above the swash, in the terrain shader.
-- **Sea ice damping.** The seasonal sea ice feature will scale wave height down under ice
-  cover through `SeaState::iceCover` (currently always 0).
 - **Spray on rocks** from breaking waves through Physical Water Splashes.
+- **Camera under a crest.** The engine decides the camera is under water from the flat plane,
+  so the underwater fog does not follow the moving surface.
+- **Actor collision** stays on the flat plane; swimmers bob visually.
+- **Not checked in game yet**: the tessellated draw, `ApplyCurrent` as the surf push and the
+  buoyancy tuning need an in-game pass.

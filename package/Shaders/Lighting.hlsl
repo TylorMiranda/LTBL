@@ -3057,6 +3057,9 @@ FUR_EARLY_DEPTH_STENCIL PS_OUTPUT main(PS_INPUT input,
 	if (skinEnabled && skinWetness > 0.0f)
 		wetnessBaseNormal = skinWetNormal;
 #		endif
+	// The Ocean Waves swash keeps a band of beach wet above the still sea, following the tide.
+	if (!attachWetnessToModel)
+		rainWetnessAdd = max(rainWetnessAdd, SharedData::GetOceanWetSand(input.WorldPosition.z, waterHeight, eyeIndex));
 	WetnessEffects::SurfaceWetnessState wetnessState = WetnessEffects::GetSurfaceWetnessState(input.WorldPosition.xyz, wetnessRipplePosition, wetnessPuddlePosition, wetnessBaseNormal, vertexNormal.xyz, waterHeight, wetnessOcclusion, nearFactor, rainWetnessOverride, rainWetnessAdd, enableWetnessPuddleEffects, enableWetnessRainFlowEffects, attachWetnessToModel, wetnessParallaxOffset, parallaxSurfaceHeight, enableWetnessRaindrops);
 
 #		if defined(CS_SKIN_SHADING)

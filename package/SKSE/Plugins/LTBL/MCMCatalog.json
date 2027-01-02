@@ -2911,6 +2911,14 @@
   "help": "Plays LTBL's torch animations even if Open Animation Replacer was not detected."
  },
  {
+  "feature": "LTBLWeathers",
+  "featureName": "LTBL Weathers",
+  "path": "Enabled",
+  "label": "Use the Aetherius weathers",
+  "type": "bool",
+  "help": "Replaces the weathers of any weather mod with the Aetherius set, built for Physical Sky. Takes effect the next time the game starts."
+ },
+ {
   "feature": "LTBLWorldLight",
   "featureName": "LTBL World Light",
   "path": "ColorEnabled",

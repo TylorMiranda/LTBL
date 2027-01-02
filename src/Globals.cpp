@@ -27,6 +27,7 @@
 #include "Features/InteriorSun.h"
 #include "Features/LTBL/Candlelight.h"
 #include "Features/LTBL/TorchBearers.h"
+#include "Features/LTBL/Weathers.h"
 #include "Features/LTBL/WorldLight.h"
 #include "Features/LODBlending.h"
 #include "Features/LODShadows.h"
@@ -127,6 +128,7 @@ namespace globals
 		LTBLTorchBearers ltblTorchBearers{};
 		LTBLCandlelight ltblCandlelight{};
 		LTBLWorldLight ltblWorldLight{};
+		LTBLWeathers ltblWeathers{};
 		FurShells furShells{};
 		DetailMaps detailMaps{};
 		PhysicalSky physicalSky{};

@@ -28,6 +28,7 @@ struct InteriorSun;
 struct LTBLTorchBearers;
 struct LTBLCandlelight;
 struct LTBLWorldLight;
+struct LTBLWeathers;
 struct FurShells;
 struct DetailMaps;
 struct PhysicalSky;
@@ -162,6 +163,7 @@ namespace globals
 		extern LTBLTorchBearers ltblTorchBearers;
 		extern LTBLCandlelight ltblCandlelight;
 		extern LTBLWorldLight ltblWorldLight;
+		extern LTBLWeathers ltblWeathers;
 		extern FurShells furShells;
 		extern DetailMaps detailMaps;
 		extern PhysicalSky physicalSky;

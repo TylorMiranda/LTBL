@@ -1,12 +1,32 @@
 # Aetherius weathers
 
-Aetherius ships its own weather plugin, built around Physical Sky, so no separate weather mod (Azurite and the like) is needed.
+Aetherius ships its own weather set, built around Physical Sky, so no separate weather mod (Azurite and the like) is needed.
 
 ## Approach
 
-- Override the vanilla weather (WTHR) and region (REGN) records instead of adding new forms. Physical Sky's per-weather presets are keyed by vanilla weather form IDs (`features/Physical Sky/SKSE/Plugins/CommunityShaders/Presets/Default Physical Sky/Weather/<formID>~<plugin>/`), so every preset keeps applying.
-- Generate the plugin from the player's own masters with `tools/aetherius-weathers/build.py`, so nothing from Skyrim.esm is redistributed.
-- Sky colour, clouds and atmosphere come from Physical Sky. The plugin sets what the weather record still owns: sun and ambient colour, fog distance, sun glare, precipitation and how often each weather happens where.
+- No plugin. The Aetherius Weathers feature (`src/Features/LTBL/Weathers.cpp`, setting "Use the Aetherius weathers") reads `Data/SKSE/Plugins/LTBL/AetheriusWeathers.json` at data load and writes its values straight into the game's weather (WTHR) and region (REGN) forms.
+- Our values always win. Whatever any plugin set on those forms, in any load order, is replaced for every field the table carries. Regions the table doesn't list are left alone, so weather mods' own new regions and weathers elsewhere keep working. Turn the feature off to use another weather mod.
+- Vanilla weather forms are reused, not replaced, so Physical Sky's per-weather presets keyed by vanilla form IDs (`features/Physical Sky/SKSE/Plugins/CommunityShaders/Presets/Default Physical Sky/Weather/<formID>~<plugin>/`) keep applying.
+- The table holds field values and form references (plugin + local ID) only, never record data. It is generated from the game's masters with `tools/aetherius-weathers/build.py --data <Data folder>` and committed as a package asset. Regenerate it when the tuning or the region tables change.
+- The feature logs one line per weather and region it sets, and names any entry it skips (bad value, missing form) in the SKSE log. A referenced form the game doesn't have keeps the game's value for that field.
+
+## What each weather sets
+
+For the 60 weathers the generator tunes: all 17 weather colours for sunrise, day, sunset and night; fog distances and powers; the DATA block (wind, transitions, sun glare and damage, precipitation and thunder fades, lightning colour and frequency, flags, visual effect timing); directional ambient (DALC) for the four times; every cloud layer's texture, speed, colours and alpha, layer count and disabled bits; and the image space, volumetric lighting, precipitation, visual effect and lens flare references.
+
+Regions get their whole weather list replaced. Existing list entries are reused in place and only missing ones are allocated, so nothing the game owns is freed.
+
+## Built for Physical Sky
+
+Physical Sky draws the sky, the sun and moon discs and aerial perspective itself, and with "Override Directional Light" (on by default) it also supplies the sunlight colour through Sky Sync. So the tuning leaves the weather's sky, sun, sunlight and fog colours and fog distances as vanilla has them; changing them would only show where Physical Sky is off (interiors and worldspaces outside its whitelist).
+
+What the weather still owns under Physical Sky, and what the tuning changes:
+
+- Ambient light: the NAM0 ambient colour and the DALC directional ambient and specular colours are moved 15% toward their own luminance, so shade is neutral rather than warm or cold.
+- Sun glare: Sky Sync scales the sun glare by the weather's sun glare value. Fair weathers get at least 160.
+- Precipitation, lightning, image spaces and cloud layers stay vanilla; Physical Sky's volumetric clouds draw over the vanilla cloud textures where they are on.
+
+Snow and ash accumulation stay with Snow Cover, which reads the weather's snow flag.
 
 ## Weather kinds
 
@@ -34,29 +54,16 @@ Regions are matched by the weather family in their current list when at least ha
 
 `...NoPrecip` regions keep only Clear, Cloudy and Fog from their climate. Each kind keeps 20% of its share for the region's `_A` (aurora) weather where it has one. Chances are rescaled to sum to 100.
 
-## Look
-
-- Ambient: 15% toward neutral grey.
-- Sun and sunlight: warmer at sunrise and sunset, slightly warmer by day.
-- Fair weather: 30% farther day fog, sun glare at least 160.
-
-Snow and ash accumulation stay with Snow Cover, which reads the weather's snow flag.
-
 ## Still to do
 
-- Dragonborn regions need Dragonborn.esm to share our master order (checked at build time; skipped otherwise). Dawnguard is not included yet.
+- Dawnguard is not included yet; Dragonborn is included when its masters match.
 - Per-weather Physical Sky presets for the Aetherius look (cloud cover per kind, storm presets).
-- Build step and packaging: run the generator in CI against a provided Data folder, or ship it as a first-run tool.
 - In-game tuning pass per climate.
 
-## Physical Sky sky checkers
+## Physical Sky sky checkers (fixed)
 
-Observed in game with Physical Sky on: black and white checker tiles in the sky, and a grey staircase of squares in the top-left corner.
+Seen in game with Physical Sky on: black and white checker tiles in the sky.
 
-Volumetric clouds trace a quarter-resolution checkerboard (one of 16 phases per frame) and rebuild the rest from history (`CloudTemporal.hlsli`). A checker pattern in the sky means the untraced phases are not being filled, so history is being rejected or reset every frame. Candidates, in order:
+Volumetric clouds trace one of 16 checkerboard phases per frame at quarter resolution and rebuild the rest from history (`CloudTemporal.hlsli`). The traced phase blends its new sample into history by how far the pixel moved since the last frame, and that motion was measured with the jittered view-projection matrices. Under TAA or an upscaler the sub-pixel jitter alone pushed the blend to full replacement on a still view, so every frame the traced phase took the new, noisy sample while the other 15 phases kept older history, and the difference showed as a checker pattern.
 
-1. `volMainHistoryValid` cleared each frame. It is reset on unified-medium changes (`VolumetricClouds.cpp`, `viewAtmosphere.IsReady()`), generated cloud noise updates (`PhysicalSky.cpp`, `cloudNoiseGenerator.Update`), storm and local NDF edits, and when the sun direction is unavailable.
-2. History reprojection rejected by depth (`abs(sceneDepth - result.metadata.y) <= 0.064`), which can fail every frame if scene depth differs from what the clouds stored (reverse-Z or upscaler depth).
-3. Render size versus texture size under upscaling (`GetDynamicResolutionParams1`). The corner squares fit low-resolution trace tiles being drawn at the wrong scale.
-
-Not fixed yet. Next step: capture one frame with Physical Sky on and log `volMainHistoryValid` per frame, with Upscaling on and off.
+The fix, ported from upstream Open Shaders (841f7a45, from Bottled Shaders), measures that motion with the unjittered matrices, and drops temporal history in the frame the upscaler's render scale changes, since history at the old resolution no longer lines up.

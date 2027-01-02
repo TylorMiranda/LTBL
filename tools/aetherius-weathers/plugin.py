@@ -1,8 +1,7 @@
-"""Minimal TES4 plugin reader and writer for Skyrim SE: records, groups, subrecords, zlib-compressed records."""
+"""Minimal TES4 plugin reader for Skyrim SE: records, groups, subrecords, zlib-compressed records."""
 import struct, zlib
 from dataclasses import dataclass, field
 
-FORM_VERSION = 44
 COMPRESSED = 0x00040000
 HEADER = struct.Struct("<4sIIIHHHH")
 
@@ -88,37 +87,6 @@ def _walk_group(blob, pos, end, wanted):
         if flags & COMPRESSED:
             data = zlib.decompress(data[4:])
         yield Record(rtag, flags & ~COMPRESSED, form_id, parse_subrecords(data))
-
-
-def sub_bytes(s):
-    if len(s.data) > 0xFFFF:
-        return b"XXXX" + struct.pack("<HI", 4, len(s.data)) + s.tag.encode() + struct.pack("<H", 0) + s.data
-    return s.tag.encode() + struct.pack("<H", len(s.data)) + s.data
-
-
-def record_bytes(r):
-    payload = b"".join(sub_bytes(s) for s in r.subs)
-    return r.tag.encode() + struct.pack("<IIIHHHH", len(payload), r.flags, r.form_id, 0, 0, FORM_VERSION, 0) + payload
-
-
-def group_bytes(label, records):
-    payload = b"".join(record_bytes(r) for r in records)
-    return b"GRUP" + struct.pack("<I", 24 + len(payload)) + label.encode() + struct.pack("<iHHI", 0, 0, 0, 0) + payload
-
-
-def zstr(s):
-    return s.encode("cp1252") + b"\0"
-
-
-def write_plugin(path, masters, groups, author, description):
-    header = [Subrecord("HEDR", struct.pack("<fII", 1.71, sum(len(r) for _, r in groups), 0x800)),
-              Subrecord("CNAM", zstr(author)), Subrecord("SNAM", zstr(description))]
-    for m in masters:
-        header += [Subrecord("MAST", zstr(m)), Subrecord("DATA", struct.pack("<Q", 0))]
-    tes4 = Record("TES4", 0x200, 0, header)
-    blob = record_bytes(tes4) + b"".join(group_bytes(label, recs) for label, recs in groups if recs)
-    open(path, "wb").write(blob)
-    return len(blob)
 
 
 def read_masters(path):

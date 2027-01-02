@@ -95,6 +95,7 @@
  "LTBLTorchBearers.IncludeFollowers": "Followers carry torches too.",
  "LTBLTorchBearers.IncludeGuards": "Guards carry torches too.",
  "LTBLTorchBearers.ForceAnimations": "Plays LTBL's torch animations even if Open Animation Replacer was not detected.",
+ "LTBLWeathers.Enabled": "Uses the Aetherius weathers, built for Physical Sky, in place of any weather mod's. Takes effect the next time the game starts.",
  "LTBLWorldLight.ColorEnabled": "Neutral, bold color: removes the warm or cold tint from weathers and boosts color.",
  "LTBLWorldLight.Neutralize": "How much of the weather's warm or cold tint is removed. 1 removes all of it.",
  "LTBLWorldLight.Saturation": "How colorful the world is. 1 is unchanged.",

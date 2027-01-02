@@ -1,20 +1,29 @@
-"""Aetherius look for vanilla weathers: neutral ambient, warmer sun, clearer distance on fair days, stronger sun glare."""
+"""Aetherius look for vanilla weathers, built for Physical Sky.
+
+Physical Sky draws the sky, sun disc, aerial perspective and directional sunlight itself, so the weather's sky,
+sun and fog colours are left as they are. The weather still owns ambient light, which gets a neutral pass, and
+the sun glare amount that Sky Sync reads, which gets a floor on fair days."""
 import struct
 
 COLOR_COMPONENTS = 17
-AMBIENT, SUNLIGHT, SUN = 3, 4, 5
-SUNRISE, DAY, SUNSET, NIGHT = 0, 1, 2, 3
-FLAG_PLEASANT, FLAG_CLOUDY, FLAG_RAINY, FLAG_SNOW = 0x01, 0x02, 0x04, 0x08
+AMBIENT = 3
+FLAG_PLEASANT = 0x01
 DATA_SUN_GLARE, DATA_FLAGS = 4, 11
+DALC_SIZE = 32
+DALC_COLORS = 7
 
 AMBIENT_DESATURATION = 0.15
-SUN_WARMTH = {SUNRISE: (1.08, 0.98, 0.84), DAY: (1.04, 1.0, 0.93), SUNSET: (1.08, 0.97, 0.82)}
-FAIR_DAY_FOG_FAR_SCALE = 1.3
 FAIR_SUN_GLARE_MIN = 160
 
 
 def _clamp(v):
     return max(0, min(255, int(round(v))))
+
+
+def _neutral(rgb):
+    r, g, b = rgb
+    y = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    return bytes(_clamp(c + (y - c) * AMBIENT_DESATURATION) for c in (r, g, b))
 
 
 def _tune_colors(nam0):
@@ -24,15 +33,17 @@ def _tune_colors(nam0):
     out = bytearray(nam0)
     for t in range(times):
         o = (AMBIENT * times + t) * 4
-        r, g, b = out[o:o + 3]
-        y = 0.2126 * r + 0.7152 * g + 0.0722 * b
-        out[o:o + 3] = bytes(_clamp(c + (y - c) * AMBIENT_DESATURATION) for c in (r, g, b))
-    for comp in (SUNLIGHT, SUN):
-        for t, gain in SUN_WARMTH.items():
-            if t >= times:
-                continue
-            o = (comp * times + t) * 4
-            out[o:o + 3] = bytes(_clamp(c * k) for c, k in zip(out[o:o + 3], gain))
+        out[o:o + 3] = _neutral(out[o:o + 3])
+    return bytes(out)
+
+
+def _tune_dalc(dalc):
+    if len(dalc) < DALC_SIZE:
+        return dalc
+    out = bytearray(dalc)
+    for i in range(DALC_COLORS):
+        o = i * 4
+        out[o:o + 3] = _neutral(out[o:o + 3])
     return bytes(out)
 
 
@@ -46,13 +57,11 @@ def tune_weather(record):
     nam0 = record.get("NAM0")
     if nam0:
         record.set("NAM0", _tune_colors(nam0))
-    fair = is_fair(record)
-    fnam = record.get("FNAM")
-    if fair and fnam and len(fnam) >= 8:
-        day_near, day_far = struct.unpack_from("<ff", fnam, 0)
-        record.set("FNAM", struct.pack("<ff", day_near, day_far * FAIR_DAY_FOG_FAR_SCALE) + fnam[8:])
+    for s in record.subs:
+        if s.tag == "DALC":
+            s.data = _tune_dalc(s.data)
     data = record.get("DATA")
-    if fair and data and len(data) > DATA_SUN_GLARE:
+    if is_fair(record) and data and len(data) > DATA_SUN_GLARE:
         data = bytearray(data)
         data[DATA_SUN_GLARE] = max(data[DATA_SUN_GLARE], FAIR_SUN_GLARE_MIN)
         record.set("DATA", bytes(data))

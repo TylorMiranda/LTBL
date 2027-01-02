@@ -69,6 +69,31 @@ Texture2D<float4> BloodNormalAtlas : register(t2);
 
 SamplerState PhysicalBloodLinearSampler : register(s0);
 SamplerState BloodAtlasSampler : register(s1);
+#	if defined(SPLAT_PASS)
+#		if defined(SNOW_COVER)
+#			define SampColorSampler PhysicalBloodLinearSampler
+namespace SnowCover
+{
+#			include "SnowCover/SnowLine.hlsli"
+}
+#			undef SampColorSampler
+#		endif
+static const uint BloodOnSurfacesSnowData = 2u;
+
+// How much snow the snow cover says lies here, on ground facing up enough to hold it.
+float GetLyingSnow(float3 worldPosition, float normalZ)
+{
+#		if defined(SNOW_COVER)
+	[branch] if (BloodOnSurfaces != BloodOnSurfacesSnowData || !SharedData::snowCoverSettings.EnableSnowCover)
+		return 0.0f;
+	float falling = SharedData::snowCoverSettings.TimeSnowing * SharedData::snowCoverSettings.TimeSnowing * SharedData::snowCoverSettings.TimeSnowing;
+	float lying = saturate(max(SnowCover::GetEnvironmentalMultiplier(worldPosition), falling));
+	return lying * smoothstep(SharedData::snowCoverSettings.minAngle, SharedData::snowCoverSettings.maxAngle, normalZ);
+#		else
+	return 0.0f;
+#		endif
+}
+#	endif
 #	define LinearSampler PhysicalBloodLinearSampler
 #	include "Common/ShadowSampling.hlsli"
 
@@ -442,8 +467,12 @@ PixelOutput PSMain(VertexOutput input)
 		uint2 surfacePixel = uint2(input.Position.xy);
 		float3 surfaceAlbedo = SceneAlbedoCopy.Load(int3(surfacePixel, 0)).rgb;
 		float surfaceRoughness = 1.0f - NormalRoughnessCopy.Load(int3(surfacePixel, 0)).z;
-		float spread = BloodDiffuseAtlas.SampleLevel(BloodAtlasSampler, atlasUV, PhysicalBloodSpreadMip).a;
-		SurfaceReaction::Surface surface = SurfaceReaction::Classify(surfaceAlbedo, surfaceRoughness, 0.0f);
+		// The blurred mip stops at the atlas cell border; fade it out before then so the spread has no hard edge.
+		float2 cellEdge = min(saturate(sampleUV), 1.0f - saturate(sampleUV));
+		float spread = BloodDiffuseAtlas.SampleLevel(BloodAtlasSampler, atlasUV, PhysicalBloodSpreadMip).a *
+		               smoothstep(0.0f, 0.2f, min(cellEdge.x, cellEdge.y));
+		float lyingSnow = GetLyingSnow(shadingPosition + FrameBuffer::CameraPosAdjust[eye].xyz, surfaceNormal.z);
+		SurfaceReaction::Surface surface = SurfaceReaction::Classify(surfaceAlbedo, surfaceRoughness, 0.0f, lyingSnow);
 		float3 bloodTint = saturate(bloodBaseColor / PhysicalBloodOnWhite);
 		SurfaceReaction::Result reacted = SurfaceReaction::Apply(surface, mask, spread, surfaceAlbedo, bloodBaseColor, bloodTint,
 			PhysicalBloodRoughness(input.DryFraction), surfaceRoughness, input.DryFraction);

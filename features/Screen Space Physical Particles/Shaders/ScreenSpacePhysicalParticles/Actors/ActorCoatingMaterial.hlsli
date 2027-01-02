@@ -32,7 +32,7 @@ float4 ApplyActorCoating(float2 uv, SamplerState materialSampler, inout Material
 	SurfaceReaction::Surface surface = (SurfaceReaction::Surface)0;
 	[branch] if (CoatingSurfaceReactions && coating.r > 0)
 	{
-		surface = SurfaceReaction::Classify(material.BaseColor, material.Roughness, dot(material.F0, float3(0.2126, 0.7152, 0.0722)));
+		surface = SurfaceReaction::Classify(material.BaseColor, material.Roughness, dot(material.F0, float3(0.2126, 0.7152, 0.0722)), 0);
 		float wicked = smoothstep(0, .25, coating.r) * (1 - coating.b);
 		float beaded = smoothstep(.15, .45, coating.r) * (1 - coating.b);
 		blood = lerp(blood, wicked, surface.absorb + surface.snow);

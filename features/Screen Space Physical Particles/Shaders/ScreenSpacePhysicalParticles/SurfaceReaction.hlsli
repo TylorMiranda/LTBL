@@ -5,9 +5,12 @@
 // Shared by world splats and actor coatings so blood, and later mud, water, ash and soot, react the same way.
 namespace SurfaceReaction
 {
-	static const float SnowLuminanceStart = 0.45;
-	static const float SnowLuminanceFull = 0.7;
-	static const float SnowSaturationLimit = 0.25;
+	// Snow is judged from the snow cover data, not from colour, so white rock, plaster and linen never count.
+	// Brightness only confirms the pixel really shows snow and not a dark rock the snow line passes over.
+	static const float SnowLuminanceStart = 0.3;
+	static const float SnowLuminanceFull = 0.55;
+	static const float BleedSpreadStart = 0.02;
+	static const float BleedSpreadFull = 0.6;
 	static const float BeadRoughnessFull = 0.2;
 	static const float BeadRoughnessNone = 0.45;
 	static const float MetalF0Start = 0.1;
@@ -15,19 +18,18 @@ namespace SurfaceReaction
 
 	struct Surface
 	{
-		float snow;     // bright, colourless and rough: snow, white linen, pale plaster
+		float snow;     // lying snow, from the snow cover data
 		float absorb;   // porous: cloth, dry stone, wood, dirt
 		float bead;     // sealed: metal, glass, glazed or wet stone
 	};
 
-	Surface Classify(float3 albedo, float roughness, float f0)
+	// snowData: how much snow the snow cover says lies here (0 for characters and when snow cover is off).
+	Surface Classify(float3 albedo, float roughness, float f0, float snowData)
 	{
-		float maxChannel = max(albedo.r, max(albedo.g, albedo.b));
-		float saturation = maxChannel > 0 ? (maxChannel - min(albedo.r, min(albedo.g, albedo.b))) / maxChannel : 0;
 		float luminance = dot(albedo, float3(0.2126, 0.7152, 0.0722));
 		Surface surface;
 		surface.bead = max(smoothstep(BeadRoughnessNone, BeadRoughnessFull, roughness), smoothstep(MetalF0Start, MetalF0Full, f0));
-		surface.snow = smoothstep(SnowLuminanceStart, SnowLuminanceFull, luminance) * (1 - smoothstep(0.08, SnowSaturationLimit, saturation)) * (1 - surface.bead);
+		surface.snow = saturate(snowData) * smoothstep(SnowLuminanceStart, SnowLuminanceFull, luminance) * (1 - surface.bead);
 		surface.absorb = (1 - surface.bead) * (1 - surface.snow) * smoothstep(0.3, 0.7, roughness);
 		return surface;
 	}
@@ -45,7 +47,9 @@ namespace SurfaceReaction
 	{
 		Result r;
 		float core = smoothstep(0.35, 0.8, mask);
-		float bleed = saturate(spread * 1.6) * (1 - core);
+		// Soft falloff so the pink spread thins out instead of ending on a hard line.
+		float bleed = smoothstep(BleedSpreadStart, BleedSpreadFull, spread);
+		bleed *= bleed * (1 - core);
 		float3 soaked = surfaceAlbedo * tint;
 		float3 dyed = lerp(soaked, pigment, core);
 		float3 snowColor = lerp(lerp(surfaceAlbedo, pigment, 0.35), pigment, core) * lerp(1, 0.7, dry * core);

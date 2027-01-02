@@ -13,6 +13,7 @@
 #include "Features/PhysicalSky.h"
 #include "Features/ScreenSpacePhysicalParticles/OrthographicHeightField.h"
 #include "Features/Skylighting.h"
+#include "Features/SnowCover.h"
 #include "Features/TerrainBlending.h"
 #include "Features/TerrainShadows.h"
 #include "Features/VolumetricShadows.h"
@@ -25,6 +26,8 @@
 
 namespace
 {
+	/// Matches SnowMap : register(t44) in SnowCover/SnowLine.hlsli.
+	constexpr UINT SnowMapSlot = 44;
 	using namespace ScreenSpacePhysicalParticles::Core;
 	constexpr std::uint64_t kInvalidSharedBurstRouting =
 		(static_cast<std::uint64_t>(kInvalidRoute) << 32U) | kInvalidRoute;
@@ -558,6 +561,8 @@ void PhysicalBlood::EnsureSharedShaders()
 		lightingDefines.emplace_back("EXP_HEIGHT_FOG", "");
 	if (globals::features::physicalSky.loaded)
 		lightingDefines.emplace_back("PHYSICAL_SKY", "");
+	if (globals::features::snowCover.loaded)
+		lightingDefines.emplace_back("SNOW_COVER", "");
 	if (globals::features::volumetricShadows.loaded)
 		lightingDefines.emplace_back("VOLUMETRIC_SHADOWS", "");
 	if (globals::features::terrainShadows.loaded)
@@ -844,7 +849,11 @@ void PhysicalBlood::DrawSharedRenderer(
 	                                                          std::clamp(*globals::game::deltaTime, 0.0F, kMaximumSimulationStepSeconds);
 	constants.velocityStretch = settings.velocityStretch;
 	constants.sceneGammaTarget = a_context.sceneGammaTarget ? 1U : 0U;
-	constants.bloodOnSurfaces = a_splat && splatSurfaceReactions ? 1U : 0U;
+	// 2 tells the splat shader the snow map is bound, so snow is judged from where snow really lies.
+	ID3D11ShaderResourceView* snowMapSRV = a_splat && splatSurfaceReactions && globals::features::snowCover.loaded ?
+	                                           globals::features::snowCover.GetSnowMapSRV() :
+	                                           nullptr;
+	constants.bloodOnSurfaces = a_splat && splatSurfaceReactions ? (snowMapSRV ? 2U : 1U) : 0U;
 	sharedRenderCB->Update(constants);
 	ID3D11Buffer* renderCB = sharedRenderCB->CB();
 	context->VSSetConstantBuffers(1, 1, &renderCB);
@@ -893,6 +902,7 @@ void PhysicalBlood::DrawSharedRenderer(
 		context->PSSetShaderResources(3, 1, &sceneDepthSRV);
 		context->PSSetShaderResources(5, 1, &sceneNormalSRV);
 		context->PSSetShaderResources(6, 1, &sceneAlbedoSRV);
+		context->PSSetShaderResources(SnowMapSlot, 1, &snowMapSRV);
 		context->VSSetShader(sharedSplatVS.get(), nullptr, 0);
 		context->PSSetShader(sharedSplatPS.get(), nullptr, 0);
 		context->DrawInstancedIndirect(ownedSplatDrawArguments->resource.get(), 0);
@@ -929,6 +939,7 @@ void PhysicalBlood::DrawSharedRenderer(
 		ID3D11ShaderResourceView* nullSceneSRV{};
 		context->PSSetShaderResources(3, 1, &nullSceneSRV);
 		context->PSSetShaderResources(5, 2, nullSRVs);
+		context->PSSetShaderResources(SnowMapSlot, 1, &nullSceneSRV);
 	}
 	ID3D11ShaderResourceView* nullBloodTextures[std::size(bloodTextures)]{};
 	context->PSSetShaderResources(

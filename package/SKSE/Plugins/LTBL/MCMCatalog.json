@@ -9544,6 +9544,14 @@
  {
   "feature": "VanillaFresnel",
   "featureName": "Vanilla Fresnel",
+  "path": "EnableAutoPBR",
+  "label": "Auto PBR",
+  "type": "bool",
+  "help": "Gives vanilla textures physically based roughness and metalness by what they are, read from the texture's folder: bark, wood and stone stay matte, cloth is soft, metal reflects, glass and ice shine. True PBR textures and snow are left as they are."
+ },
+ {
+  "feature": "VanillaFresnel",
+  "featureName": "Vanilla Fresnel",
   "path": "RoughnessMultiplier",
   "label": "Roughness Multiplier",
   "type": "float",

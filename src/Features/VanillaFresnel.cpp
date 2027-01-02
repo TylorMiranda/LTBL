@@ -1,5 +1,7 @@
 #include "VanillaFresnel.h"
 
+#include "AutoPBRClassify.h"
+
 #include "../I18n/I18n.h"
 #include "Deferred.h"
 #include "Globals.h"
@@ -21,7 +23,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
 	BaseF0Multiplier,
 	MinF0,
 	CubemapToF0Multiplier,
-	ComplexMaterialF0Multiplier)
+	ComplexMaterialF0Multiplier,
+	EnableAutoPBR)
 
 namespace
 {
@@ -75,11 +78,37 @@ namespace
 		}
 	}
 
+	VanillaFresnel::AutoPBRMaterial LookupAutoPBR(const RE::BSRenderPass* a_pass)
+	{
+		if (!a_pass || !a_pass->shaderProperty || a_pass->shaderProperty->GetRTTI() != globals::rtti::BSLightingShaderPropertyRTTI.get())
+			return VanillaFresnel::AutoPBRMaterial::None;
+		const auto* material = static_cast<const RE::BSLightingShaderProperty*>(a_pass->shaderProperty)->material;
+		const auto* baseMaterial = material ? static_cast<const RE::BSLightingShaderMaterialBase*>(material) : nullptr;
+		const char* path = baseMaterial && baseMaterial->textureSet ? baseMaterial->textureSet->GetTexturePath(RE::BSTextureSet::Texture::kDiffuse) : nullptr;
+		if (!path)
+			return VanillaFresnel::AutoPBRMaterial::None;
+		static std::unordered_map<const char*, VanillaFresnel::AutoPBRMaterial> cache;
+		if (const auto found = cache.find(path); found != cache.end())
+			return found->second;
+		return cache.emplace(path, static_cast<VanillaFresnel::AutoPBRMaterial>(AutoPBR::Classify(path))).first->second;
+	}
+
+	void UpdateAutoPBRPermutation(const RE::BSRenderPass* a_pass)
+	{
+		auto& descriptor = globals::state->permutationData.ExtraFeatureDescriptor;
+		descriptor &= ~VanillaFresnel::AutoPBRMask;
+		const auto& settings = globals::features::vanillaFresnel.settings;
+		if (!settings.Enable || !settings.EnableAutoPBR)
+			return;
+		descriptor |= static_cast<uint32_t>(LookupAutoPBR(a_pass)) << VanillaFresnel::AutoPBRShift;
+	}
+
 	struct BSLightingShader_SetupGeometry
 	{
 		static void thunk(RE::BSLightingShader* a_shader, RE::BSRenderPass* a_pass, uint32_t a_renderFlags)
 		{
 			UpdateEyePermutation(a_shader, a_pass);
+			UpdateAutoPBRPermutation(a_pass);
 			globals::deferred->SetForwardMasks2Target(IsEyeTechnique(a_shader));
 			func(a_shader, a_pass, a_renderFlags);
 		}
@@ -131,6 +160,10 @@ void VanillaFresnel::DrawSettings()
 	Util::CheckboxFlag(T(TKEY("enable_dynamic_cubemaps_conversion"), "Enable Auto Cubemaps Conversion"), settings.EnableDynamicCubemapsConversion);
 	ImGui::EndDisabled();
 	Util::CheckboxFlag(T(TKEY("enable_eye_special_handling"), "Enable Eye Special Handling"), settings.EnableEyeSpecialHandling);
+	Util::CheckboxFlag(T(TKEY("enable_auto_pbr"), "Auto PBR"), settings.EnableAutoPBR);
+	if (auto _tt = Util::HoverTooltipWrapper()) {
+		ImGui::TextWrapped("%s", T(TKEY("enable_auto_pbr_tooltip"), "Gives vanilla textures physically based roughness and metalness by what they are, read from the texture's folder: bark, wood and stone stay matte, cloth is soft, metal reflects, glass and ice shine. True PBR textures and snow are left as they are."));
+	}
 
 	ImGui::SliderFloat(T(TKEY("roughness_multiplier"), "Roughness Multiplier"), &settings.RoughnessMultiplier, 0.0f, 10.0f, "%.2f");
 	ImGui::SliderFloat(T(TKEY("specular_roughness_blend"), "Specular Roughness Blend"), &settings.SpecularRoughnessBlend, 0.0f, 1.0f, "%.2f");

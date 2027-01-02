@@ -48,9 +48,22 @@ struct VanillaFresnel : public Feature
 		float MinF0 = 0.02f;
 		float CubemapToF0Multiplier = 1.0f;
 		float ComplexMaterialF0Multiplier = 1.0f;
-		float pad;
+		uint EnableAutoPBR = true;
 	};
 	STATIC_ASSERT_ALIGNAS_16(Settings);
 
 	Settings settings;
+
+	/** @brief Surface families Auto PBR tells apart by texture path; the value is written to the lighting shader's feature descriptor. */
+	enum class AutoPBRMaterial : uint32_t
+	{
+		None = 0,
+		Matte = 1,
+		Cloth = 2,
+		Metal = 3,
+		Polished = 4,
+		Foliage = 5
+	};
+	static constexpr uint32_t AutoPBRShift = 11;
+	static constexpr uint32_t AutoPBRMask = 0b111u << AutoPBRShift;
 };

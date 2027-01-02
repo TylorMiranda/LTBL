@@ -202,3 +202,17 @@ TEST_CASE("Surfaces dry gradually when precipitation fades out at the end", "[ra
 	CHECK(dry.wetness == 0.0f);
 	CHECK(dry.puddles == 0.0f);
 }
+
+TEST_CASE("Falling rain weight follows both weathers from the first drops", "[rain]")
+{
+	using Util::Rain::FallingRainWeight;
+	CHECK(FallingRainWeight(0.0f, true, 0, false, 0) == Catch::Approx(0.0f));
+	CHECK(FallingRainWeight(0.5f, true, 0, false, 0) == Catch::Approx(0.5f));
+	CHECK(FallingRainWeight(1.0f, true, 128, false, 0) == Catch::Approx(1.0f));
+	CHECK(FallingRainWeight(0.25f, true, 128, false, 0) == Catch::Approx(0.0f));
+	CHECK(FallingRainWeight(0.0f, false, 0, true, 255) == Catch::Approx(1.0f));
+	CHECK(FallingRainWeight(0.5f, false, 0, true, 255) == Catch::Approx(0.5f));
+	CHECK(FallingRainWeight(0.5f, true, 0, true, 255) == Catch::Approx(1.0f));
+	CHECK(FallingRainWeight(0.5f, false, 0, false, 0) == Catch::Approx(0.0f));
+	CHECK(FallingRainWeight(std::numeric_limits<float>::quiet_NaN(), true, 0, true, 255) == Catch::Approx(0.0f));
+}

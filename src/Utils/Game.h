@@ -491,6 +491,8 @@ namespace Util
 		const RE::TESWeather* weather, RE::BGSShaderParticleGeometryData::DataID id);
 	/** @brief Returns finite particle density times gravity velocity, or zero without precipitation data. */
 	float GetPrecipitationIntensity(const RE::TESWeather* weather);
+	/** @brief Rain falling now from 0 to 1, following the current and previous weather's fades; zero when neither is rainy. Washing starts with the first drops, not after the fade-in delay. */
+	float GetCurrentRainWeight(const RE::Sky* sky);
 	/** @brief Identifies models under the architecture or dungeons asset directories. */
 	bool IsArchitecturalModel(const RE::TESModel* model);
 	/** @brief Returns whether a base form is a supported placed-fire candidate. */

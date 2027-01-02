@@ -279,6 +279,9 @@ public:
 	void RegisterUxActions() override;
 	json GetDiagnostics() override;
 
+	/** @brief The fire spheres Snow Cover melts its snow around this frame. */
+	const FireMeltData& GetFireMelt() const { return perFrame.fireMelt; }
+
 	/** @brief Returns the largest altitude-map value in a UV rectangle, or nothing when the map is not loaded or the rectangle leaves it. */
 	std::optional<float> GetSnowMapMaximum(float u0, float v0, float u1, float v1) const { return snowMap.Maximum(u0, v0, u1, v1); }
 

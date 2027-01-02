@@ -1,5 +1,6 @@
 #include "../OrthographicHeightField.h"
 #include "../Utils/WaterRipples.h"
+#include "Features/SnowCover.h"
 #include "Features/UnifiedWater.h"
 #include "Globals.h"
 #include "GpuPass.h"
@@ -173,6 +174,15 @@ void PhysicalSnow::TerminalStorage::Consume(const ScreenSpacePhysicalParticles::
 	lastUpdate = now;
 	const auto ripples = ScreenSpacePhysicalParticles::GetWaterRipples();
 	cb.rippleMapping = ripples.mapping;
+	static_assert(std::extent_v<decltype(SnowCover::FireMeltData::Spheres)> == kFireMeltSources);
+	cb.solidBaseLifetime = owner.activeSettings.solidFadeLifetime;
+	if (globals::features::snowCover.loaded) {
+		const auto& fires = globals::features::snowCover.GetFireMelt();
+		cb.fireCount = std::min(fires.Count, kFireMeltSources);
+		cb.fireRadiusScale = fires.RadiusScale;
+		cb.fireStrength = fires.Strength;
+		std::copy_n(std::begin(fires.Spheres), cb.fireCount, std::begin(cb.fireSpheres));
+	}
 	ScreenSpacePhysicalParticles::Core::RestingInputs water{};
 	const auto& height = ScreenSpacePhysicalParticles::OrthographicHeightField::GetSingleton();
 	water.waterAvailable = height.WaterReady();

@@ -3,6 +3,7 @@
 
 #define COLOR_HSV
 #include "Common/Color.hlsli"
+#include "Common/FireMelt.hlsli"
 #include "Common/FrameBuffer.hlsli"
 #include "Common/LightingCommon.hlsli"
 #include "Common/Permutation.hlsli"
@@ -13,7 +14,6 @@
 namespace SnowCover
 {
 
-	static const uint MaxFireMeltSources = 8;
 	static const uint WorldMaterialFlags = Permutation::ExtraFlags::InWorld | Permutation::ExtraFlags::InReflection;
 	static const float WeatherDensityScale = 500.0;
 	static const float WeatherFadeWobble = 1000.0;
@@ -74,16 +74,8 @@ namespace SnowCover
 
 	float GetFireMelt(float3 p)
 	{
-		float melt = 0;
-		uint fireCount = min(SharedData::snowCoverSettings.FireMeltCount, MaxFireMeltSources);
-		[loop] for (uint i = 0; i < fireCount; i++)
-		{
-			float4 fire = SharedData::snowCoverSettings.FireMeltSpheres[i];
-			float radius = fire.w * SharedData::snowCoverSettings.FireMeltRadiusScale;
-			float3 delta = p - fire.xyz;
-			melt = max(melt, 1 - smoothstep(radius * radius * 0.25, radius * radius, dot(delta, delta)));
-		}
-		return melt * SharedData::snowCoverSettings.FireMeltStrength;
+		return FireMelt::At(p, SharedData::snowCoverSettings.FireMeltSpheres, SharedData::snowCoverSettings.FireMeltCount,
+			SharedData::snowCoverSettings.FireMeltRadiusScale, SharedData::snowCoverSettings.FireMeltStrength);
 	}
 
 	float SampleSnowMap(float3 p)

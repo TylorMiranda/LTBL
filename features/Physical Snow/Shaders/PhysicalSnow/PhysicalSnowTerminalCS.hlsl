@@ -7,6 +7,8 @@
 
 #include "ScreenSpacePhysicalParticles/Core/WaterRipples.hlsli"
 
+#include "Common/FireMelt.hlsli"
+
 StructuredBuffer<SnowTerminal> InputSnow : register(t0);
 ByteAddressBuffer InputArgs : register(t1);
 StructuredBuffer<SSPPParticleExitEvent> Events : register(t0);
@@ -28,6 +30,11 @@ cbuffer SnowTerminalFrame : register(b7)
 	uint SolidCapacity;
 	uint WaterCapacity;
 	float4 RippleMapping;
+	float SolidBaseLifetime;
+	uint FireCount;
+	float FireRadiusScale;
+	float FireStrength;
+	float4 FireSpheres[FireMelt::MaxSources];
 };
 
 static const uint SnowUpdateThreads = 64u;
@@ -141,7 +148,9 @@ groupshared uint LandGranted[2];
 		return;
 	SnowTerminal snow;
 	snow.PositionBirth = float4(event.Position, Now);
-	snow.NormalLifetime = float4(event.SurfaceNormal, kind != 0u ? WaterLifetime : SolidLifetime);
+	// Near a fire Snow Cover melts, landed flakes keep the quick melt instead of lingering.
+	float fireMelt = saturate(FireMelt::At(event.Position, FireSpheres, FireCount, FireRadiusScale, FireStrength));
+	snow.NormalLifetime = float4(event.SurfaceNormal, kind != 0u ? WaterLifetime : lerp(SolidLifetime, SolidBaseLifetime, fireMelt));
 	snow.Appearance = float4(event.Radius, event.Amount, event.Variation, 0);
 	uint index = LandBase[kind] + local;
 	if (kind != 0u)

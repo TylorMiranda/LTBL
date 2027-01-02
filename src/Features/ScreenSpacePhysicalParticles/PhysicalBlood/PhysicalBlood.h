@@ -73,6 +73,8 @@ public:
 	static constexpr std::int32_t kDefaultOwnedSplatCapacity = 131072;
 	static constexpr std::int32_t kMaximumOwnedSplatCapacity = 524288;
 	static constexpr std::uint32_t kOwnedSplatStateWords = 6;
+	/// Full rain rinses fresh blood off a character in about a minute; dried stains take a few.
+	static constexpr float kActorRainWashPerSecond = 0.02F;
 	static constexpr std::size_t kMaxRecentDeaths = 32;
 	static constexpr std::size_t kTrailHandCount = 2;
 	static constexpr std::size_t kMaxActiveWeaponTrails = 64;
@@ -145,6 +147,7 @@ public:
 		float splatLifetime{ 14.0F };
 		float actorCoatingLifetime{ 120.0F };
 		float rainWashMultiplier{ 6.0F };
+		bool bloodOnSurfaces{ true };
 		float opacity{ 0.88F };
 		std::int32_t maximumSplats{ kDefaultOwnedSplatCapacity };
 		float waterUpdateRate{ 30.0F };
@@ -314,7 +317,8 @@ private:
 		std::uint32_t depthSyncGroupsY{};
 		float velocityStretch{ 1.0F };
 		std::uint32_t sceneGammaTarget{};
-		float2 padding{};
+		std::uint32_t bloodOnSurfaces{};
+		float padding{};
 	};
 	STATIC_ASSERT_ALIGNAS_16(SharedRenderCB);
 	static_assert(sizeof(SharedRenderCB) == 64);
@@ -560,6 +564,8 @@ private:
 	winrt::com_ptr<ID3D11RasterizerState> splatRasterizerState;
 	SceneCopyTarget splatDepthCopy;
 	SceneCopyTarget splatNormalRoughnessCopy;
+	SceneCopyTarget splatAlbedoCopy;
+	bool splatSurfaceReactions{};
 	winrt::com_ptr<ID3D11SamplerState> bloodAtlasSampler;
 	winrt::com_ptr<ID3D11Texture2D> bloodDiffuseTexture;
 	winrt::com_ptr<ID3D11ShaderResourceView> bloodDiffuseSRV;

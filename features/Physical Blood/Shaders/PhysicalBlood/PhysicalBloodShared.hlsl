@@ -61,6 +61,8 @@ Texture2D<float4> BloodRibbonTexture : register(t4);
 #		include "Common/VR.hlsli"
 Texture2D<float> SceneDepthCopy : register(t3);
 Texture2D<float4> NormalRoughnessCopy : register(t5);
+Texture2D<float4> SceneAlbedoCopy : register(t6);
+#		include "ScreenSpacePhysicalParticles/SurfaceReaction.hlsli"
 #	endif
 Texture2D<float4> BloodDiffuseAtlas : register(t1);
 Texture2D<float4> BloodNormalAtlas : register(t2);
@@ -117,13 +119,16 @@ cbuffer PhysicalBloodSharedRender : register(b1)
 	float3 PhysicalBloodRainPadding;
 	float VelocityStretch;
 	uint SceneGammaTarget;
-	float2 PhysicalBloodRenderPadding;
+	uint BloodOnSurfaces;
+	float PhysicalBloodRenderPadding;
 };
 
 static const float BLOOD_ATLAS_GRID_SIZE = 5.0f;
 static const uint BLOOD_ATLAS_CELL_COUNT = 25u;
 // Half a texel at mip 6, the last mip with one BC3 block per atlas cell.
 static const float BLOOD_ATLAS_LOCAL_INSET = 1.0f / 8.0f;
+static const float PhysicalBloodSpreadMip = 3.0f;
+static const float PhysicalBloodOnWhite = 0.08f;
 
 #if defined(RIBBON_PASS)
 #	define BLOOD_FLAT
@@ -429,6 +434,24 @@ PixelOutput PSMain(VertexOutput input)
 		diffuseSample = BloodDiffuseAtlas.SampleGrad(BloodAtlasSampler, atlasUV, atlasDx, atlasDy);
 	}
 	float mask = saturate(diffuseSample.a);
+	float3 bloodBaseColor = PhysicalBloodColor(diffuseSample.rgb);
+#	if defined(SPLAT_PASS)
+	float reactedRoughness = 0.0f;
+	[branch] if (BloodOnSurfaces != 0)
+	{
+		uint2 surfacePixel = uint2(input.Position.xy);
+		float3 surfaceAlbedo = SceneAlbedoCopy.Load(int3(surfacePixel, 0)).rgb;
+		float surfaceRoughness = 1.0f - NormalRoughnessCopy.Load(int3(surfacePixel, 0)).z;
+		float spread = BloodDiffuseAtlas.SampleLevel(BloodAtlasSampler, atlasUV, PhysicalBloodSpreadMip).a;
+		SurfaceReaction::Surface surface = SurfaceReaction::Classify(surfaceAlbedo, surfaceRoughness, 0.0f);
+		float3 bloodTint = saturate(bloodBaseColor / PhysicalBloodOnWhite);
+		SurfaceReaction::Result reacted = SurfaceReaction::Apply(surface, mask, spread, surfaceAlbedo, bloodBaseColor, bloodTint,
+			PhysicalBloodRoughness(input.DryFraction), surfaceRoughness, input.DryFraction);
+		bloodBaseColor = reacted.color;
+		reactedRoughness = reacted.roughness;
+		mask = reacted.coverage;
+	}
+#	endif
 #	if defined(AIRBORNE_PASS)
 	float lifeFade = smoothstep(0.0f, 0.18f, input.Life);
 #	else
@@ -454,8 +477,12 @@ PixelOutput PSMain(VertexOutput input)
 	float NdotL = saturate(dot(normal, lightDirection));
 
 	float roughness = PhysicalBloodRoughness(dry);
+#	if defined(SPLAT_PASS)
+	[branch] if (BloodOnSurfaces != 0)
+		roughness = reactedRoughness;
+#	endif
 	MaterialProperties material = (MaterialProperties)0;
-	material.BaseColor = PhysicalBloodColor(diffuseSample.rgb) * reliefAmbient;
+	material.BaseColor = bloodBaseColor * reliefAmbient;
 	material.Roughness = roughness;
 	material.F0 = PhysicalBloodF0;
 	material.AO = 1.0f;

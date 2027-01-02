@@ -6,6 +6,7 @@
 #include "ScreenSpacePhysicalParticles/Actors/ActorGeneratedUV.hlsli"
 #include "ScreenSpacePhysicalParticles/BloodMaterial.hlsli"
 #include "ScreenSpacePhysicalParticles/ColorCompat.hlsli"
+#include "ScreenSpacePhysicalParticles/SurfaceReaction.hlsli"
 Texture2D<float2> ActorSnowGrain : register(t120);
 Texture2DArray<float2> ActorCoatings : register(t121);
 Texture2D<float4> ActorBloodPigment : register(t122);
@@ -28,6 +29,16 @@ float4 ApplyActorCoating(float2 uv, SamplerState materialSampler, inout Material
 		coating.b = saturate(amount * 2) * grainCoverage;
 	}
 	float blood = smoothstep(.02, .4, coating.r) * (1 - coating.b), snow = coating.b, coverage = blood + snow;
+	SurfaceReaction::Surface surface = (SurfaceReaction::Surface)0;
+	[branch] if (CoatingSurfaceReactions && coating.r > 0)
+	{
+		surface = SurfaceReaction::Classify(material.BaseColor, material.Roughness, dot(material.F0, float3(0.2126, 0.7152, 0.0722)));
+		float wicked = smoothstep(0, .25, coating.r) * (1 - coating.b);
+		float beaded = smoothstep(.15, .45, coating.r) * (1 - coating.b);
+		blood = lerp(blood, wicked, surface.absorb + surface.snow);
+		blood = lerp(blood, beaded, surface.bead);
+		coverage = blood + snow;
+	}
 	[branch] if (coverage > 0)
 	{
 		float wet = smoothstep(ActorBloodDryFloor, .85, coating.r);
@@ -43,8 +54,20 @@ float4 ApplyActorCoating(float2 uv, SamplerState materialSampler, inout Material
 		// Divide by nominal blood-on-white albedo (0.08) to approximate cloth transmittance.
 		float3 bloodTint = saturate(bloodColor / .08f);
 		float3 stainColor = max(material.BaseColor * bloodTint, bloodColor);
+		[branch] if (CoatingSurfaceReactions)
+		{
+			float fresh = smoothstep(.02, .4, coating.r);
+			float3 soaked = material.BaseColor * bloodTint * lerp(.75, 1, wet);
+			float3 bleed = lerp(lerp(material.BaseColor, bloodColor, .35), stainColor, fresh);
+			stainColor = lerp(stainColor, soaked, surface.absorb);
+			stainColor = lerp(stainColor, bleed, surface.snow);
+			stainColor = lerp(stainColor, bloodColor, surface.bead);
+		}
 		float3 coveredColor = (stainColor * blood + Color::Albedo(snowColor) * snow) / coverage;
-		float roughness = (PhysicalBloodRoughness(1 - wet) * blood + CoatingSnowRoughness * snow) / coverage;
+		float bloodRoughness = PhysicalBloodRoughness(1 - wet);
+		bloodRoughness = lerp(bloodRoughness, max(bloodRoughness, material.Roughness), surface.absorb + surface.snow);
+		bloodRoughness = lerp(bloodRoughness, min(bloodRoughness, .2), surface.bead);
+		float roughness = (bloodRoughness * blood + CoatingSnowRoughness * snow) / coverage;
 		material.BaseColor = lerp(material.BaseColor, coveredColor, coverage);
 		baseColor = material.BaseColor;
 		material.Roughness = lerp(material.Roughness, roughness, coverage);

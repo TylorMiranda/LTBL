@@ -54,7 +54,7 @@ def main():
             print(f"{r.edid or hex(r.form_id):40} {climate or '(unchanged)'}")
     document = {"version": 1, "masters": masters,
                 "weathers": [export.export_weather(w, masters) for w in tuned],
-                "regions": [export.export_region(r, c, masters) for r, c in rebuilt]}
+                "regions": [export.export_region(r, c, masters, weathers) for r, c in rebuilt]}
     with open(args.out, "w", encoding="utf-8", newline="\n") as f:
         json.dump(document, f, indent=1)
         f.write("\n")

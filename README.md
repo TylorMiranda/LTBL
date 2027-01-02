@@ -36,6 +36,7 @@ Aetherius's own weather set, built around Physical Sky.
 - Applied when the game loads, with no plugin file: it replaces the weathers of any weather mod, whatever the load order.
 - Each region gets its climate's mix of clear, cloudy, fog, rain, storm, snow, blizzard and ash weathers.
 - Neutral ambient light and a fuller sun glare on fair days. Sky, sun and haze come from Physical Sky.
+- Summer afternoon storms over the Whiterun plains: from Sun's Height to early Hearthfire, clouds build late in the morning, showers or a thunderstorm pass in the afternoon, and it clears by evening.
 - Turn it off in the menu (Aetherius Weathers) to use another weather mod instead.
 
 ### Open Shaders underneath

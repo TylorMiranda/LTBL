@@ -106,7 +106,29 @@ def export_weather(record, masters):
     return out
 
 
-def export_region(record, climate, masters):
+# Continental plains get summer afternoon storms; each role takes the region's own weather of that kind.
+AFTERNOON_STORM_CLIMATES = ("Tundra",)
+AFTERNOON_STORM_ROLES = (("building", "Cloudy"), ("shower", "Rain"), ("thunderstorm", "Storm"), ("clearing", "Clear"))
+
+
+def afternoon_storms(record, climate, entries, weathers, masters):
+    if climate not in AFTERNOON_STORM_CLIMATES or "NoPrecip" in record.edid:
+        return None
+    by_kind = {}
+    for form_id, _, _ in entries:
+        w = weathers.get(form_id)
+        if w and not w.edid.endswith("_A"):
+            by_kind.setdefault(regions.weather_kind(w.edid), form_id)
+    roles = {role: by_kind.get(kind) for role, kind in AFTERNOON_STORM_ROLES}
+    if not all(roles.values()):
+        return None
+    return {role: form_ref(form_id, masters) for role, form_id in roles.items()}
+
+
+def export_region(record, climate, masters, weathers):
     _, entries = regions.read_weather_list(record)
-    return {"form": form_ref(record.form_id, masters), "editorID": record.edid, "climate": climate,
-            "weathers": [{**form_ref(form_id, masters), "chance": chance} for form_id, chance, _ in entries]}
+    out = {"form": form_ref(record.form_id, masters), "editorID": record.edid, "climate": climate,
+           "weathers": [{**form_ref(form_id, masters), "chance": chance} for form_id, chance, _ in entries]}
+    if storms := afternoon_storms(record, climate, entries, weathers, masters):
+        out["afternoonStorms"] = storms
+    return out

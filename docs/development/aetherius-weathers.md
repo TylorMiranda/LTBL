@@ -54,6 +54,17 @@ Regions are matched by the weather family in their current list when at least ha
 
 `...NoPrecip` regions keep only Clear, Cloudy and Fog from their climate. Each kind keeps 20% of its share for the region's `_A` (aurora) weather where it has one. Chances are rescaled to sum to 100.
 
+## Summer afternoon storms
+
+The Whiterun plains are continental plains, so in summer they get afternoon showers and thunderstorms (setting "Summer afternoon storms", on in the Skyrim MAX pack, with "Storm days at the height of summer", default 0.6).
+
+- Regions: every Tundra-climate region with precipitation (Whiterun Tundra, Whiterun, the Dragonsreach region). The generator writes each one's `afternoonStorms` roles from its own weather list: building (cloudy), shower (overcast rain), thunderstorm (rain storm with lightning) and clearing (clear).
+- Season (`src/Features/LTBL/AfternoonStorms.h`): Sun's Height through day 10 of Hearthfire. The daily chance rises over the first 10 days of Sun's Height, holds at the set peak through Last Seed, and falls to nothing over Hearthfire's first 10 days.
+- Each game day is a storm day or not from a fixed roll on its day count, so it never changes mid-day or on reload. 60% of storm days are thunderstorms, the rest showers.
+- On a storm day: clouds build from 11:00, the storm passes 13:00 to 18:00, it clears from 18:00, and from 20:00 the region's normal chances take over. Outside the season, on other days and at other hours, the region's normal tuned chances apply.
+- The feature checks once per game hour, and when the region or day changes, from the sky update, and sets the weather through SKSE's task queue with the normal (not accelerated) transition, so Sky Sync's minimum change time applies.
+- Weather forced by a quest or the console is left alone: nothing changes while the sky has an override weather, or while the current weather is not one of the region's own weathers or the one the feature last set.
+
 ## Still to do
 
 - Dawnguard is not included yet; Dragonborn is included when its masters match.

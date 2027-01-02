@@ -1,10 +1,12 @@
 #include "Weathers.h"
 
 #include "I18n/I18n.h"
+#include "AfternoonStorms.h"
 #include "WeatherTable.h"
 
 #include <cstring>
 #include <filesystem>
+#include <algorithm>
 #include <format>
 #include <fstream>
 
@@ -12,7 +14,9 @@
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
 	LTBLWeathers::Settings,
-	Enabled)
+	Enabled,
+	SummerStorms,
+	SummerStormChance)
 
 namespace
 {
@@ -203,9 +207,22 @@ void LTBLWeathers::DrawSettings()
 		ImGui::TextDisabled("%s", T(TKEY("not_applied"), "Not applied this session."));
 	if (failedEntries > 0)
 		ImGui::TextDisabled("%s %u", T(TKEY("failed_entries"), "Entries skipped (see log):"), failedEntries);
+
+	ImGui::Checkbox(T(TKEY("summer_storms"), "Summer afternoon storms"), &settings.SummerStorms);
+	if (auto _tt = Util::HoverTooltipWrapper())
+		ImGui::Text("%s", T(TKEY("summer_storms_tooltip"), "From Sun's Height to early Hearthfire, the Whiterun plains get afternoon showers or thunderstorms on many days: clouds build late in the morning, the storm passes between 13:00 and 18:00, and it clears by evening. Weather set by quests or the console is left alone."));
+	ImGui::BeginDisabled(!settings.SummerStorms);
+	ImGui::SliderFloat(T(TKEY("summer_storm_chance"), "Storm days at the height of summer"), &settings.SummerStormChance, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+	if (auto _tt = Util::HoverTooltipWrapper())
+		ImGui::Text("%s", T(TKEY("summer_storm_chance_tooltip"), "Share of days with an afternoon storm in Last Seed. Fewer at the start of Sun's Height and in early Hearthfire."));
+	ImGui::EndDisabled();
 }
 
-void LTBLWeathers::LoadSettings(json& o_json) { settings = o_json; }
+void LTBLWeathers::LoadSettings(json& o_json)
+{
+	settings = o_json;
+	settings.SummerStormChance = std::clamp(settings.SummerStormChance, 0.0f, 1.0f);
+}
 void LTBLWeathers::SaveSettings(json& o_json) { o_json = settings; }
 void LTBLWeathers::RestoreDefaultSettings() { settings = {}; }
 
@@ -259,9 +276,82 @@ void LTBLWeathers::Apply(const AetheriusWeathers::Table& a_table)
 		}
 		logger::info("[Aetherius Weathers] Set region {} ({:08X}) to {} with {} weathers", entry.editorID, region->GetFormID(), entry.climate, entry.weathers.size());
 		++appliedRegions;
+		if (entry.afternoonStorms) {
+			const auto& roles = *entry.afternoonStorms;
+			StormPlan plan{ Lookup<RE::TESWeather>(handler, roles.building), Lookup<RE::TESWeather>(handler, roles.shower),
+				Lookup<RE::TESWeather>(handler, roles.thunderstorm), Lookup<RE::TESWeather>(handler, roles.clearing), {} };
+			if (!plan.building || !plan.shower || !plan.thunderstorm || !plan.clearing) {
+				logger::warn("[Aetherius Weathers] Region {}: afternoon storm weathers not found, no storms there", entry.editorID);
+				continue;
+			}
+			for (auto* type : data->weatherTypes) {
+				if (type && type->weather)
+					plan.regionWeathers.push_back(type->weather);
+			}
+			stormPlans.insert_or_assign(region, std::move(plan));
+			logger::info("[Aetherius Weathers] Region {} gets summer afternoon storms", entry.editorID);
+		}
 	}
 	applied = true;
 	logger::info("[Aetherius Weathers] {} weathers and {} regions set from {}", appliedWeathers, appliedRegions, kTablePath);
+}
+
+void LTBLWeathers::OnWeatherColorsUpdated(RE::Sky* a_sky)
+{
+	auto* calendar = globals::game::calendar;
+	if (!applied || !settings.SummerStorms || stormPlans.empty() || !a_sky || !calendar)
+		return;
+	const float hour = a_sky->currentGameHour;
+	const auto hourBucket = static_cast<std::int32_t>(hour);
+	const auto dayIndex = static_cast<std::uint64_t>(std::max(calendar->GetDaysPassed(), 0.0f));
+	if (hourBucket == stormHour && dayIndex == stormDay && a_sky->region == stormRegion)
+		return;
+	stormHour = hourBucket;
+	stormDay = dayIndex;
+	stormRegion = a_sky->region;
+	UpdateAfternoonStorm(a_sky, hour, dayIndex);
+}
+
+void LTBLWeathers::UpdateAfternoonStorm(RE::Sky* a_sky, float a_hour, std::uint64_t a_dayIndex)
+{
+	namespace Storms = AetheriusWeathers::AfternoonStorms;
+	const auto it = stormPlans.find(a_sky->region);
+	if (it == stormPlans.end()) {
+		stormWeather = nullptr;
+		return;
+	}
+	if (a_sky->mode.get() != RE::Sky::Mode::kFull || a_sky->overrideWeather)
+		return;
+	const auto& plan = it->second;
+	auto* current = a_sky->currentWeather;
+	const bool regionWeather = current == stormWeather || std::ranges::find(plan.regionWeathers, current) != plan.regionWeathers.end();
+	if (current && !regionWeather)
+		return;
+	auto* calendar = globals::game::calendar;
+	const auto phase = Storms::PhaseFor(a_dayIndex, calendar->GetMonth(), calendar->GetDay(), a_hour, settings.SummerStormChance);
+	RE::TESWeather* target = nullptr;
+	switch (phase) {
+	case Storms::Phase::kBuilding:
+		target = current == plan.shower || current == plan.thunderstorm ? current : plan.building;
+		break;
+	case Storms::Phase::kStorm:
+		target = Storms::IsThunderstormDay(a_dayIndex) ? plan.thunderstorm : plan.shower;
+		break;
+	case Storms::Phase::kClearing:
+		target = plan.clearing;
+		break;
+	case Storms::Phase::kNormal:
+		stormWeather = nullptr;
+		return;
+	}
+	stormWeather = target;
+	if (!target || target == current)
+		return;
+	logger::info("[Aetherius Weathers] Summer afternoon storm: {:08X} at {:.1f}h", target->GetFormID(), a_hour);
+	SKSE::GetTaskInterface()->AddTask([target] {
+		if (auto* sky = globals::game::sky; sky && !sky->overrideWeather)
+			sky->SetWeather(target, false, false);
+	});
 }
 
 #undef I18N_KEY_PREFIX

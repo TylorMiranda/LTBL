@@ -100,12 +100,22 @@ namespace AetheriusWeathers
 		std::uint32_t chance = 0;
 	};
 
+	/** @brief Weathers a continental plains region uses for summer afternoon storms. */
+	struct StormRoles
+	{
+		FormRef building;
+		FormRef shower;
+		FormRef thunderstorm;
+		FormRef clearing;
+	};
+
 	struct Region
 	{
 		FormRef form;
 		std::string editorID;
 		std::string climate;
 		std::vector<RegionWeather> weathers;
+		std::optional<StormRoles> afternoonStorms;
 	};
 
 	struct Table
@@ -321,6 +331,9 @@ namespace AetheriusWeathers
 					throw std::invalid_argument("chance above 100");
 				region.weathers.push_back({ ParseForm(entry), chance });
 			}
+			if (const auto it = a_value.find("afternoonStorms"); it != a_value.end())
+				region.afternoonStorms = StormRoles{ ParseForm(it->at("building")), ParseForm(it->at("shower")),
+					ParseForm(it->at("thunderstorm")), ParseForm(it->at("clearing")) };
 			return region;
 		}
 

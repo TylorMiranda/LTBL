@@ -97041,7 +97041,25 @@
      "form": "0x0C8220",
      "chance": 10
     }
-   ]
+   ],
+   "afternoonStorms": {
+    "building": {
+     "plugin": "Skyrim.esm",
+     "form": "0x10A243"
+    },
+    "shower": {
+     "plugin": "Skyrim.esm",
+     "form": "0x0C821F"
+    },
+    "thunderstorm": {
+     "plugin": "Skyrim.esm",
+     "form": "0x0C8220"
+    },
+    "clearing": {
+     "plugin": "Skyrim.esm",
+     "form": "0x10A240"
+    }
+   }
   },
   {
    "form": {
@@ -97456,7 +97474,25 @@
      "form": "0x10A241",
      "chance": 10
     }
-   ]
+   ],
+   "afternoonStorms": {
+    "building": {
+     "plugin": "Skyrim.esm",
+     "form": "0x10A243"
+    },
+    "shower": {
+     "plugin": "Skyrim.esm",
+     "form": "0x10A242"
+    },
+    "thunderstorm": {
+     "plugin": "Skyrim.esm",
+     "form": "0x10A241"
+    },
+    "clearing": {
+     "plugin": "Skyrim.esm",
+     "form": "0x10A240"
+    }
+   }
   },
   {
    "form": {
@@ -97546,7 +97582,25 @@
      "form": "0x10A241",
      "chance": 10
     }
-   ]
+   ],
+   "afternoonStorms": {
+    "building": {
+     "plugin": "Skyrim.esm",
+     "form": "0x10A243"
+    },
+    "shower": {
+     "plugin": "Skyrim.esm",
+     "form": "0x10A242"
+    },
+    "thunderstorm": {
+     "plugin": "Skyrim.esm",
+     "form": "0x10A241"
+    },
+    "clearing": {
+     "plugin": "Skyrim.esm",
+     "form": "0x10A240"
+    }
+   }
   },
   {
    "form": {

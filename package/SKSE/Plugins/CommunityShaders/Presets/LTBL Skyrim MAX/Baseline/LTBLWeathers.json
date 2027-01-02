@@ -3,5 +3,6 @@
   "version": "1.0.0",
   "description": "Skyrim MAX tuning for LTBL"
  },
- "Enabled": true
+ "Enabled": true,
+ "SummerStorms": true
 }

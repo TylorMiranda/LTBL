@@ -35,6 +35,8 @@ namespace SnowCover
 	static const float CoolFoliageHue = 0.55;
 	static const float AutumnHue = 0.1;
 	static const float MinSeasonalSaturation = 0.25;
+	static const float DormantSaturation = 0.35;
+	static const float DormantBrightness = 0.8;
 	static const float RooftopHeightFadeStart = 0.5;
 
 	Texture2D<float4> SnowAlbedo : register(t38);
@@ -93,6 +95,10 @@ namespace SnowCover
 		else
 			hsv.x = lerp(hsv.x, AutumnHue, gmult);
 		hsv.y *= lerp(1, MinSeasonalSaturation, 4.0 * gmult * (1.0 - gmult));
+		// Past the autumn band, deep in the snow zone, leaves go dormant: grey-brown, not bright orange.
+		float dormant = saturate(env_mult - SharedData::snowCoverSettings.FoliageHeightOffset / FoliageTransitionWidth - 1.0);
+		hsv.y *= lerp(1, DormantSaturation, dormant);
+		hsv.z *= lerp(1, DormantBrightness, dormant);
 		color = Color::HSVtoRGB(hsv);
 	}
 

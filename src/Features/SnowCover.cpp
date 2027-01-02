@@ -739,7 +739,7 @@ std::function<void()> SnowCover::OnRenderPassBegin(const RE::BSRenderPass* pass)
 	const bool animated = pass->geometry->HasAnimation() || (reference && reference->GetBaseObject() && reference->GetBaseObject()->IsBoundAnimObject());
 	if (actor || blacklist.contains(geometryName) || ((animated || movable) && !whitelist.contains(geometryName) && !(settings.AffectHavok && movable)))
 		flags |= static_cast<uint32_t>(State::ExtraShaderDescriptors::NoSnow);
-	if (!settings.AffectFloraTint && Util::IsHarvestableFlora(reference))
+	if ((!settings.AffectFloraTint && Util::IsHarvestableFlora(reference)) || IsEvergreen(pass))
 		flags |= static_cast<uint32_t>(State::ExtraShaderDescriptors::NoFoliageTint);
 	if (settings.RooftopSnow > 0.0f && IsBuilding(reference))
 		flags |= static_cast<uint32_t>(State::ExtraShaderDescriptors::SnowRooftop);
@@ -753,6 +753,19 @@ std::function<void()> SnowCover::OnRenderPassBegin(const RE::BSRenderPass* pass)
 	return [state, previous]() {
 		state->permutationData.ExtraShaderDescriptor = (state->permutationData.ExtraShaderDescriptor & ~mask) | previous;
 	};
+}
+
+bool SnowCover::IsEvergreen(const RE::BSRenderPass* pass)
+{
+	if (!pass->shaderProperty || pass->shaderProperty->GetRTTI() != globals::rtti::BSLightingShaderPropertyRTTI.get())
+		return false;
+	const auto* material = static_cast<const RE::BSLightingShaderMaterialBase*>(static_cast<const RE::BSLightingShaderProperty*>(pass->shaderProperty)->material);
+	const char* path = material && material->textureSet ? material->textureSet->GetTexturePath(RE::BSTextureSet::Texture::kDiffuse) : nullptr;
+	if (!path)
+		return false;
+	if (const auto found = evergreenCache.find(path); found != evergreenCache.end())
+		return found->second;
+	return evergreenCache.emplace(path, SnowCoverMath::IsEvergreenTexture(path)).first->second;
 }
 
 bool SnowCover::IsBuilding(RE::TESObjectREFR* reference)

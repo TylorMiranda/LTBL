@@ -19,6 +19,8 @@ namespace SnowCover
 	static const float WeatherFadeWobble = 1000.0;
 	static const float WeatherNoiseScale = 0.001;
 	static const float FoliageTransitionWidth = 5000.0;
+	static const float PermanentSnowMapStart = 0.6;
+	static const float PermanentSnowMapFull = 0.72;
 	static const float TextureWorldScale = 100.0;
 	static const float WaterFadeDepth = 64.0;
 	static const float WaterFadeHeight = 8.0;
@@ -84,18 +86,27 @@ namespace SnowCover
 		return melt * SharedData::snowCoverSettings.FireMeltStrength;
 	}
 
+	float SampleSnowMap(float3 p)
+	{
+		float2 uv = p.xy * SharedData::snowCoverSettings.mapScale + SharedData::snowCoverSettings.mapOffset;
+		return SnowMap.SampleLevel(SampColorSampler, uv, 0);
+	}
+
 	float GetHeightMult(float3 p)
 	{
-		float2 scale = SharedData::snowCoverSettings.mapScale;
-		float2 offset = SharedData::snowCoverSettings.mapOffset;
-		float2 uv = p.xy * scale + offset;
-		float height_tresh = p.z - SharedData::snowCoverSettings.SnowHeightOffset + (SnowMap.SampleLevel(SampColorSampler, uv, 0) - 0.5) * SharedData::snowCoverSettings.mapZscale;
-		return height_tresh;
+		return p.z - SharedData::snowCoverSettings.SnowHeightOffset + (SampleSnowMap(p) - 0.5) * SharedData::snowCoverSettings.mapZscale;
+	}
+
+	// The snow map's cold north (Winterhold, the Pale) keeps its snow through summer.
+	float GetSeasonalAltitude(float map)
+	{
+		float seasonal = SharedData::snowCoverSettings.SeasonalAltitude;
+		return lerp(seasonal, max(seasonal, 0.0), smoothstep(PermanentSnowMapStart, PermanentSnowMapFull, map));
 	}
 
 	float GetEnvironmentalMultiplier(float3 p)
 	{
-		return (GetHeightMult(p) + SharedData::snowCoverSettings.SeasonalAltitude) / SharedData::snowCoverSettings.BlendSmoothness;
+		return (GetHeightMult(p) + GetSeasonalAltitude(SampleSnowMap(p))) / SharedData::snowCoverSettings.BlendSmoothness;
 	}
 
 	float GetRooftopLift(float modelHeight, float skyVisibility)

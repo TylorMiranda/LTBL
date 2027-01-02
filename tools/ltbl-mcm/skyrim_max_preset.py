@@ -39,7 +39,7 @@ P = {
  "Skin": {"EnableSkin": on},
  "Skylighting": {"EnableSkylighting": on},
  "SnowCover": {"Enable": on, "AffectHavok": on, "EnableExpensiveFoliage": on, "AffectGrassTint": on, "AffectTreeTint": on},
- "SnowDeformation": {"Enabled": on, "IncludeNPCs": on, "IncludeObjects": on, "SinkActors": on, "SnowSlowsMovers": off},
+ "SnowDeformation": {"Enabled": on, "IncludeNPCs": on, "IncludeObjects": on, "SinkActors": on, "SnowSlowsMovers": on},
  "SubsurfaceScattering": {"EnableCharacterLighting": on},
  "TerrainShadows": {"EnableTerrainShadow": on},
  "TreeWind": {"Enabled": on},

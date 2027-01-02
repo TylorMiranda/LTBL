@@ -84,3 +84,14 @@ TEST_CASE("Snow accumulation handles rain and long waits", "[snow-cover]")
 	REQUIRE(Accumulate(0.0f, 24.0f, false, true, 1.0f, 1.0f) == -2.0f);
 	REQUIRE(Accumulate(0.5f, 0.0f, false, true, 1.0f, 1.0f) == Approx(0.5f));
 }
+
+TEST_CASE("Permanent snow keeps its snow line through summer", "[snow-cover]")
+{
+	constexpr float summer = -20000.0f;
+	CHECK(SnowCoverMath::PermanentSeasonalAltitude(summer, 0.3f) == Approx(summer));
+	CHECK(SnowCoverMath::PermanentSeasonalAltitude(summer, 0.8f) == Approx(0.0f));
+	CHECK(SnowCoverMath::PermanentSeasonalAltitude(15000.0f, 0.8f) == Approx(15000.0f));
+	const float mid = SnowCoverMath::PermanentSeasonalAltitude(summer, 0.66f);
+	CHECK(mid > summer);
+	CHECK(mid < 0.0f);
+}

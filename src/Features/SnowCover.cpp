@@ -789,7 +789,7 @@ bool SnowCover::IsSnowFree(const RE::BSRenderPass* pass, uint32_t flags) const
 		return false;
 	const float rooftop = (flags & static_cast<uint32_t>(State::ExtraShaderDescriptors::SnowRooftop)) != 0 ? settings.RooftopSnow : 0.0f;
 	const float top = bound.center.z + radius + SnowBoundsPadding + rooftop;
-	const float environment = (top - settings.SnowHeightOffset + (*mapMaximum + MapFilterPadding - 0.5f) * wsettings.mapZscale + perFrame.SeasonalAltitude) / wsettings.BlendSmoothness;
+	const float environment = (top - settings.SnowHeightOffset + (*mapMaximum + MapFilterPadding - 0.5f) * wsettings.mapZscale + SnowCoverMath::PermanentSeasonalAltitude(perFrame.SeasonalAltitude, *mapMaximum + MapFilterPadding)) / wsettings.BlendSmoothness;
 	if (!(environment + DisplacementInfluence * displacement < 0.0f))
 		return false;
 	return !tree || !wsettings.AffectTreeTint || environment < wsettings.FoliageHeightOffset / FoliageTransitionWidth;
@@ -827,7 +827,7 @@ float SnowCover::SnowAmountAt(const RE::NiPoint3& a_position) const
 	if (!perFrame.wsettings.EnableSnowCover)
 		return 0.0f;
 	const float map = snowMap.Sample(a_position.x * wsettings.mapScale.x + wsettings.mapOffset.x, a_position.y * wsettings.mapScale.y + wsettings.mapOffset.y);
-	const float environment = (a_position.z - settings.SnowHeightOffset + (map - 0.5f) * wsettings.mapZscale + perFrame.SeasonalAltitude) / wsettings.BlendSmoothness;
+	const float environment = (a_position.z - settings.SnowHeightOffset + (map - 0.5f) * wsettings.mapZscale + SnowCoverMath::PermanentSeasonalAltitude(perFrame.SeasonalAltitude, map)) / wsettings.BlendSmoothness;
 	const float weather = timeSnowing * timeSnowing * timeSnowing * std::max(500.0f, snowingDensity) / 500.0f;
 	return std::clamp(std::max(environment, weather), 0.0f, 1.0f);
 }

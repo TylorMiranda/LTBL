@@ -7,5 +7,5 @@
  "IncludeNPCs": true,
  "IncludeObjects": true,
  "SinkActors": true,
- "SnowSlowsMovers": false
+ "SnowSlowsMovers": true
 }

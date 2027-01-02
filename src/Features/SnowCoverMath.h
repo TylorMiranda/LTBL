@@ -19,6 +19,16 @@ namespace SnowCoverMath
 		return -std::lerp(summerHeight, winterHeight, weight);
 	}
 
+	constexpr float PermanentSnowMapStart = 0.6f;
+	constexpr float PermanentSnowMapFull = 0.72f;
+
+	/** @brief Seasonal snow line for a snow map value; the map's cold north keeps its snow through summer. Mirrors SnowCover.hlsli. */
+	inline float PermanentSeasonalAltitude(float seasonal, float map)
+	{
+		const float t = std::clamp((map - PermanentSnowMapStart) / (PermanentSnowMapFull - PermanentSnowMapStart), 0.0f, 1.0f);
+		return std::lerp(seasonal, std::max(seasonal, 0.0f), t * t * (3.0f - 2.0f * t));
+	}
+
 	/** @brief Advances weather snow by elapsed game hours, with rain melting twice as quickly. */
 	inline float Accumulate(float snow, float hours, bool snowing, bool raining, float snowSpeed, float meltSpeed)
 	{

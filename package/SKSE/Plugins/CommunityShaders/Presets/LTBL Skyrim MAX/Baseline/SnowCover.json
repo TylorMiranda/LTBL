@@ -7,5 +7,6 @@
  "AffectHavok": true,
  "EnableExpensiveFoliage": true,
  "AffectGrassTint": true,
- "AffectTreeTint": true
+ "AffectTreeTint": true,
+ "SnowOnGrassMods": true
 }

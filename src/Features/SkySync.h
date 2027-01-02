@@ -43,6 +43,7 @@ public:
 		float CustomAngle = -35.0f;
 		float MinShadowElevation = 7.0f;
 		float ShadowTransitionDuration = 300.0f;
+		float MinWeatherTransitionSeconds = 20.0f;
 		bool DimSunlightUnderHorizon = true;
 		bool DimVolumetricLighting = true;
 		float HorizonFadeHours = 0.7f;
@@ -99,6 +100,17 @@ public:
 	virtual void DataLoaded() override;
 	/** @brief Requests immediate celestial synchronization after loading an existing save. */
 	virtual void GameLoaded() override;
+
+	static constexpr float MaxWeatherTransitionSeconds = 120.0f;
+
+	/** @brief Raises the engine's shortest weather transition to MinWeatherTransitionSeconds of real time at the current timescale. */
+	void ApplyMinimumWeatherTransition();
+	RE::Setting* weatherTransitionMin = nullptr;
+	RE::Setting* weatherTransitionMax = nullptr;
+	std::pair<float, float> originalWeatherTransition{};
+
+	/** @brief Keeps the sun glare billboard at full size so only Sky.hlsl's occlusion and edge fade decide how much shows. */
+	static void KeepSunGlareFullSize(const RE::Sky* sky);
 
 	struct Sky_Update
 	{

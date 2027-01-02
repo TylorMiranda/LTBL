@@ -8075,6 +8075,16 @@
  {
   "feature": "SkySync",
   "featureName": "Sky Sync",
+  "path": "MinWeatherTransitionSeconds",
+  "label": "Minimum Weather Change Time",
+  "type": "float",
+  "min": 0.0,
+  "max": 120.0,
+  "help": "Shortest time, in real seconds, any weather takes to change into the next, so a blizzard builds up instead of snapping in. Longer changes set by the weather itself are kept. 0 keeps the weather's own timing."
+ },
+ {
+  "feature": "SkySync",
+  "featureName": "Sky Sync",
   "path": "HorizonElevation",
   "label": "Effective Horizon",
   "type": "float",

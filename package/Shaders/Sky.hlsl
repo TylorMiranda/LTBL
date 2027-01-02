@@ -155,8 +155,8 @@ float GetSunGlareVisibility(uint eyeIndex)
 			visibility += !FrameBuffer::IsNearerDepth(SharedData::GetDepth(sampleUV, eyeIndex), FrameBuffer::FarPlaneDepth());
 	}
 	// Off-screen samples count as visible, so without this the glare pops to full strength as the sun nears the edge.
-	const float sunGlareFadeOutsideUV = 0.35;
-	const float sunGlareFadeInsideUV = 0.15;
+	const float sunGlareFadeOutsideUV = 0.5;
+	const float sunGlareFadeInsideUV = 0.2;
 	float edgeDistance = max(abs(sunUV.x - 0.5), abs(sunUV.y - 0.5)) - 0.5;
 	float edgeFade = saturate((sunGlareFadeOutsideUV - edgeDistance) / (sunGlareFadeOutsideUV + sunGlareFadeInsideUV));
 	return FlareOcclusion::GetVisibility(visibility) * smoothstep(0.0, 1.0, edgeFade);

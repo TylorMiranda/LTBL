@@ -11,6 +11,7 @@
 #define I18N_KEY_PREFIX "feature.sky_sync."
 
 #include "PhysicalSky.h"
+#include "WeatherTransitionMath.h"
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
 	SkySync::Settings,
@@ -23,6 +24,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(
 	CustomAngle,
 	MinShadowElevation,
 	ShadowTransitionDuration,
+	MinWeatherTransitionSeconds,
 	DimSunlightUnderHorizon,
 	DimVolumetricLighting,
 	HorizonFadeHours,
@@ -88,6 +90,11 @@ void SkySync::DrawSettings()
 		ImGui::Text("%s", T(TKEY("shadow_transition_duration_tooltip"), "How long (in game-time units) the shadow direction takes to fade between sources. 300 = ~15 seconds at timescale 20."));
 	}
 
+	ImGui::SliderFloat(T(TKEY("min_weather_transition"), "Minimum Weather Change Time"), &settings.MinWeatherTransitionSeconds, 0.0f, MaxWeatherTransitionSeconds, "%.0f s", ImGuiSliderFlags_AlwaysClamp);
+	if (auto _tt = Util::HoverTooltipWrapper()) {
+		ImGui::TextUnformatted(T(TKEY("min_weather_transition_tooltip"), "Shortest time, in real seconds, any weather takes to change into the next, so a blizzard builds up instead of snapping in. Longer changes set by the weather itself are kept. 0 keeps the weather's own timing."));
+	}
+
 	ImGui::SliderFloat(T(TKEY("horizon_elevation"), "Effective Horizon"), &settings.HorizonElevation, MinHorizonElevation, 0.0f, "%.1f deg", ImGuiSliderFlags_AlwaysClamp);
 	if (auto _tt = Util::HoverTooltipWrapper()) {
 		ImGui::TextUnformatted(T(TKEY("horizon_elevation_tooltip"), "Elevation treated as the horizon, where light fades to zero and the sun and moons hand over. Lower it to let the light fade out slightly below the visible horizon."));
@@ -146,6 +153,7 @@ void SkySync::LoadSettings(json& o_json)
 	settings.SunPath = std::clamp(settings.SunPath, static_cast<int32_t>(SunPath::Southern), static_cast<int32_t>(SunPath::Custom));
 	settings.CustomAngle = std::clamp(settings.CustomAngle, -90.0f, 90.0f);
 	settings.MinShadowElevation = std::clamp(settings.MinShadowElevation, 0.0f, 45.0f);
+	settings.MinWeatherTransitionSeconds = std::clamp(std::isfinite(settings.MinWeatherTransitionSeconds) ? settings.MinWeatherTransitionSeconds : Settings{}.MinWeatherTransitionSeconds, 0.0f, MaxWeatherTransitionSeconds);
 	settings.HorizonFadeHours = std::clamp(settings.HorizonFadeHours, 0.0f, MaxHorizonFadeHours);
 	settings.HorizonFadeElevation = std::clamp(settings.HorizonFadeElevation, 0.0f, MaxHorizonFadeElevation);
 	settings.HorizonElevation = std::clamp(settings.HorizonElevation, MinHorizonElevation, 0.0f);
@@ -364,12 +372,47 @@ RE::BSVolumetricLightingRenderData SkySync::BlendNightVolumetricLighting(const R
 	return result;
 }
 
+void SkySync::ApplyMinimumWeatherTransition()
+{
+	auto* collection = globals::game::gameSettingCollection;
+	auto* calendar = globals::game::calendar;
+	if (!collection || !calendar)
+		return;
+	if (!weatherTransitionMin || !weatherTransitionMax) {
+		weatherTransitionMin = collection->GetSetting("fWeatherTransMin");
+		weatherTransitionMax = collection->GetSetting("fWeatherTransMax");
+		if (!weatherTransitionMin || !weatherTransitionMax)
+			return;
+		originalWeatherTransition = { weatherTransitionMin->data.f, weatherTransitionMax->data.f };
+	}
+	// The engine's transition lasts between these two game-hour settings, scaled by each weather's own speed.
+	const float floorHours = WeatherTransitionMath::MinimumTransitionHours(settings.MinWeatherTransitionSeconds, calendar->GetTimescale());
+	weatherTransitionMin->data.f = std::max(originalWeatherTransition.first, floorHours);
+	weatherTransitionMax->data.f = std::max(originalWeatherTransition.second, weatherTransitionMin->data.f);
+}
+
+void SkySync::KeepSunGlareFullSize(const RE::Sky* sky)
+{
+	const auto sun = sky && sky->mode.get() == RE::Sky::Mode::kFull ? sky->sun : nullptr;
+	if (!sun || !sun->root || !sun->sunGlareNode || !sun->sunBaseNode || sun->root->GetFlags().any(RE::NiAVObject::Flag::kHidden))
+		return;
+	// Sky.hlsl fades the glare by its own occlusion and the screen edge; the engine's occlusion query shrinks the glare
+	// to nothing off screen and regrows it from the sun once the disc is back, which reads as a pop.
+	auto* glare = sun->sunGlareNode.get();
+	glare->local.scale = 1.0f;
+	glare->SetAppCulled(false);
+	RE::NiUpdateData updateData;
+	glare->Update(updateData);
+}
+
 void SkySync::Sky_Update::thunk(RE::Sky* sky, float deltaTime)
 {
 	auto& lightning = globals::features::physicalSky.lightning;
 	lightning.SuppressVanilla(sky);
+	globals::features::skySync.ApplyMinimumWeatherTransition();
 	func(sky, deltaTime);
 	lightning.SuppressVanilla(sky);
+	KeepSunGlareFullSize(sky);
 	auto& skySync = globals::features::skySync;
 	skySync.PreparePendingTransitions();
 	if (skySync.Update(sky))

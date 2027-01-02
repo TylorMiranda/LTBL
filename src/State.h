@@ -800,6 +800,8 @@ public:
 	uint frameCount = 0;
 	uint historyResetFrame = UINT_MAX;
 	void RequestHistoryReset() { historyResetFrame = frameCount + 1u; }
+	/// Drops temporal history for this frame; for changes made before the world renders.
+	void ResetHistoryThisFrame() { historyResetFrame = frameCount; }
 	bool ShouldResetHistory() const { return frameCount == historyResetFrame; }
 
 	/** @brief Spatiotemporal blue noise (64x64x32 R8 array) shared by features; loaded lazily on first use. */

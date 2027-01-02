@@ -96,7 +96,8 @@ private:
 		std::uint32_t pad0[2]{};
 
 		float sparkle{ 1.0F };
-		float pad1[3]{};
+		float settledFadeSeconds{ 1.25F };
+		float pad1[2]{};
 	};
 	STATIC_ASSERT_ALIGNAS_16(RenderCB);
 
@@ -165,6 +166,7 @@ private:
 	RE::TESWeather* previousWeather{};
 	float weatherProgress{ 1.0F };
 	bool weatherSnowy{};
+	float settledLifetime{ 1.25F };
 	std::atomic_bool suppressNativeSnow{};
 	[[nodiscard]] float SnowfallRate() const noexcept;
 	void DrawParticles(

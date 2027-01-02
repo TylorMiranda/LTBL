@@ -3,6 +3,6 @@
   "version": "1.0.0",
   "description": "Skyrim MAX tuning for LTBL"
  },
- "Enable": true,
+ "Enable": false,
  "EnableGGX": true
 }

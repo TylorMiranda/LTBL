@@ -4,5 +4,5 @@
   "description": "Skyrim MAX tuning for LTBL"
  },
  "enableVolumetricClouds": true,
- "enabled": true
+ "enabled": false
 }

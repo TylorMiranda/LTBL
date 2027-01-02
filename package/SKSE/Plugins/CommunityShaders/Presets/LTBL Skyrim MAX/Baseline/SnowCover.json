@@ -5,7 +5,7 @@
  },
  "Enable": true,
  "AffectHavok": true,
- "EnableExpensiveFoliage": false,
+ "EnableExpensiveFoliage": true,
  "AffectGrassTint": true,
  "AffectTreeTint": true
 }

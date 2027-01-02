@@ -296,6 +296,8 @@ float4 SampleRcSkin(uint2 pixCoord, out float3 ambient)
 		}
 		if (replaceAmbient)
 			ambientVisibility *= SharedData::radianceCascadesSettings.AmbientKept;
+		// Never below the plain AO: under canopy the trace sees almost no sky and would black out the game's ambient.
+		ambientVisibility = max(ambientVisibility, MultiBounceAO(rcLinAlbedo, rcAo));
 
 		// The ambient's share of the diffuse target is its luminance (Masks.z) over the target's, split off with the target's own colour.
 		const float diffuseLuma = Color::RGBToYCoCg(diffuseColor).x;

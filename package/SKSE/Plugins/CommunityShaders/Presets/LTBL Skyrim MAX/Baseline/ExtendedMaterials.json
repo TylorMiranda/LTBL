@@ -5,7 +5,7 @@
  },
  "EnableComplexMaterial": true,
  "EnableParallax": true,
- "EnableTerrain": true,
+ "EnableTerrain": false,
  "EnableHeightBlending": true,
  "EnableParallaxWarpingFix": true,
  "EnableShadows": true

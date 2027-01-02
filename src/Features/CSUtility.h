@@ -124,7 +124,7 @@ struct CSUtility : Feature
 		float waterGammaOffset = 0.0f;
 		float vlGammaOffset = 0.0f;
 		float vlIntensity = 1.0f;
-		float sunGlareIntensity = 1.0f;
+		float sunGlareIntensity = 1.75f;
 		ColorAdjustment sceneColor;
 		ColorAdjustment ambientLightColor;
 		ColorAdjustment directionalLightColor;

@@ -5,7 +5,7 @@
  },
  "Enabled": true,
  "LightScene": true,
- "ReplaceAmbient": true,
+ "ReplaceAmbient": false,
  "BentNormals": true,
  "FarLayer": true,
  "InteriorLayer": true

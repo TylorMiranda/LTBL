@@ -132,8 +132,8 @@ struct RadianceCascades : public Feature
 		float InteriorAmbientBounce = 0.0f;  ///< Share of the game's ambient term that bounces indoors.
 		float FarSky = 0.01f;                ///< Sky light in the far layer; leave at 0 while the game's ambient is kept.
 		bool FarMeasureAlbedo = true;        ///< Off-screen bounce takes the average albedo on screen; FarBounce is the fallback.
-		float TracedAmbient = 1.0f;          ///< Share of the ambient's occlusion taken from the environment traced through the cascades; 0 keeps plain AO.
-		bool ReplaceAmbient = true;          ///< The game's flat ambient gives way to the traced light, down to the kept shares below.
+		float TracedAmbient = 0.0f;          ///< Share of the ambient's occlusion taken from the environment traced through the cascades; 0 keeps plain AO.
+		bool ReplaceAmbient = false;         ///< The game's flat ambient gives way to the traced light, down to the kept shares below.
 		float InteriorAmbient = 0.25f;       ///< Share of the game's ambient left indoors under ReplaceAmbient.
 		float ExteriorAmbient = 1.0f;        ///< Share of the game's ambient left outdoors under ReplaceAmbient; FarSky returns the sky through the far layer.
 		float MultiBounce = 0.5f;            ///< Share of last frame's indirect light that bounces again.

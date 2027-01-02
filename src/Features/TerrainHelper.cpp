@@ -4,6 +4,39 @@
 #include "ShaderCache.h"
 #include "State.h"
 
+#include <unordered_set>
+
+namespace
+{
+	std::mutex siblingHeightMutex;
+	std::unordered_set<const RE::BGSTextureSet*> siblingHeightChecked;
+
+	/** @brief Points a landscape texture set with no height map at the "_p" file next to its diffuse, when one exists. */
+	void AssignSiblingHeightMap(RE::BGSTextureSet* a_textureSet)
+	{
+		{
+			const std::scoped_lock lock(siblingHeightMutex);
+			if (!siblingHeightChecked.insert(a_textureSet).second)
+				return;
+		}
+		const char* height = a_textureSet->GetTexturePath(RE::BSTextureSet::Texture::kHeight);
+		const char* diffuse = a_textureSet->GetTexturePath(RE::BSTextureSet::Texture::kDiffuse);
+		if ((height && *height) || !diffuse || !*diffuse)
+			return;
+		std::string path = diffuse;
+		constexpr std::string_view extension = ".dds";
+		if (path.size() <= extension.size() || _stricmp(path.c_str() + path.size() - extension.size(), extension.data()) != 0)
+			return;
+		path.insert(path.size() - extension.size(), "_p");
+		constexpr std::string_view texturesFolder = "textures\\";
+		const std::string resource = _strnicmp(path.c_str(), texturesFolder.data(), texturesFolder.size()) == 0 ? path : std::string(texturesFolder) + path;
+		if (!RE::BSResourceNiBinaryStream(resource).good())
+			return;
+		a_textureSet->SetTexturePath(RE::BSTextureSet::Texture::kHeight, path.c_str());
+		logger::info("[Terrain Helper] {} uses height map {}", diffuse, path);
+	}
+}
+
 void TerrainHelper::DataLoaded()
 {
 	// Get the default landscape texture set for terrain helper
@@ -89,6 +122,7 @@ bool TerrainHelper::TESObjectLAND_SetupMaterial(RE::TESObjectLAND* land)
 				}
 
 				auto txSet = textureSets[textureI];
+				AssignSiblingHeightMap(txSet);
 				if (txSet->GetTexturePath(static_cast<RE::BSTextureSet::Texture>(3)) != nullptr) {
 					txSet->SetTexture(static_cast<RE::BSTextureSet::Texture>(3), slot.parallax[textureI]);
 				}

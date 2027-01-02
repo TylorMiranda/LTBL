@@ -42,7 +42,8 @@ cbuffer PhysicalSnowRender : register(b0)
 	uint DriftStyle;
 
 	float SparkleStrength;
-	float3 PhysicalSnowRenderPadding;
+	float SettledFadeSeconds;
+	float2 PhysicalSnowRenderPadding;
 };
 
 #include "PhysicalSnow/SnowPowder.hlsli"
@@ -208,7 +209,9 @@ VertexOutput VSMain(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID
 		output.Normal = normal;
 		if (waterMelt)
 			radius *= lerp(1.0f, max(MeltExpansion, 1.0f), life * life);
-		opacity *= terminal ? (1.0f - life) * (1.0f - life) : saturate((1.0f - life) * SnowFadeSharpness);
+		// Snow that lingers in the cold keeps full cover and fades only over the normal fade time at its end.
+		float settledFade = waterMelt ? 1.0f - life : saturate((velocityLifetime.w - positionAge.w) / max(SettledFadeSeconds, EPSILON_LIFETIME));
+		opacity *= terminal ? settledFade * settledFade : saturate((1.0f - life) * SnowFadeSharpness);
 	} else {
 		quadRight = mul(
 			FrameBuffer::CameraViewInverse[eye],

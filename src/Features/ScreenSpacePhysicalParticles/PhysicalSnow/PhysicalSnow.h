@@ -99,9 +99,12 @@ private:
 		std::uint32_t pad0[2]{};
 
 		float sparkle{ 1.0F };
-		float pad1[3]{};
+		float settledFadeSeconds{ 1.25F };
+		float pad1[2]{};
 	};
 	STATIC_ASSERT_ALIGNAS_16(RenderCB);
+
+	static constexpr std::uint32_t kFireMeltSources = 8;  ///< Mirrors FireMelt::MaxSources in FireMelt.hlsli.
 
 	class Renderer;
 	class TerminalStorage final : public ScreenSpacePhysicalParticles::Core::IGPUEventConsumer
@@ -142,6 +145,10 @@ private:
 			float solidLifetime{}, waterLifetime{};
 			std::uint32_t solidCapacity{}, waterCapacity{};
 			float4 rippleMapping{};
+			float solidBaseLifetime{};
+			std::uint32_t fireCount{};
+			float fireRadiusScale{}, fireStrength{};
+			float4 fireSpheres[kFireMeltSources]{};
 		};
 		PhysicalSnow& owner;
 		Pool pools[2];
@@ -168,6 +175,7 @@ private:
 	RE::TESWeather* previousWeather{};
 	float weatherProgress{ 1.0F };
 	bool weatherSnowy{};
+	float settledLifetime{ 1.25F };
 	std::atomic_bool suppressNativeSnow{};
 	[[nodiscard]] float SnowfallRate() const noexcept;
 	void DrawParticles(

@@ -434,6 +434,7 @@ void PhysicalSnow::DrawParticles(
 	constants.brightness = activeSettings.brightness;
 	constants.density = activeSettings.coverage;
 	constants.sparkle = activeSettings.sparkle;
+	constants.settledFadeSeconds = activeSettings.solidFadeLifetime;
 	constants.cameraDelta = globals::game::ui->GameIsPaused() ? 0.0F : std::clamp(*globals::game::deltaTime, 0.0F, kMaximumCameraDeltaSeconds);
 	constants.sceneGammaTarget = a_context.sceneGammaTarget;
 	constants.viewportHeight = resolution.y;

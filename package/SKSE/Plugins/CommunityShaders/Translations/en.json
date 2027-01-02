@@ -6535,6 +6535,8 @@
     "feature.sky_sync.key_feature_6": "Fixes the sun appearing higher on the horizon when the player gains altitude",
     "feature.sky_sync.min_shadow_elevation": "Min Shadow Elevation",
     "feature.sky_sync.min_shadow_elevation_tooltip": "The minimum angle sunlight will set to. Caps shadow length. Higher = shorter shadows at sunset/sunrise.",
+    "feature.sky_sync.min_weather_transition": "Minimum Weather Change Time",
+    "feature.sky_sync.min_weather_transition_tooltip": "Shortest time, in real seconds, any weather takes to change into the next, so a blizzard builds up instead of snapping in. Longer changes set by the weather itself are kept. 0 keeps the weather's own timing.",
     "feature.sky_sync.moon_light_source": "Moon light source",
     "feature.sky_sync.moon_light_source_brightest": "Brightest",
     "feature.sky_sync.moon_light_source_masser": "Masser",

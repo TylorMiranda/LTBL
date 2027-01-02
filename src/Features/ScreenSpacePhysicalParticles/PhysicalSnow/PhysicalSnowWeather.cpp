@@ -1,6 +1,7 @@
 #include "PhysicalSnow.h"
 
 #include "Features/ScreenSpacePhysicalParticles/PhysicalAsh/PhysicalAsh.h"
+#include "Features/SnowCover.h"
 
 #include "CSEditor/SceneManager/SceneSettingsManager.h"
 #include "Globals.h"
@@ -98,6 +99,10 @@ void PhysicalSnow::UpdateWeather()
 			configured = false;
 		activeSettings = next;
 	}
+	float snowCover = 0.0F;
+	if (const auto* player = globals::game::player; weatherSnowy && player && globals::features::snowCover.loaded && !Util::IsInterior())
+		snowCover = globals::features::snowCover.SnowAmountAt(player->GetPosition());
+	settledLifetime = PhysicalSnowWeather::SettledLifetime(activeSettings.solidFadeLifetime, snowCover);
 }
 
 void PhysicalSnow::DrawWeatherSettings()

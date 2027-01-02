@@ -1,5 +1,6 @@
 #include "../OrthographicHeightField.h"
 #include "../Utils/WaterRipples.h"
+#include "Features/SnowCover.h"
 #include "Features/UnifiedWater.h"
 #include "Globals.h"
 #include "GpuPass.h"
@@ -60,7 +61,7 @@ namespace
 bool PhysicalSnow::TerminalStorage::EnsureResources()
 {
 	std::array<std::uint32_t, 2> requested{};
-	const float lifetimes[]{ owner.activeSettings.solidFadeLifetime, owner.activeSettings.meltLifetime };
+	const float lifetimes[]{ owner.settledLifetime, owner.activeSettings.meltLifetime };
 	for (unsigned kind = 0; kind < requested.size(); ++kind) {
 		const double demand = owner.settings.maximumParticles + std::ceil(double(owner.SnowfallRate()) * (lifetimes[kind] + kSettledRecordHeadroomSeconds)) + kMinimumSettledRecords;
 		const auto required = static_cast<std::uint32_t>(std::min(demand, double(owner.settings.maximumSettledParticles)));
@@ -169,10 +170,19 @@ void PhysicalSnow::TerminalStorage::Consume(const ScreenSpacePhysicalParticles::
 	auto* context = globals::d3d::context;
 	const float now = globals::state->timer;
 	Constants cb{ now, std::clamp(now - lastUpdate, 0.0F, kMaximumUpdateDeltaSeconds), 0, 0,
-		owner.activeSettings.solidFadeLifetime, owner.activeSettings.meltLifetime, pools[0].capacity, pools[1].capacity };
+		owner.settledLifetime, owner.activeSettings.meltLifetime, pools[0].capacity, pools[1].capacity };
 	lastUpdate = now;
 	const auto ripples = ScreenSpacePhysicalParticles::GetWaterRipples();
 	cb.rippleMapping = ripples.mapping;
+	static_assert(std::extent_v<decltype(SnowCover::FireMeltData::Spheres)> == kFireMeltSources);
+	cb.solidBaseLifetime = owner.activeSettings.solidFadeLifetime;
+	if (globals::features::snowCover.loaded) {
+		const auto& fires = globals::features::snowCover.GetFireMelt();
+		cb.fireCount = std::min(fires.Count, kFireMeltSources);
+		cb.fireRadiusScale = fires.RadiusScale;
+		cb.fireStrength = fires.Strength;
+		std::copy_n(std::begin(fires.Spheres), cb.fireCount, std::begin(cb.fireSpheres));
+	}
 	ScreenSpacePhysicalParticles::Core::RestingInputs water{};
 	const auto& height = ScreenSpacePhysicalParticles::OrthographicHeightField::GetSingleton();
 	water.waterAvailable = height.WaterReady();

@@ -122,4 +122,13 @@ namespace PhysicalSnowWeather
 		return base;
 	}
 
+	inline constexpr float kColdSettledLifetime = 8.0F;
+
+	/** @brief Landed-flake fade time: grows toward kColdSettledLifetime with the snow cover while it snows, so flakes stay until the cover takes over. */
+	[[nodiscard]] inline float SettledLifetime(float a_base, float a_snowCover) noexcept
+	{
+		const float cover = std::isfinite(a_snowCover) ? std::clamp(a_snowCover, 0.0F, 1.0F) : 0.0F;
+		return std::max(a_base, a_base + (kColdSettledLifetime - a_base) * cover);
+	}
+
 }
